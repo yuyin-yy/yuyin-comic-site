@@ -711,7 +711,7 @@
 .auth-page {
   position: relative;
   min-height: 100vh;
-  padding: 56px 24px 40px;
+  padding: 24px;
   display: grid;
   place-items: center;
   /* 只裁横向溢出（唱片光晕、网格底纹），纵向必须放行：
@@ -758,7 +758,8 @@
   z-index: 2;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 452px;
-  width: min(1060px, 100%);
+  width: 100%;
+  min-height: calc(100vh - 48px);
   border-radius: 28px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.045);
@@ -900,7 +901,7 @@
 .auth-card {
   background: #fff;
   color: var(--ink);
-  padding: 44px 40px 38px;
+  padding: 34px 40px 30px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -922,7 +923,7 @@
 }
 
 .auth-card > p.sub {
-  margin: 8px 0 22px;
+  margin: 6px 0 16px;
   color: var(--muted);
   font-size: 13.5px;
 }
@@ -933,7 +934,7 @@
   padding: 4px;
   border-radius: 12px;
   background: #f1efeb;
-  margin-bottom: 22px;
+  margin-bottom: 16px;
 }
 
 .tabs button {
@@ -998,17 +999,28 @@
 .input-wrap input.is-error { border-color: var(--accent); }
 
 /* ---- 登录 / 注册：压缩上下间距，三行字段尽量一屏放下 ---- */
-.auth-card .form-field { margin-bottom: 10px; }
-.auth-card .form-field label { margin-bottom: 5px; }
-.auth-card .form-foot { margin: 4px 0 14px; }
+.auth-card .form-field { margin-bottom: 6px; }
+.auth-card .form-field label { margin-bottom: 3px; }
+.auth-card .form-foot { margin: 2px 0 12px; }
+/* 登录与注册的两个表单给同一高度，切换 tab 时卡片不会跳动；
+   按钮用 margin-top:auto 压到底部，两个 tab 的按钮位置完全对齐。
+   注意必须排除 [hidden]，否则隐藏的那个也会被 display:flex 顶出来 */
+.auth-card form:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 372px;
+}
+.auth-card form .btn-block { margin-top: auto; }
+/* 输入框与验证码图片同高，行高更紧凑 */
+.auth-card .input-wrap input { height: 43px; }
 
 /* ---- 图形验证码：左边输入框，右边图片，点图片换一张 ---- */
 .captcha-row { display: flex; align-items: stretch; gap: 10px; }
 .captcha-row .input-wrap { flex: 1 1 auto; min-width: 0; }
 .captcha-img {
   flex: 0 0 auto;
-  width: 120px;
-  height: 46px;
+  width: 118px;
+  height: 43px;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
