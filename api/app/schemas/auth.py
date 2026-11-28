@@ -6,8 +6,8 @@ class RegisterIn(BaseModel):
     username: str = Field(
         min_length=3,
         max_length=20,
-        pattern=r"^[\w\u4e00-\u9fa5]{3,20}$",
-        description="3-20 位中文、字母、数字或下划线",
+        pattern=r"^[\w\u4e00-\u9fa5]{2,20}$",
+        description="2-20 位中文、字母、数字或下划线",
         examples=["yuyin"],
     )
     password: str = Field(

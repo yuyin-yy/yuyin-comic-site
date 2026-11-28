@@ -124,7 +124,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
 }));
 
 /* ---------------- 工具 ---------------- */
-const USERNAME_RE = /^[\w\u4e00-\u9fa5]{3,20}$/;
+const USERNAME_RE = /^[\w\u4e00-\u9fa5]{2,20}$/;
 
 function bad(res, code, message) {
   return res.status(code).json({ success: false, message });
@@ -245,7 +245,7 @@ app.post('/api/register', rateLimit('register', 10, 60 * 1000), async (req, res,
   const password = String((req.body && req.body.password) || '');
 
   if (!USERNAME_RE.test(username)) {
-    return bad(res, 400, '用户名需为 3-20 位中文、字母、数字或下划线');
+    return bad(res, 400, '用户名需为 2-20 位中文、字母、数字或下划线');
   }
   if (password.length < 6 || password.length > 64) {
     return bad(res, 400, '密码长度需为 6-64 位');
@@ -864,18 +864,41 @@ app.post('/api/admin/users', adminOnly, rateLimit('admin-user-new', 20, 60 * 100
   const password = String(body.password || '');
   const isAdmin = body.is_admin === true || body.is_admin === 1 || body.is_admin === '1' ? 1 : 0;
 
-  if (!USERNAME_RE.test(username)) return bad(res, 400, '用户名需为 3-20 位中文、字母、数字或下划线');
+  if (!USERNAME_RE.test(username)) return bad(res, 400, '用户名需为 2-20 位中文、字母、数字或下划线');
   if (password.length < 6 || password.length > 64) return bad(res, 400, '密码长度需为 6-64 位');
 
   try {
     const [exists] = await pool.execute('SELECT id FROM users WHERE username = ? LIMIT 1', [username]);
     if (exists.length) return bad(res, 409, '该用户名已被注册');
     const hash = await bcrypt.hash(password, 10);
-    const [result] = await pool.execute(
-      'INSERT INTO users (username, password, is_admin) VALUES (?, ?, ?)',
-      [username, hash, isAdmin]
-    );
-    console.log('[admin] %s 新建用户 %s（admin=%d）', req.user.username, username, isAdmin);
+
+    // 回收末尾编号：新 id = 当前最大 id + 1。
+    // 这样「删掉最大的号再新建」会复用那个号，而不是永远往后跳。
+    // 注意：中间删掉的空洞不会回收（MAX(id)+1 只看最大号）。
+    const [maxRows] = await pool.execute('SELECT COALESCE(MAX(id), 0) AS mx FROM users');
+    const nextId = Number(maxRows[0].mx) + 1;
+
+    let result;
+    try {
+      [result] = await pool.execute(
+        'INSERT INTO users (id, username, password, is_admin) VALUES (?, ?, ?, ?)',
+        [nextId, username, hash, isAdmin]
+      );
+    } catch (err) {
+      // 极端并发兜底：两个人同时点「新增」，都算出同一个 nextId，
+      // 后提交的会撞主键。这里退回到自增，让数据库自己挑一个空号。
+      if (err && err.code === 'ER_DUP_ENTRY') {
+        const [fallback] = await pool.execute(
+          'INSERT INTO users (username, password, is_admin) VALUES (?, ?, ?)',
+          [username, hash, isAdmin]
+        );
+        result = fallback;
+      } else {
+        throw err;
+      }
+    }
+
+    console.log('[admin] %s 新建用户 %s（id=%s, admin=%d）', req.user.username, username, result.insertId, isAdmin);
     res.status(201).json({
       success: true,
       user: { id: result.insertId, username, admin: !!isAdmin }
@@ -895,7 +918,7 @@ app.post('/api/admin/users/:id', adminOnly, rateLimit('admin-user-edit', 40, 60 
 
   if (has('username')) {
     const v = String(body.username || '').trim();
-    if (!USERNAME_RE.test(v)) return bad(res, 400, '用户名需为 3-20 位中文、字母、数字或下划线');
+    if (!USERNAME_RE.test(v)) return bad(res, 400, '用户名需为 2-20 位中文、字母、数字或下划线');
     sets.push('username = ?'); params.push(v);
   }
   let nextAdmin = null;

@@ -16,7 +16,7 @@ router = APIRouter(tags=["① 站点接口"])
 @router.post(
     "/api/register",
     summary="注册",
-    description="用户名 3-20 位中文/字母/数字/下划线，密码 6-64 位；密码以 bcrypt 存储。",
+    description="用户名 2-20 位中文/字母/数字/下划线，密码 6-64 位；密码以 bcrypt 存储。",
     dependencies=[Depends(rate_limit("register", 10, 60))],
 )
 def register(body: RegisterIn) -> dict:

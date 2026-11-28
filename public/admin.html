@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数据管理 · 余音的小破站</title>
 <link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/admin.css?v=20261128h">
+<link rel="stylesheet" href="css/admin.css?v=20261128i">
 </head>
 <body class="ad-body">
 
@@ -121,7 +121,7 @@
         <div class="spacer"></div>
         <button type="button" class="ad-btn primary" id="usNew">新增用户</button>
       </div>
-      <p class="ad-tip" style="padding:10px 2px 0">权限保存在数据库 <code>users.is_admin</code>；新注册用户默认是普通用户，可在「编辑」里勾成管理员。管理员账号与当前登录账号不能删除。</p>
+      <p class="ad-tip" style="padding:10px 2px 0">权限保存在数据库 <code>users.is_admin</code>；新注册用户默认是普通用户，可在「编辑」里勾成管理员。管理员账号与当前登录账号不能删除。<br>编号规则：新用户接在最大 ID 之后；删掉末尾的用户，下次新建会复用那个号（中间删掉的不回收）。</p>
       <div class="ad-tablewrap">
         <table class="ad-table">
           <thead>
@@ -266,7 +266,7 @@
       <button type="button" class="x" data-close="usDlg" aria-label="关闭">×</button>
     </div>
     <div class="ad-dlg-bd">
-      <div class="ad-field"><label for="uName">用户名</label><input id="uName" maxlength="20" placeholder="3-20 位中文 / 字母 / 数字"></div>
+      <div class="ad-field"><label for="uName">用户名</label><input id="uName" maxlength="20" placeholder="2-20 位中文 / 字母 / 数字"></div>
       <div class="ad-field"><label for="uPass">密码</label><input id="uPass" type="text" maxlength="64" autocomplete="new-password" placeholder="6-64 位"></div>
       <label class="ad-check"><input type="checkbox" id="uAdmin"> 设为管理员（可进入本后台）</label>
       <div class="ad-hint" id="usDlgHint"></div>
@@ -299,6 +299,6 @@
 </dialog>
 
 <script src="js/core.js"></script>
-<script src="js/pages/admin.js?v=20261128h"></script>
+<script src="js/pages/admin.js?v=20261128i"></script>
 </body>
 </html>
