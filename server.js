@@ -29,6 +29,11 @@ const PORT = Number(process.env.PORT) || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'yy-dev-secret-change-me';
 const JWT_EXPIRES = process.env.JWT_EXPIRES || '2h';
 
+// 数据管理后台允许的用户名（逗号分隔）；默认只有站长自己。
+// 放在文件顶部，/api/me 也要用它告诉前端「这个账号能不能看到管理入口」。
+const ADMIN_USERS = (process.env.ADMIN_USERS || 'yuyin')
+  .split(',').map((s) => s.trim()).filter(Boolean);
+
 if (!process.env.JWT_SECRET) {
   console.warn('[warn] 未配置 JWT_SECRET，正在使用开发默认值，请勿用于生产环境');
 }
@@ -232,7 +237,15 @@ function auth(req, res, next) {
 }
 
 app.get('/api/me', auth, (req, res) => {
-  res.json({ success: true, user: { id: req.user.id, username: req.user.username } });
+  res.json({
+    success: true,
+    user: {
+      id: req.user.id,
+      username: req.user.username,
+      // 前端据此决定要不要显示「数据管理」入口；真正的鉴权在 adminOnly
+      admin: ADMIN_USERS.includes(req.user.username)
+    }
+  });
 });
 
 // 兼容旧版前端调用的受保护路由
@@ -356,6 +369,187 @@ if (COMIC_API && COMIC_API !== 'off') {
     forwardToApi(req, res, 'docs');
   });
 }
+
+/* ---------------- 数据管理后台（仅限 ADMIN_USERS） ----------------
+ * 为什么单独做一层：
+ *   /api/comics 是公开只读；改数据不能跟着公开，否则任何注册用户都能改站。
+ *   这里用「登录 + 用户名白名单」双重校验，只有 ADMIN_USERS 里的人能进。
+ *   默认只有 yuyin；要加人就在 .env 写 ADMIN_USERS=yuyin,someone
+ */
+/** 先验 token，再验是不是管理员 */
+function adminOnly(req, res, next) {
+  auth(req, res, () => {
+    if (!ADMIN_USERS.includes(req.user.username)) {
+      console.warn('[admin] 拒绝：%s 不是管理员', req.user.username);
+      return bad(res, 403, '没有管理权限');
+    }
+    next();
+  });
+}
+
+/** 调本机 FastAPI（用于触发导入 / 查任务），返回解析后的 JSON */
+function callApi(method, apiPath, body) {
+  return new Promise((resolve, reject) => {
+    const payload = body ? Buffer.from(JSON.stringify(body)) : null;
+    const req = http.request(COMIC_API + apiPath, {
+      method,
+      timeout: 12000,
+      headers: Object.assign(
+        { accept: 'application/json' },
+        payload ? { 'content-type': 'application/json', 'content-length': payload.length } : {}
+      )
+    }, (up) => {
+      const chunks = [];
+      up.on('data', (c) => chunks.push(c));
+      up.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8');
+        if (up.statusCode >= 400) return reject(new Error('接口 ' + up.statusCode + '：' + text.slice(0, 120)));
+        try { resolve(JSON.parse(text)); } catch (e) { reject(new Error('返回不是 JSON')); }
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('接口超时')));
+    req.on('error', reject);
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+
+app.get('/api/admin/me', adminOnly, (req, res) => {
+  res.json({ success: true, user: { id: req.user.id, username: req.user.username } });
+});
+
+app.get('/api/admin/stats', adminOnly, async (_req, res, next) => {
+  try {
+    const [rows] = await pool.execute(
+      "SELECT COUNT(*) AS total,"
+      + " CAST(SUM(status = '连载中') AS UNSIGNED) AS serial,"
+      + " CAST(SUM(status = '已完结') AS UNSIGNED) AS done,"
+      + " DATE_FORMAT(MAX(updated), '%Y-%m-%d') AS last_updated FROM comics"
+    );
+    res.json({ success: true, stats: rows[0] });
+  } catch (err) { next(err); }
+});
+
+const ADMIN_COLUMNS = "id, src_id, title, chapter, status, heat, rating,"
+  + " DATE_FORMAT(updated, '%Y-%m-%d') AS updated";
+
+app.get('/api/admin/comics', adminOnly, rateLimit('admin-read', 180, 60 * 1000), async (req, res, next) => {
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const size = Math.min(50, Math.max(1, parseInt(req.query.page_size, 10) || 20));
+  const keyword = String(req.query.q || '').trim();
+  const status = String(req.query.status || '').trim();
+
+  const where = [];
+  const params = [];
+  if (keyword) {
+    where.push('(title LIKE ? OR chapter LIKE ?)');
+    params.push('%' + keyword + '%', '%' + keyword + '%');
+  }
+  if (status) { where.push('status = ?'); params.push(status); }
+  const whereSql = where.length ? ' WHERE ' + where.join(' AND ') : '';
+
+  try {
+    const [countRows] = await pool.execute('SELECT COUNT(*) AS n FROM comics' + whereSql, params);
+    // LIMIT/OFFSET 不能用占位符（mysqld_stmt_execute 会报参数错误），
+    // 这里 page/size 已经过 Number + 上下限校验，直接拼整数是安全的
+    const offset = (page - 1) * size;
+    const [rows] = await pool.query(
+      'SELECT ' + ADMIN_COLUMNS + ' FROM comics' + whereSql
+      + ' ORDER BY id DESC LIMIT ' + size + ' OFFSET ' + offset,
+      params
+    );
+    res.json({ success: true, page, page_size: size, total: countRows[0].n, list: rows });
+  } catch (err) { next(err); }
+});
+
+app.post('/api/admin/comics/:id', adminOnly, rateLimit('admin-write', 60, 60 * 1000), async (req, res, next) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isFinite(id) || id <= 0) return bad(res, 400, 'id 不合法');
+
+  const body = req.body || {};
+  const sets = [];
+  const params = [];
+
+  if (Object.prototype.hasOwnProperty.call(body, 'title')) {
+    const v = String(body.title || '').trim();
+    if (!v || v.length > 200) return bad(res, 400, '标题需为 1-200 字');
+    sets.push('title = ?'); params.push(v);
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'chapter')) {
+    const v = String(body.chapter || '').trim();
+    if (v.length > 200) return bad(res, 400, '章节名过长');
+    sets.push('chapter = ?'); params.push(v);
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'status')) {
+    const v = String(body.status || '').trim();
+    if (!['连载中', '已完结'].includes(v)) return bad(res, 400, '状态只能是「连载中」或「已完结」');
+    sets.push('status = ?'); params.push(v);
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'heat')) {
+    const v = parseInt(body.heat, 10);
+    if (!Number.isFinite(v) || v < 0) return bad(res, 400, '热度需为非负整数');
+    sets.push('heat = ?'); params.push(v);
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'rating')) {
+    const v = Number(body.rating);
+    if (!Number.isFinite(v) || v < 0 || v > 10) return bad(res, 400, '评分需在 0-10 之间');
+    sets.push('rating = ?'); params.push(Math.round(v * 10) / 10);
+  }
+
+  if (!sets.length) return bad(res, 400, '没有需要修改的字段');
+
+  try {
+    const [result] = await pool.execute(
+      'UPDATE comics SET ' + sets.join(', ') + ' WHERE id = ?', params.concat([id])
+    );
+    if (!result.affectedRows) return bad(res, 404, '作品不存在');
+    const [rows] = await pool.execute('SELECT ' + ADMIN_COLUMNS + ' FROM comics WHERE id = ?', [id]);
+    console.log('[admin] %s 修改 comics#%d（%s）', req.user.username, id, sets.join(', '));
+    res.json({ success: true, item: rows[0] });
+  } catch (err) { next(err); }
+});
+
+app.delete('/api/admin/comics/:id', adminOnly, rateLimit('admin-del', 30, 60 * 1000), async (req, res, next) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isFinite(id) || id <= 0) return bad(res, 400, 'id 不合法');
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    // favorites.comic_id 是 VARCHAR 且没有外键，删除作品时要顺手清掉收藏
+    const [fav] = await conn.execute('DELETE FROM favorites WHERE comic_id = ?', [String(id)]);
+    const [result] = await conn.execute('DELETE FROM comics WHERE id = ?', [id]);
+    if (!result.affectedRows) {
+      await conn.rollback();
+      return bad(res, 404, '作品不存在');
+    }
+    await conn.commit();
+    console.log('[admin] %s 删除 comics#%d，连带收藏 %d 条', req.user.username, id, fav.affectedRows);
+    res.json({ success: true, removed: result.affectedRows, favorites: fav.affectedRows });
+  } catch (err) {
+    await conn.rollback();
+    next(err);
+  } finally {
+    conn.release();
+  }
+});
+
+// 触发「把 data/guazi_comics.json 导入数据库」，返回 FastAPI 的任务 id
+app.post('/api/admin/import', adminOnly, rateLimit('admin-import', 6, 60 * 1000), async (req, res, next) => {
+  try {
+    const data = await callApi('POST', '/api/ops/comics/import', {});
+    console.log('[admin] %s 触发数据导入：%s', req.user.username, (data.task || {}).id || '?');
+    res.json({ success: true, task: data.task || null });
+  } catch (err) { next(err); }
+});
+
+// 查询导入任务状态（透传 FastAPI）
+app.get('/api/admin/tasks/:id', adminOnly, async (req, res, next) => {
+  try {
+    const data = await callApi('GET', '/api/ops/tasks/' + encodeURIComponent(req.params.id));
+    res.json(data);
+  } catch (err) { next(err); }
+});
 
 /* ---------------- 兜底 ---------------- */
 app.use('/api', (_req, res) => bad(res, 404, '接口不存在'));

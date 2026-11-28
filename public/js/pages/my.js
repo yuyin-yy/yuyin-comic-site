@@ -44,6 +44,18 @@
         YY.toast('已退出登录');
         setTimeout(function () { location.href = 'index.html'; }, 500);
       });
+
+      // 只有管理员才显示「数据管理」入口（真正的权限在服务器 /api/admin/*）
+      fetch((YY.api || '') + '/api/me', {
+        headers: { Authorization: 'Bearer ' + YY.user.token() }
+      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        if (!d || !d.user || !d.user.admin) return;
+        var link = document.createElement('a');
+        link.className = 'btn btn-ghost btn-sm';
+        link.href = 'admin.html';
+        link.textContent = '数据管理';
+        logout.parentNode.insertBefore(link, logout);
+      }).catch(function () { /* 拿不到就当普通用户，静默 */ });
     }
 
     /* ------------------------- 列表渲染 ------------------------- */
