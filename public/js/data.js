@@ -1,7 +1,7 @@
 /* 漫画索引：由 tools/build_data.py 从 data/guazi_comics.json 生成，请勿手工编辑。
    每条包含：作者 / 题材 / 地区-受众 / 评分 / 最新章节 / 热度 / 原站地址。
    简介与章节目录在 data-detail.js（仅详情页加载）。
-   共计 690 部作品。 */
+   共计 768 部作品。 */
 window.COMICS = [
  {
   "id": 1,
@@ -10090,7 +10090,7 @@ window.COMICS = [
   "id": 591,
   "title": "伪爱成瘾",
   "author": "SGFV",
-  "cover": "imgs/covers2/19983.jpg",
+  "cover": "imgs/covers2/19983.webp",
   "tags": [
    "都市",
    "纯爱"
@@ -10134,6 +10134,30 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=2268814",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=30027",
   "srcId": 30027
+ },
+ {
+  "id": 691,
+  "title": "夜雾罪证",
+  "author": "aedzc",
+  "cover": "imgs/covers2/24234.webp",
+  "tags": [
+   "都市",
+   "纯爱"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第111章：后悔太晚了",
+  "chapterNo": 111,
+  "total": 107,
+  "heat": 1744500,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585013",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=24234",
+  "srcId": 24234
  },
  {
   "id": 429,
@@ -13313,6 +13337,30 @@ window.COMICS = [
   "srcId": 29759
  },
  {
+  "id": 692,
+  "title": "吴杉伊的重启人生",
+  "author": "姜恩英",
+  "cover": "imgs/covers2/18705.webp",
+  "tags": [
+   "校园",
+   "恋爱"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第104话",
+  "chapterNo": 104,
+  "total": 104,
+  "heat": 1732700,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585093",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=18705",
+  "srcId": 18705
+ },
+ {
   "id": 561,
   "title": "我要维持我的继母人设",
   "author": "大行道文化",
@@ -13335,6 +13383,30 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=1489377",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=25447",
   "srcId": 25447
+ },
+ {
+  "id": 693,
+  "title": "网游：神级刺客，我即是暗影",
+  "author": "无烬海工作室",
+  "cover": "imgs/covers2/17949.webp",
+  "tags": [
+   "穿越",
+   "系统"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第159话 天神山",
+  "chapterNo": 159,
+  "total": 160,
+  "heat": 1729600,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585063",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=17949",
+  "srcId": 17949
  },
  {
   "id": 562,
@@ -13435,7 +13507,7 @@ window.COMICS = [
   "id": 593,
   "title": "偷心情狐",
   "author": "KUjneax",
-  "cover": "imgs/covers2/13268.jpg",
+  "cover": "imgs/covers2/13268.webp",
   "tags": [
    "玄幻",
    "都市",
@@ -13534,7 +13606,7 @@ window.COMICS = [
   "id": 594,
   "title": "可疑小公子深藏不露",
   "author": "Un Chan",
-  "cover": "imgs/covers2/10776.jpg",
+  "cover": "imgs/covers2/10776.webp",
   "tags": [
    "武侠"
   ],
@@ -13853,7 +13925,7 @@ window.COMICS = [
   "id": 595,
   "title": "灭门家族的重生者",
   "author": "Yang Pyung/Painkiller,Saint Nine",
-  "cover": "imgs/covers2/25849.jpg",
+  "cover": "imgs/covers2/25849.webp",
   "tags": [],
   "region": "",
   "audience": "",
@@ -14057,7 +14129,7 @@ window.COMICS = [
   "id": 597,
   "title": "强人锁男",
   "author": "KOXN",
-  "cover": "imgs/covers2/17326.jpg",
+  "cover": "imgs/covers2/17326.webp",
   "tags": [
    "都市",
    "纯爱"
@@ -14144,7 +14216,7 @@ window.COMICS = [
   "id": 599,
   "title": "全职觉醒",
   "author": "绘世TONY",
-  "cover": "imgs/covers2/14968.jpg",
+  "cover": "imgs/covers2/14968.webp",
   "tags": [
    "复仇",
    "重生"
@@ -14189,7 +14261,7 @@ window.COMICS = [
   "id": 601,
   "title": "教主快住手",
   "author": "iiiwheren",
-  "cover": "imgs/covers2/18189.jpg",
+  "cover": "imgs/covers2/18189.webp",
   "tags": [
    "玄幻",
    "穿越",
@@ -14215,7 +14287,7 @@ window.COMICS = [
   "id": 602,
   "title": "祭品丈夫",
   "author": "Albert/Eunji Yang",
-  "cover": "imgs/covers2/10803.jpg",
+  "cover": "imgs/covers2/10803.webp",
   "tags": [
    "都市",
    "奇幻",
@@ -14261,7 +14333,7 @@ window.COMICS = [
   "id": 604,
   "title": "天才病态发球",
   "author": "SVBC",
-  "cover": "imgs/covers2/11478.jpg",
+  "cover": "imgs/covers2/11478.webp",
   "tags": [
    "校园",
    "搞笑",
@@ -14284,10 +14356,104 @@ window.COMICS = [
   "srcId": 11478
  },
  {
+  "id": 694,
+  "title": "入伍使命",
+  "author": "XNAL&Nzin",
+  "cover": "imgs/covers2/19697.webp",
+  "tags": [
+   "都市",
+   "纯爱"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第321章：【第六季】你失去了很多东西",
+  "chapterNo": 321,
+  "total": 319,
+  "heat": 1623100,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585067",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=19697",
+  "srcId": 19697
+ },
+ {
+  "id": 695,
+  "title": "你全能的摇篮",
+  "author": "IUJE",
+  "cover": "imgs/covers2/24080.webp",
+  "tags": [
+   "都市",
+   "纯爱",
+   "异能"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第91章：【第二季】你这个死变态",
+  "chapterNo": 91,
+  "total": 91,
+  "heat": 1621300,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585270",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=24080",
+  "srcId": 24080
+ },
+ {
+  "id": 696,
+  "title": "模糊的边缘",
+  "author": "KOIEONM",
+  "cover": "imgs/covers2/11757.webp",
+  "tags": [
+   "校园",
+   "纯爱"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第227章：【第二季】真实的你",
+  "chapterNo": 227,
+  "total": 225,
+  "heat": 1614500,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585070",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=11757",
+  "srcId": 11757
+ },
+ {
+  "id": 697,
+  "title": "陷阱之缚",
+  "author": "ZSC",
+  "cover": "imgs/covers2/21143.webp",
+  "tags": [],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第93章：【第二季】全都引爆",
+  "chapterNo": 93,
+  "total": 91,
+  "heat": 1604500,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585066",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=21143",
+  "srcId": 21143
+ },
+ {
   "id": 605,
   "title": "安乐窝",
   "author": "oaemam",
-  "cover": "imgs/covers2/20231.jpg",
+  "cover": "imgs/covers2/20231.webp",
   "tags": [
    "搞笑",
    "纯爱"
@@ -14306,6 +14472,74 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585307",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=20231",
   "srcId": 20231
+ },
+ {
+  "id": 698,
+  "title": "笼中舞",
+  "author": "AKN",
+  "cover": "imgs/covers2/32695.webp",
+  "tags": [],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第31章：我们换个地方",
+  "chapterNo": 31,
+  "total": 31,
+  "heat": 1579100,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585017",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=32695",
+  "srcId": 32695
+ },
+ {
+  "id": 699,
+  "title": "虚假的另一个他",
+  "author": "RUIOAN",
+  "cover": "imgs/covers2/13202.webp",
+  "tags": [
+   "搞笑",
+   "穿越",
+   "奇幻",
+   "纯爱"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第124章：【番外】永远追随",
+  "chapterNo": 124,
+  "total": 121,
+  "heat": 1578899,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585148",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=13202",
+  "srcId": 13202
+ },
+ {
+  "id": 700,
+  "title": "神明打工人",
+  "author": "WSCC",
+  "cover": "imgs/covers2/32646.webp",
+  "tags": [],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第47章：不光彩",
+  "chapterNo": 47,
+  "total": 45,
+  "heat": 1570100,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585003",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=32646",
+  "srcId": 32646
  },
  {
   "id": 606,
@@ -14332,7 +14566,7 @@ window.COMICS = [
   "id": 607,
   "title": "绝对复仇宣言",
   "author": "ERXS",
-  "cover": "imgs/covers2/17581.jpg",
+  "cover": "imgs/covers2/17581.webp",
   "tags": [
    "都市",
    "纯爱",
@@ -14357,7 +14591,7 @@ window.COMICS = [
   "id": 608,
   "title": "留住我机长",
   "author": "SAOJE",
-  "cover": "imgs/covers2/10876.jpg",
+  "cover": "imgs/covers2/10876.webp",
   "tags": [
    "都市",
    "纯爱"
@@ -14381,7 +14615,7 @@ window.COMICS = [
   "id": 609,
   "title": "绿洲深渊",
   "author": "EOOM",
-  "cover": "imgs/covers2/26131.jpg",
+  "cover": "imgs/covers2/26131.webp",
   "tags": [
    "耽美",
    "都市",
@@ -14424,10 +14658,31 @@ window.COMICS = [
   "srcId": 31779
  },
  {
+  "id": 701,
+  "title": "月夜誓言",
+  "author": "ASFF",
+  "cover": "imgs/covers2/32721.webp",
+  "tags": [],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第60章：大宴会",
+  "chapterNo": 60,
+  "total": 60,
+  "heat": 1540900,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585286",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=32721",
+  "srcId": 32721
+ },
+ {
   "id": 611,
   "title": "阿加托的试验品",
   "author": "DAD",
-  "cover": "imgs/covers2/20897.jpg",
+  "cover": "imgs/covers2/20897.webp",
   "tags": [],
   "region": "",
   "audience": "",
@@ -14469,7 +14724,7 @@ window.COMICS = [
   "id": 613,
   "title": "紫罗兰协议",
   "author": "diction__",
-  "cover": "imgs/covers2/14764.jpg",
+  "cover": "imgs/covers2/14764.webp",
   "tags": [
    "架空",
    "都市",
@@ -14491,10 +14746,76 @@ window.COMICS = [
   "srcId": 14764
  },
  {
+  "id": 702,
+  "title": "迷途羔羊",
+  "author": "QZXCC",
+  "cover": "imgs/covers2/32639.webp",
+  "tags": [],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第46章：你有恋人吗？",
+  "chapterNo": 46,
+  "total": 46,
+  "heat": 1534600,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2584994",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=32639",
+  "srcId": 32639
+ },
+ {
+  "id": 703,
+  "title": "灾变猎人：我有一个经验值系统",
+  "author": "传火格林（原著） 浣火动漫（制作）",
+  "cover": "imgs/covers2/31819.webp",
+  "tags": [],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第30话 蚁群陷阱！",
+  "chapterNo": 30,
+  "total": 30,
+  "heat": 1522400,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585183",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=31819",
+  "srcId": 31819
+ },
+ {
+  "id": 704,
+  "title": "血族囚笼",
+  "author": "EFS",
+  "cover": "imgs/covers2/10833.webp",
+  "tags": [
+   "纯爱",
+   "西方"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第190章：【番外】尾随作战",
+  "chapterNo": 190,
+  "total": 185,
+  "heat": 1517500,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585165",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=10833",
+  "srcId": 10833
+ },
+ {
   "id": 614,
   "title": "重生后我用镜面反转复仇",
   "author": "多拉格文化",
-  "cover": "imgs/covers2/25954.jpg",
+  "cover": "imgs/covers2/25954.webp",
   "tags": [
    "都市",
    "奇幻"
@@ -14557,10 +14878,35 @@ window.COMICS = [
   "srcId": 32064
  },
  {
+  "id": 705,
+  "title": "异能共振",
+  "author": "ZXGB",
+  "cover": "imgs/covers2/12233.webp",
+  "tags": [
+   "都市",
+   "纯爱",
+   "异能"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第107章：【第二季】连同悲伤一起",
+  "chapterNo": 107,
+  "total": 94,
+  "heat": 1463400,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585149",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=12233",
+  "srcId": 12233
+ },
+ {
   "id": 617,
   "title": "网游之近战法师",
   "author": "百泉 蓝白条",
-  "cover": "imgs/covers2/29097.png",
+  "cover": "imgs/covers2/29097.webp",
   "tags": [
    "热血",
    "动作",
@@ -14582,10 +14928,31 @@ window.COMICS = [
   "srcId": 29097
  },
  {
+  "id": 706,
+  "title": "吃顿饭再走吧",
+  "author": "Kim Haema/Ko Doo Yeol",
+  "cover": "imgs/covers2/18588.webp",
+  "tags": [],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第82话",
+  "chapterNo": 82,
+  "total": 82,
+  "heat": 179,
+  "updated": "2026-11-28",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585897",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=18588",
+  "srcId": 18588
+ },
+ {
   "id": 618,
   "title": "绝世武神",
   "author": "云端",
-  "cover": "imgs/covers2/29082.png",
+  "cover": "imgs/covers2/29082.webp",
   "tags": [
    "热血",
    "冒险",
@@ -14631,22 +14998,43 @@ window.COMICS = [
   "id": 620,
   "title": "镇妖博物馆",
   "author": "衣月动漫",
-  "cover": "imgs/covers2/37355.jpg",
+  "cover": "imgs/covers2/37355.webp",
   "tags": [],
   "region": "",
   "audience": "",
   "rating": 0.0,
   "status": "连载中",
-  "chapter": "第72话 梦",
-  "chapterNo": 72,
-  "total": 72,
+  "chapter": "第74话 银子怎么不是钱了？",
+  "chapterNo": 74,
+  "total": 74,
   "heat": 89,
-  "updated": "2026-11-27",
+  "updated": "2026-11-28",
   "hasChs": 1,
   "pending": 0,
-  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585574",
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585899",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=37355",
   "srcId": 37355
+ },
+ {
+  "id": 707,
+  "title": "深渊牧羊人",
+  "author": "EWD",
+  "cover": "imgs/covers2/33049.webp",
+  "tags": [],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第64章：绝对不会走散的",
+  "chapterNo": 64,
+  "total": 64,
+  "heat": 73,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585167",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=33049",
+  "srcId": 33049
  },
  {
   "id": 621,
@@ -14735,6 +15123,52 @@ window.COMICS = [
   "srcId": 36583
  },
  {
+  "id": 708,
+  "title": "命中犯虎",
+  "author": "WSD",
+  "cover": "imgs/covers2/36535.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第143章：【第二季】怎么回事",
+  "chapterNo": 143,
+  "total": 136,
+  "heat": 40,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585000",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=36535",
+  "srcId": 36535
+ },
+ {
+  "id": 709,
+  "title": "冬夜回响",
+  "author": "1",
+  "cover": "imgs/covers2/37205.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第63章：我的地狱",
+  "chapterNo": 63,
+  "total": 63,
+  "heat": 39,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585151",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=37205",
+  "srcId": 37205
+ },
+ {
   "id": 625,
   "title": "无名救赎",
   "author": "zcfvc",
@@ -14754,6 +15188,29 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585746",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=35721",
   "srcId": 35721
+ },
+ {
+  "id": 710,
+  "title": "冤家恋爱脚本",
+  "author": "SWRT",
+  "cover": "imgs/covers2/37971.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第139章：【第二季】得去确认一下",
+  "chapterNo": 139,
+  "total": 139,
+  "heat": 36,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585069",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=37971",
+  "srcId": 37971
  },
  {
   "id": 626,
@@ -14779,6 +15236,29 @@ window.COMICS = [
   "srcId": 37201
  },
  {
+  "id": 711,
+  "title": "ABO标记法则",
+  "author": "WVZX",
+  "cover": "imgs/covers2/36780.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第132章：恭喜你们结婚",
+  "chapterNo": 132,
+  "total": 135,
+  "heat": 34,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585049",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=36780",
+  "srcId": 36780
+ },
+ {
   "id": 627,
   "title": "军纪之外",
   "author": "WRC",
@@ -14800,6 +15280,29 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585298",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=37647",
   "srcId": 37647
+ },
+ {
+  "id": 712,
+  "title": "失忆快门",
+  "author": "edrfr",
+  "cover": "imgs/covers2/36596.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第49章：从一开始就觉得奇怪",
+  "chapterNo": 49,
+  "total": 49,
+  "heat": 34,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585266",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=36596",
+  "srcId": 36596
  },
  {
   "id": 628,
@@ -14848,6 +15351,27 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585314",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=38269",
   "srcId": 38269
+ },
+ {
+  "id": 713,
+  "title": "心陷谎言",
+  "author": "XFX",
+  "cover": "imgs/covers2/35791.webp",
+  "tags": [],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第86章：【第二季】住院",
+  "chapterNo": 86,
+  "total": 83,
+  "heat": 33,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585006",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=35791",
+  "srcId": 35791
  },
  {
   "id": 630,
@@ -14942,10 +15466,56 @@ window.COMICS = [
   "srcId": 37273
  },
  {
+  "id": 714,
+  "title": "消失的琴声",
+  "author": "raqks",
+  "cover": "imgs/covers2/36546.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第71章：最喜欢的钢琴家",
+  "chapterNo": 71,
+  "total": 52,
+  "heat": 27,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585169",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=36546",
+  "srcId": 36546
+ },
+ {
+  "id": 715,
+  "title": "秘影邀约",
+  "author": "EFR",
+  "cover": "imgs/covers2/37970.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第31章：表白",
+  "chapterNo": 31,
+  "total": 31,
+  "heat": 26,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2584000",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=37970",
+  "srcId": 37970
+ },
+ {
   "id": 634,
   "title": "兽人同居守则",
   "author": "EERD",
-  "cover": "imgs/covers2/38204.jpg",
+  "cover": "imgs/covers2/38204.webp",
   "tags": [
    "耽美"
   ],
@@ -14965,10 +15535,33 @@ window.COMICS = [
   "srcId": 38204
  },
  {
+  "id": 716,
+  "title": "闻香识美人",
+  "author": "RER",
+  "cover": "imgs/covers2/37033.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第36章：传闻",
+  "chapterNo": 36,
+  "total": 36,
+  "heat": 24,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585279",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=37033",
+  "srcId": 37033
+ },
+ {
   "id": 635,
   "title": "再婚皇后 第三季",
   "author": "Alphatart · SUMPUL",
-  "cover": "imgs/covers2/38428.jpg",
+  "cover": "imgs/covers2/38428.webp",
   "tags": [
    "欧式宫廷"
   ],
@@ -15057,6 +15650,75 @@ window.COMICS = [
   "srcId": 36567
  },
  {
+  "id": 717,
+  "title": "旧夫新约",
+  "author": "QPOJZ",
+  "cover": "imgs/covers2/36835.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第43章：你这坏蛋",
+  "chapterNo": 43,
+  "total": 43,
+  "heat": 20,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585030",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=36835",
+  "srcId": 36835
+ },
+ {
+  "id": 718,
+  "title": "欲狩游戏",
+  "author": "RDC",
+  "cover": "imgs/covers2/36524.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第80章：【第二季】真心喜欢你",
+  "chapterNo": 80,
+  "total": 80,
+  "heat": 19,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585292",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=36524",
+  "srcId": 36524
+ },
+ {
+  "id": 719,
+  "title": "蜜糖刑期",
+  "author": "ERDV",
+  "cover": "imgs/covers2/36929.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第31章：我能做到的事",
+  "chapterNo": 31,
+  "total": 31,
+  "heat": 19,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585170",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=36929",
+  "srcId": 36929
+ },
+ {
   "id": 639,
   "title": "哥哥的直播间",
   "author": "quubw",
@@ -15080,6 +15742,29 @@ window.COMICS = [
   "srcId": 37105
  },
  {
+  "id": 720,
+  "title": "忠诚囚徒",
+  "author": "SXV",
+  "cover": "imgs/covers2/37083.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第26章：我该怎么办",
+  "chapterNo": 26,
+  "total": 25,
+  "heat": 18,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585020",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=37083",
+  "srcId": 37083
+ },
+ {
   "id": 640,
   "title": "持球进攻",
   "author": "QFE",
@@ -15099,6 +15784,75 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585768",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=35184",
   "srcId": 35184
+ },
+ {
+  "id": 721,
+  "title": "油画狂欢节",
+  "author": "FG",
+  "cover": "imgs/covers2/36790.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第160章：【第二季】你一定很难过吧",
+  "chapterNo": 160,
+  "total": 160,
+  "heat": 18,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2583885",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=36790",
+  "srcId": 36790
+ },
+ {
+  "id": 722,
+  "title": "片场禁界线",
+  "author": "ZFX",
+  "cover": "imgs/covers2/37242.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第58章：【第二季】别说话",
+  "chapterNo": 58,
+  "total": 58,
+  "heat": 18,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585008",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=37242",
+  "srcId": 37242
+ },
+ {
+  "id": 723,
+  "title": "一垒之遥",
+  "author": "QXE",
+  "cover": "imgs/covers2/37566.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第28章：这一定是梦",
+  "chapterNo": 28,
+  "total": 28,
+  "heat": 17,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585005",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=37566",
+  "srcId": 37566
  },
  {
   "id": 641,
@@ -15122,6 +15876,52 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585773",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=38454",
   "srcId": 38454
+ },
+ {
+  "id": 724,
+  "title": "囚笼正传",
+  "author": "佚名",
+  "cover": "imgs/covers2/36899.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第185章：寄人篱下",
+  "chapterNo": 185,
+  "total": 185,
+  "heat": 17,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585290",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=36899",
+  "srcId": 36899
+ },
+ {
+  "id": 725,
+  "title": "余火摇篮",
+  "author": "WCXZ",
+  "cover": "imgs/covers2/36874.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第108章：我哥在受苦",
+  "chapterNo": 108,
+  "total": 108,
+  "heat": 16,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585007",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=36874",
+  "srcId": 36874
  },
  {
   "id": 642,
@@ -15242,7 +16042,7 @@ window.COMICS = [
   "id": 647,
   "title": "戏剧性出场",
   "author": "EOAJMR",
-  "cover": "imgs/covers2/37646.jpg",
+  "cover": "imgs/covers2/37646.webp",
   "tags": [
    "耽美"
   ],
@@ -15260,6 +16060,29 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585311",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=37646",
   "srcId": 37646
+ },
+ {
+  "id": 726,
+  "title": "我捡垃圾养你啊",
+  "author": "wecsyh",
+  "cover": "imgs/covers2/38093.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第104章：为什么要喝酒",
+  "chapterNo": 104,
+  "total": 104,
+  "heat": 14,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585019",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38093",
+  "srcId": 38093
  },
  {
   "id": 648,
@@ -15285,10 +16108,54 @@ window.COMICS = [
   "srcId": 38308
  },
  {
+  "id": 727,
+  "title": "月光仓库",
+  "author": "QWQ",
+  "cover": "imgs/covers2/34088.webp",
+  "tags": [],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第47章：我怎么可能走得掉",
+  "chapterNo": 47,
+  "total": 47,
+  "heat": 14,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2584997",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=34088",
+  "srcId": 34088
+ },
+ {
+  "id": 728,
+  "title": "独居之王",
+  "author": "oaxmc",
+  "cover": "imgs/covers2/37005.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第138章：【第三季】别放水",
+  "chapterNo": 138,
+  "total": 138,
+  "heat": 14,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585282",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=37005",
+  "srcId": 37005
+ },
+ {
   "id": 649,
   "title": "记忆断层",
   "author": "佚名",
-  "cover": "imgs/covers2/37206.jpg",
+  "cover": "imgs/covers2/37206.webp",
   "tags": [
    "耽美"
   ],
@@ -15327,6 +16194,119 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585797",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=33058",
   "srcId": 33058
+ },
+ {
+  "id": 729,
+  "title": "错位一夜",
+  "author": "WSFC",
+  "cover": "imgs/covers2/34089.webp",
+  "tags": [],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第31章：你不记得上次的事吗",
+  "chapterNo": 31,
+  "total": 31,
+  "heat": 13,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585275",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=34089",
+  "srcId": 34089
+ },
+ {
+  "id": 730,
+  "title": "明日不重来",
+  "author": "EWF",
+  "cover": "imgs/covers2/38015.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第15章：一起洗吧",
+  "chapterNo": 15,
+  "total": 15,
+  "heat": 12,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2583558",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38015",
+  "srcId": 38015
+ },
+ {
+  "id": 731,
+  "title": "梦想男孩",
+  "author": "ACX",
+  "cover": "imgs/covers2/37161.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第91章：【第二季】好想你",
+  "chapterNo": 91,
+  "total": 91,
+  "heat": 11,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585272",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=37161",
+  "srcId": 37161
+ },
+ {
+  "id": 732,
+  "title": "前任禁止靠近",
+  "author": "CS",
+  "cover": "imgs/covers2/38508.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第16章：覆盖记忆",
+  "chapterNo": 16,
+  "total": 16,
+  "heat": 10,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585039",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38508",
+  "srcId": 38508
+ },
+ {
+  "id": 733,
+  "title": "恋爱偏差值",
+  "author": "WASD",
+  "cover": "imgs/covers2/38221.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第97章：我先走了",
+  "chapterNo": 97,
+  "total": 70,
+  "heat": 10,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2583893",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38221",
+  "srcId": 38221
  },
  {
   "id": 651,
@@ -15375,6 +16355,29 @@ window.COMICS = [
   "srcId": 38188
  },
  {
+  "id": 734,
+  "title": "蓝港归途",
+  "author": "WDFF",
+  "cover": "imgs/covers2/38255.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第24章：绝情",
+  "chapterNo": 24,
+  "total": 24,
+  "heat": 9,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585024",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38255",
+  "srcId": 38255
+ },
+ {
   "id": 653,
   "title": "请验收我的演技",
   "author": "WDE",
@@ -15421,6 +16424,75 @@ window.COMICS = [
   "srcId": 38591
  },
  {
+  "id": 735,
+  "title": "凶相蜜恋",
+  "author": "WDE",
+  "cover": "imgs/covers2/38369.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第20章：表白",
+  "chapterNo": 20,
+  "total": 20,
+  "heat": 8,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585288",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38369",
+  "srcId": 38369
+ },
+ {
+  "id": 736,
+  "title": "大叔的家",
+  "author": "WWEA",
+  "cover": "imgs/covers2/38721.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第13章：不再不安（完结）",
+  "chapterNo": 13,
+  "total": 13,
+  "heat": 8,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585065",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38721",
+  "srcId": 38721
+ },
+ {
+  "id": 737,
+  "title": "救世姻缘",
+  "author": "wxf",
+  "cover": "imgs/covers2/36877.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第43章：中宫当立",
+  "chapterNo": 43,
+  "total": 42,
+  "heat": 8,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585055",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=36877",
+  "srcId": 36877
+ },
+ {
   "id": 655,
   "title": "深宫赤子",
   "author": "SVRF",
@@ -15442,6 +16514,98 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585779",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=36878",
   "srcId": 36878
+ },
+ {
+  "id": 738,
+  "title": "夜宅供血记",
+  "author": "WED",
+  "cover": "imgs/covers2/37884.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第19章：我来帮你",
+  "chapterNo": 19,
+  "total": 19,
+  "heat": 7,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2584990",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=37884",
+  "srcId": 37884
+ },
+ {
+  "id": 739,
+  "title": "一墙之隔的失眠",
+  "author": "WE",
+  "cover": "imgs/covers2/38720.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第4章：求收留",
+  "chapterNo": 4,
+  "total": 4,
+  "heat": 6,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585062",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38720",
+  "srcId": 38720
+ },
+ {
+  "id": 740,
+  "title": "装醉到何时",
+  "author": "ooian",
+  "cover": "imgs/covers2/38623.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第17章：如此看待",
+  "chapterNo": 17,
+  "total": 16,
+  "heat": 6,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585025",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38623",
+  "srcId": 38623
+ },
+ {
+  "id": 741,
+  "title": "与奔向透明之夜的你，谈一场看不见的恋爱",
+  "author": "",
+  "cover": "imgs/covers2/38816.webp",
+  "tags": [
+   "恋爱"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第1话",
+  "chapterNo": 1,
+  "total": 1,
+  "heat": 5,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585180",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38816",
+  "srcId": 38816
  },
  {
   "id": 656,
@@ -15582,6 +16746,52 @@ window.COMICS = [
   "srcId": 38601
  },
  {
+  "id": 742,
+  "title": "本命模拟游戏",
+  "author": "WQED",
+  "cover": "imgs/covers2/38731.webp",
+  "tags": [
+   "韩漫|都市"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第14章：初始化",
+  "chapterNo": 14,
+  "total": 13,
+  "heat": 4,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2583963",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38731",
+  "srcId": 38731
+ },
+ {
+  "id": 743,
+  "title": "灰烬中的名字",
+  "author": "cede",
+  "cover": "imgs/covers2/38307.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第22章：你没事吧",
+  "chapterNo": 22,
+  "total": 22,
+  "heat": 4,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2584992",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38307",
+  "srcId": 38307
+ },
+ {
   "id": 662,
   "title": "魅魔求投喂",
   "author": "WQEE",
@@ -15603,6 +16813,30 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585794",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=38704",
   "srcId": 38704
+ },
+ {
+  "id": 744,
+  "title": "Q.E.D. iff-证明终了-",
+  "author": "加藤元浩",
+  "cover": "imgs/covers2/37558.webp",
+  "tags": [
+   "校园",
+   "侦探"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第44话 话",
+  "chapterNo": 44,
+  "total": 44,
+  "heat": 3,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585177",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=37558",
+  "srcId": 37558
  },
  {
   "id": 663,
@@ -15628,6 +16862,52 @@ window.COMICS = [
   "srcId": 37968
  },
  {
+  "id": 745,
+  "title": "前世的祈愿",
+  "author": "ZXV",
+  "cover": "imgs/covers2/38810.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第131章：【第二季】到底是什么情况",
+  "chapterNo": 131,
+  "total": 78,
+  "heat": 3,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585147",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38810",
+  "srcId": 38810
+ },
+ {
+  "id": 746,
+  "title": "圆盘迷宫",
+  "author": "",
+  "cover": "imgs/covers2/38788.webp",
+  "tags": [
+   "热血"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第14话",
+  "chapterNo": 14,
+  "total": 14,
+  "heat": 3,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2584800",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38788",
+  "srcId": 38788
+ },
+ {
   "id": 664,
   "title": "无限正义联盟&#402024&#41",
   "author": "DC Comics",
@@ -15649,6 +16929,53 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=2577880",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=31312",
   "srcId": 31312
+ },
+ {
+  "id": 747,
+  "title": "歌町主理人",
+  "author": "WDS",
+  "cover": "imgs/covers2/38507.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第18章：翻江倒海",
+  "chapterNo": 18,
+  "total": 18,
+  "heat": 3,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585022",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38507",
+  "srcId": 38507
+ },
+ {
+  "id": 748,
+  "title": "珍的成人魔导具",
+  "author": "WCD",
+  "cover": "imgs/covers2/38811.webp",
+  "tags": [
+   "都市",
+   "韩漫"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第9章：感谢信",
+  "chapterNo": 9,
+  "total": 5,
+  "heat": 3,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585029",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38811",
+  "srcId": 38811
  },
  {
   "id": 665,
@@ -15698,10 +17025,81 @@ window.COMICS = [
   "srcId": 38552
  },
  {
+  "id": 749,
+  "title": "四季",
+  "author": "",
+  "cover": "imgs/covers2/38820.webp",
+  "tags": [
+   "冒险",
+   "奇幻"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第1话",
+  "chapterNo": 1,
+  "total": 1,
+  "heat": 2,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585203",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38820",
+  "srcId": 38820
+ },
+ {
+  "id": 750,
+  "title": "天边星球通讯",
+  "author": "",
+  "cover": "imgs/covers2/37185.webp",
+  "tags": [
+   "冒险",
+   "科幻"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第3话 卷",
+  "chapterNo": 3,
+  "total": 12,
+  "heat": 2,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585191",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=37185",
+  "srcId": 37185
+ },
+ {
+  "id": 751,
+  "title": "绯闻诱捕",
+  "author": "IWBNN",
+  "cover": "imgs/covers2/38030.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第14章：提议",
+  "chapterNo": 14,
+  "total": 10,
+  "heat": 2,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585037",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38030",
+  "srcId": 38030
+ },
+ {
   "id": 667,
   "title": "被遗忘的原野",
   "author": "??,?????",
-  "cover": "imgs/covers2/38835.jpg",
+  "cover": "imgs/covers2/38835.webp",
   "tags": [],
   "region": "",
   "audience": "",
@@ -15717,6 +17115,27 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585528",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=38835",
   "srcId": 38835
+ },
+ {
+  "id": 752,
+  "title": "这进化的奇迹",
+  "author": "",
+  "cover": "imgs/covers2/38817.webp",
+  "tags": [],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "[番外] 短篇",
+  "chapterNo": 0,
+  "total": 1,
+  "heat": 2,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585181",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38817",
+  "srcId": 38817
  },
  {
   "id": 668,
@@ -15743,6 +17162,30 @@ window.COMICS = [
   "srcId": 38847
  },
  {
+  "id": 753,
+  "title": "Angel Beats! 天堂之门",
+  "author": "浅见百合子",
+  "cover": "imgs/covers2/38796.webp",
+  "tags": [
+   "冒险",
+   "校园"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第9话 话",
+  "chapterNo": 9,
+  "total": 9,
+  "heat": 1,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585045",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38796",
+  "srcId": 38796
+ },
+ {
   "id": 669,
   "title": "伪乖弟弟",
   "author": "SFDEW",
@@ -15764,6 +17207,29 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585782",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=38844",
   "srcId": 38844
+ },
+ {
+  "id": 754,
+  "title": "公爵家溺爱的冒牌幼女",
+  "author": "",
+  "cover": "imgs/covers2/38824.webp",
+  "tags": [
+   "奇幻"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "[番外] 第1卷附录",
+  "chapterNo": 1,
+  "total": 39,
+  "heat": 1,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585246",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38824",
+  "srcId": 38824
  },
  {
   "id": 670,
@@ -15812,10 +17278,56 @@ window.COMICS = [
   "srcId": 38848
  },
  {
+  "id": 755,
+  "title": "执念救赎",
+  "author": "PMMA",
+  "cover": "imgs/covers2/38813.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第15章：诸事不顺",
+  "chapterNo": 15,
+  "total": 12,
+  "heat": 1,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585054",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38813",
+  "srcId": 38813
+ },
+ {
+  "id": 756,
+  "title": "日茉恋歌，爱如花绽",
+  "author": "",
+  "cover": "imgs/covers2/38819.webp",
+  "tags": [
+   "恋爱"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第1话",
+  "chapterNo": 1,
+  "total": 1,
+  "heat": 1,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585202",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38819",
+  "srcId": 38819
+ },
+ {
   "id": 672,
   "title": "白色巨塔",
   "author": "安藤慈朗 · 山崎丰子",
-  "cover": "imgs/covers2/38834.jpg",
+  "cover": "imgs/covers2/38834.webp",
   "tags": [
    "职场"
   ],
@@ -15858,6 +17370,50 @@ window.COMICS = [
   "srcId": 36560
  },
  {
+  "id": 757,
+  "title": "被删掉的星期二",
+  "author": "WFER",
+  "cover": "imgs/covers2/38812.webp",
+  "tags": [
+   "耽美"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第2章：龇牙咧嘴",
+  "chapterNo": 2,
+  "total": 2,
+  "heat": 1,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585016",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38812",
+  "srcId": 38812
+ },
+ {
+  "id": 758,
+  "title": "见习执事的工作",
+  "author": "",
+  "cover": "imgs/covers2/38809.webp",
+  "tags": [],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "[番外] 短篇",
+  "chapterNo": 0,
+  "total": 1,
+  "heat": 1,
+  "updated": "2026-11-25",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585002",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38809",
+  "srcId": 38809
+ },
+ {
   "id": 674,
   "title": "银座后巷派出所的日月先生",
   "author": "",
@@ -15881,6 +17437,29 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585812",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=38850",
   "srcId": 38850
+ },
+ {
+  "id": 759,
+  "title": "青梅的刘海不要剪",
+  "author": "",
+  "cover": "imgs/covers2/38828.webp",
+  "tags": [
+   "恋爱"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第2话",
+  "chapterNo": 2,
+  "total": 2,
+  "heat": 1,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585259",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38828",
+  "srcId": 38828
  },
  {
   "id": 675,
@@ -15976,6 +17555,78 @@ window.COMICS = [
   "srcId": 38837
  },
  {
+  "id": 760,
+  "title": "伪典・演义 ～某策士的三国志～",
+  "author": "",
+  "cover": "imgs/covers2/38829.webp",
+  "tags": [
+   "战争",
+   "历史"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第1话",
+  "chapterNo": 1,
+  "total": 1,
+  "heat": 0,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585263",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38829",
+  "srcId": 38829
+ },
+ {
+  "id": 761,
+  "title": "富家少爷西园寺",
+  "author": "",
+  "cover": "imgs/covers2/38814.webp",
+  "tags": [
+   "校园",
+   "恋爱"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "[番外] 短篇",
+  "chapterNo": 0,
+  "total": 1,
+  "heat": 0,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585172",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38814",
+  "srcId": 38814
+ },
+ {
+  "id": 762,
+  "title": "对你爱不释口",
+  "author": "",
+  "cover": "https://img.guazicdn.com//dm5/comics/cover/86348/261126/cover.jpg",
+  "tags": [
+   "校园",
+   "恋爱"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "[番外] 推特彩圖",
+  "chapterNo": 0,
+  "total": 15,
+  "heat": 0,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585200",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38818",
+  "srcId": 38818
+ },
+ {
   "id": 679,
   "title": "彼时、你我尚未知",
   "author": "",
@@ -16000,7 +17651,7 @@ window.COMICS = [
   "id": 680,
   "title": "快穿系统：反派大佬不好惹",
   "author": "iCiyuan动漫",
-  "cover": "imgs/covers2/30876.png",
+  "cover": "imgs/covers2/30876.webp",
   "tags": [
    "穿越",
    "恋爱",
@@ -16043,10 +17694,33 @@ window.COMICS = [
   "srcId": 38849
  },
  {
+  "id": 763,
+  "title": "战花",
+  "author": "",
+  "cover": "imgs/covers2/38826.webp",
+  "tags": [
+   "科幻"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第8话",
+  "chapterNo": 8,
+  "total": 8,
+  "heat": 0,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585256",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38826",
+  "srcId": 38826
+ },
+ {
   "id": 682,
   "title": "新变种人v3",
   "author": "Marvel Comics",
-  "cover": "imgs/covers2/38842.jpg",
+  "cover": "imgs/covers2/38842.webp",
   "tags": [
    "科幻"
   ],
@@ -16093,7 +17767,7 @@ window.COMICS = [
   "id": 684,
   "title": "火锅家族第八季",
   "author": "jwdwz",
-  "cover": "imgs/covers2/28896.jpg",
+  "cover": "imgs/covers2/28896.webp",
   "tags": [
    "搞笑",
    "生活"
@@ -16140,7 +17814,7 @@ window.COMICS = [
   "id": 686,
   "title": "矢量球",
   "author": "雷句诚",
-  "cover": "imgs/covers2/38827.jpg",
+  "cover": "imgs/covers2/38827.webp",
   "tags": [
    "校园",
    "搞笑",
@@ -16161,6 +17835,73 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585685",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=38827",
   "srcId": 38827
+ },
+ {
+  "id": 764,
+  "title": "祥子家的晚餐 -BanG Dream! Ave Mujica衍生作品-",
+  "author": "",
+  "cover": "https://img.guazicdn.com//dm5/comics/cover/100110/261126/cover.jpg",
+  "tags": [],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第1话",
+  "chapterNo": 1,
+  "total": 1,
+  "heat": 0,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585204",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38821",
+  "srcId": 38821
+ },
+ {
+  "id": 765,
+  "title": "织网者: 蜘蛛侠传说",
+  "author": "",
+  "cover": "imgs/covers2/38823.webp",
+  "tags": [
+   "科幻"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第10话",
+  "chapterNo": 10,
+  "total": 1,
+  "heat": 0,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585207",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38823",
+  "srcId": 38823
+ },
+ {
+  "id": 766,
+  "title": "藤子·F·不二雄致敬&原作选集 F THE TRIBUTE",
+  "author": "",
+  "cover": "imgs/covers2/38815.webp",
+  "tags": [
+   "科幻"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "[番外] 野比大雄要找的东西",
+  "chapterNo": 0,
+  "total": 1,
+  "heat": 0,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585173",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38815",
+  "srcId": 38815
  },
  {
   "id": 687,
@@ -16210,7 +17951,7 @@ window.COMICS = [
   "id": 689,
   "title": "陷入公爵的热恋中",
   "author": "九川动漫",
-  "cover": "imgs/covers2/38838.png",
+  "cover": "imgs/covers2/38838.webp",
   "tags": [
    "恋爱",
    "架空",
@@ -16253,5 +17994,49 @@ window.COMICS = [
   "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585618",
   "detailUrl": "https://www.guazimanhua.com/comic.php?id=38836",
   "srcId": 38836
+ },
+ {
+  "id": 767,
+  "title": "魔法使之夜",
+  "author": "",
+  "cover": "imgs/covers2/38825.webp",
+  "tags": [],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "第2话",
+  "chapterNo": 2,
+  "total": 2,
+  "heat": 0,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585248",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38825",
+  "srcId": 38825
+ },
+ {
+  "id": 768,
+  "title": "魔法使无法舍弃",
+  "author": "",
+  "cover": "imgs/covers2/38822.webp",
+  "tags": [
+   "同人"
+  ],
+  "region": "",
+  "audience": "",
+  "rating": 0.0,
+  "status": "连载中",
+  "chapter": "[番外] 短篇",
+  "chapterNo": 0,
+  "total": 1,
+  "heat": 0,
+  "updated": "2026-11-26",
+  "hasChs": 1,
+  "pending": 0,
+  "readUrl": "https://www.guazimanhua.com/chapter.php?id=2585205",
+  "detailUrl": "https://www.guazimanhua.com/comic.php?id=38822",
+  "srcId": 38822
  }
 ];

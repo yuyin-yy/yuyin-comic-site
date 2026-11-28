@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# ================================================================
+# 服务器每日增量更新（cron 调用，默认 04:30）
+# ----------------------------------------------------------------
+# 做四件事：
+#   1. 抓「最近更新」页，最多 100 部（新增 / 章节号变大才抓详情）
+#   2. 新作品封面本地化 + 压缩（不依赖源站图床）
+#   3. 重建 public/js/data.js（静态兜底 / 首屏）
+#   4. 导入 MySQL（接口读的就是这张表）
+#
+# 日志：/var/www/comic/logs/update-YYYY-MM-DD.log
+# 手动跑：bash /var/www/comic/tools/server_daily_update.sh
+# ================================================================
+set -uo pipefail
+
+# 服务器系统时区是 UTC，日志按北京时间命名更好对账
+export TZ=Asia/Shanghai
+
+ROOT=/var/www/comic
+SCRAPE_PY=$ROOT/.venv-scrape/bin/python
+API_PY=$ROOT/api/.venv/bin/python
+LOG=$ROOT/logs/update-$(date +%F).log
+LOCK=$ROOT/.tmp/update.lock
+
+mkdir -p "$ROOT/logs" "$ROOT/.tmp"
+
+# 同一时间只允许一个实例（flock 随进程退出自动释放）
+exec 9>"$LOCK"
+if ! flock -n 9; then
+  echo "[$(date '+%F %T')] 已有更新任务在跑，本次跳过" >> "$LOG"
+  exit 0
+fi
+
+cd "$ROOT" || exit 1
+
+{
+  echo "===== $(date '+%F %T') 开始每日更新 ====="
+
+  if [ ! -x "$SCRAPE_PY" ]; then
+    echo "!! 缺少抓取环境 $SCRAPE_PY，请先安装（见 更新日志-2026-11-28.md）"
+    exit 1
+  fi
+
+  echo "--- 1/4 抓取（上限 100 部）---"
+  "$SCRAPE_PY" tools/update_recent.py --limit 100
+
+  echo "--- 2/4 封面本地化 ---"
+  "$SCRAPE_PY" tools/localize_covers.py --limit 200
+  "$SCRAPE_PY" tools/recompress_new_covers.py
+  # 压缩后内容变 WebP、后缀可能还是 .jpg/.png，统一改名并回写 JSON
+  "$SCRAPE_PY" tools/normalize_covers.py
+
+  echo "--- 3/4 重建静态数据 ---"
+  "$SCRAPE_PY" tools/build_data.py
+
+  echo "--- 4/4 导入数据库 ---"
+  ( cd api && "$API_PY" -c 'from app.services.comics import import_from_json; print(import_from_json())' )
+
+  echo "===== $(date '+%F %T') 结束 ====="
+} >> "$LOG" 2>&1
