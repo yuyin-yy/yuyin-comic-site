@@ -914,6 +914,11 @@ app.post('/api/admin/users/:id', adminOnly, rateLimit('admin-user-edit', 40, 60 
     const [target] = await pool.execute('SELECT id, username, is_admin FROM users WHERE id = ? LIMIT 1', [id]);
     if (!target.length) return bad(res, 404, '用户不存在');
 
+    // 站长账号（id=1）是超级管理员：永远是管理员，不能降权、不能删、不能改密码，只能改用户名
+    const isRoot = id === 1;
+    if (isRoot && nextAdmin === 0) return bad(res, 400, '站长账号不能取消管理员权限');
+    if (isRoot && has('password')) return bad(res, 400, '站长账号不能在此修改密码');
+
     // 两道保护：不能把自己降级；不能把最后一个管理员降级
     if (nextAdmin === 0) {
       if (id === req.user.id) return bad(res, 400, '不能取消自己的管理员权限');
@@ -936,6 +941,7 @@ app.post('/api/admin/users/:id', adminOnly, rateLimit('admin-user-edit', 40, 60 
 app.delete('/api/admin/users/:id', adminOnly, rateLimit('admin-user-del', 20, 60 * 1000), async (req, res, next) => {
   const id = parseInt(req.params.id, 10);
   if (!Number.isFinite(id) || id <= 0) return bad(res, 400, 'id 不合法');
+  if (id === 1) return bad(res, 400, '站长账号不能删除');
   if (id === req.user.id) return bad(res, 400, '不能删除当前登录的账号');
 
   try {

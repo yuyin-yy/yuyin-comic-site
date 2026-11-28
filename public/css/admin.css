@@ -368,3 +368,23 @@ dialog.ad-dlg::backdrop { background: rgba(20, 22, 28, .38); }
 }
 .ad-check input { width: 16px; height: 16px; accent-color: var(--accent); }
 .ad-import-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* 排序切换按钮：中间文字 + 上下箭头 */
+.ad-btn.sortbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  user-select: none;
+}
+.ad-btn.sortbtn .arr {
+  font-size: 9px;
+  line-height: 1;
+  color: var(--muted-2);
+  letter-spacing: 0;
+}
+.ad-btn.sortbtn .arr { transition: color .15s; }
+.ad-btn.sortbtn.asc .arr.up { color: var(--accent); }
+.ad-btn.sortbtn.asc .arr.down { color: var(--line-strong); }
+.ad-btn.sortbtn.desc .arr.down { color: var(--accent); }
+.ad-btn.sortbtn.desc .arr.up { color: var(--line-strong); }

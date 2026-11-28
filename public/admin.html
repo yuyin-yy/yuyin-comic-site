@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数据管理 · 余音的小破站</title>
 <link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/admin.css?v=20261128e">
+<link rel="stylesheet" href="css/admin.css?v=20261128h">
 </head>
 <body class="ad-body">
 
@@ -65,20 +65,19 @@
       <div class="ad-bar">
         <select id="adIn" title="搜索范围">
           <option value="title">按标题</option>
-          <option value="id">按 ID（精确）</option>
+          <option value="id">按 ID</option>
           <option value="chapter">按章节名</option>
         </select>
         <input type="search" id="adQ" placeholder="输入关键词…" autocomplete="off">
-        <select id="adStatus">
+        <button type="button" class="ad-btn" id="adSearch">搜索</button>
+        <select id="adStatus" title="状态筛选（选择即生效）">
           <option value="">全部状态</option>
           <option value="连载中">连载中</option>
           <option value="已完结">已完结</option>
         </select>
-        <select id="adOrder" title="排序方向">
-          <option value="desc">倒序（新→旧）</option>
-          <option value="asc">正序（旧→新）</option>
-        </select>
-        <button type="button" class="ad-btn" id="adSearch">搜索</button>
+        <button type="button" class="ad-btn sortbtn" id="adOrderBtn" title="点击切换正序/倒序">
+          <span class="arr up">▲</span><span class="arr down">▼</span><span id="adOrderLabel">倒序</span>
+        </button>
         <button type="button" class="ad-btn ghost" id="adReset">重置</button>
       </div>
       <div class="ad-tablewrap">
@@ -111,14 +110,14 @@
       <div class="ad-bar">
         <select id="usIn" title="搜索范围">
           <option value="username">按用户名</option>
-          <option value="id">按 ID（精确）</option>
+          <option value="id">按 ID</option>
         </select>
         <input type="search" id="usQ" placeholder="输入关键词…" autocomplete="off">
-        <select id="usOrder" title="排序方向">
-          <option value="asc">ID 正序</option>
-          <option value="desc">ID 倒序</option>
-        </select>
         <button type="button" class="ad-btn" id="usSearch">搜索</button>
+        <button type="button" class="ad-btn sortbtn" id="usOrderBtn" title="点击切换正序/倒序">
+          <span class="arr up">▲</span><span class="arr down">▼</span><span id="usOrderLabel">正序</span>
+        </button>
+        <button type="button" class="ad-btn ghost" id="usReset">重置</button>
         <div class="spacer"></div>
         <button type="button" class="ad-btn primary" id="usNew">新增用户</button>
       </div>
@@ -300,6 +299,6 @@
 </dialog>
 
 <script src="js/core.js"></script>
-<script src="js/pages/admin.js?v=20261128e"></script>
+<script src="js/pages/admin.js?v=20261128h"></script>
 </body>
 </html>

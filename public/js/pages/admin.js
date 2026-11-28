@@ -217,8 +217,8 @@
             + '<td class="num">' + fmtTime(u.last_login) + '</td>'
             + '<td class="t-act">'
             + '<button type="button" class="linkbtn" data-act="u-edit" data-id="' + u.id + '">编辑</button>'
-            + (u.id === me.id
-              ? '<span class="linkbtn danger" style="opacity:.35;cursor:not-allowed" title="不能删除当前登录的账号">删除</span>'
+            + ((u.id === me.id || u.id === 1)
+              ? '<span class="linkbtn danger" style="opacity:.35;cursor:not-allowed" title="' + (u.id === 1 ? '站长账号不能删除' : '不能删除当前登录的账号') + '">删除</span>'
               : '<button type="button" class="linkbtn danger" data-act="u-del" data-id="' + u.id + '">删除</button>')
             + '</td></tr>';
         }).join('');
@@ -393,13 +393,20 @@
   function openUserDlg(mode, user) {
     userDlgMode = mode;
     userEditing = user || null;
+    var isRoot = !!(user && user.id === 1);   // 站长账号：只能改用户名
     $('#usDlgTitle').textContent = mode === 'new' ? '新增用户' : ('编辑用户 #' + user.id);
     $('#uName').value = user ? user.username : '';
     $('#uPass').value = '';
     $('#uAdmin').checked = !!(user && user.admin);
+    // 站长账号：权限复选框锁定为管理员、密码栏也锁定（避免误动自己唯一的登入凭据）
+    $('#uAdmin').disabled = isRoot;
+    $('#uPass').disabled = isRoot;
+    $('#uPass').placeholder = isRoot ? '站长账号不在此修改密码' : '6-64 位，留空不修改';
     $('#usDlgHint').textContent = mode === 'new'
       ? '密码 6-64 位；勾选管理员后该账号也能进入本后台。'
-      : '密码留空表示不修改；改用户名后该账号需重新登录。';
+      : (isRoot
+        ? '站长账号始终是管理员，此处只能修改用户名。'
+        : '密码留空表示不修改；改用户名后该账号需重新登录。');
     $('#usDlg').showModal();
   }
 
@@ -409,12 +416,16 @@
     var isAdmin = $('#uAdmin').checked;
     if (!name) { YY.toast('请输入用户名'); return; }
 
+    var isRoot = !!(userEditing && userEditing.id === 1);
+
     var btn = $('#usSave');
     btn.disabled = true;
     btn.textContent = '保存中…';
 
-    var body = { username: name, is_admin: isAdmin ? 1 : 0 };
-    if (pass) body.password = pass;
+    var body = { username: name };
+    // 站长账号只提交用户名，不碰权限与密码
+    if (!isRoot) body.is_admin = isAdmin ? 1 : 0;
+    if (pass && !isRoot) body.password = pass;
     if (userDlgMode === 'new' && !pass) {
       btn.disabled = false; btn.textContent = '保存';
       YY.toast('新用户必须设置密码');
@@ -548,12 +559,29 @@
 
   $('#adSearch').addEventListener('click', function () {
     comics.q = $('#adQ').value.trim();
-    comics.status = $('#adStatus').value;
     comics.in = $('#adIn').value;
-    comics.order = $('#adOrder').value;
     comics.page = 1;
     loadComics();
   });
+  // 状态：选择即筛选
+  $('#adStatus').addEventListener('change', function () {
+    comics.status = this.value;
+    comics.page = 1;
+    loadComics();
+  });
+  // 排序：点击在正序/倒序之间切换
+  $('#adOrderBtn').addEventListener('click', function () {
+    comics.order = comics.order === 'asc' ? 'desc' : 'asc';
+    paintOrderBtn();
+    comics.page = 1;
+    loadComics();
+  });
+  function paintOrderBtn() {
+    var btn = $('#adOrderBtn');
+    btn.classList.toggle('asc', comics.order === 'asc');
+    btn.classList.toggle('desc', comics.order === 'desc');
+    $('#adOrderLabel').textContent = comics.order === 'asc' ? '正序' : '倒序';
+  }
   $('#adQ').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); $('#adSearch').click(); }
   });
@@ -561,8 +589,8 @@
     $('#adQ').value = '';
     $('#adStatus').value = '';
     $('#adIn').value = 'title';
-    $('#adOrder').value = 'desc';
     comics.q = ''; comics.status = ''; comics.in = 'title'; comics.order = 'desc'; comics.page = 1;
+    paintOrderBtn();
     loadComics();
   });
   $('#adPrev').addEventListener('click', function () {
@@ -575,8 +603,26 @@
   $('#usSearch').addEventListener('click', function () {
     users.q = $('#usQ').value.trim();
     users.in = $('#usIn').value;
-    users.order = $('#usOrder').value;
     users.page = 1;
+    loadUsers();
+  });
+  $('#usOrderBtn').addEventListener('click', function () {
+    users.order = users.order === 'asc' ? 'desc' : 'asc';
+    paintUsOrderBtn();
+    users.page = 1;
+    loadUsers();
+  });
+  function paintUsOrderBtn() {
+    var btn = $('#usOrderBtn');
+    btn.classList.toggle('asc', users.order === 'asc');
+    btn.classList.toggle('desc', users.order === 'desc');
+    $('#usOrderLabel').textContent = users.order === 'asc' ? '正序' : '倒序';
+  }
+  $('#usReset').addEventListener('click', function () {
+    $('#usQ').value = '';
+    $('#usIn').value = 'username';
+    users.q = ''; users.in = 'username'; users.order = 'asc'; users.page = 1;
+    paintUsOrderBtn();
     loadUsers();
   });
   $('#usQ').addEventListener('keydown', function (e) {
@@ -616,6 +662,10 @@
   });
 
   /* ------------------------------ 启动 ------------------------------ */
+  // 初始排序按钮文字与高亮（作品默认倒序、用户默认正序）
+  paintOrderBtn();
+  paintUsOrderBtn();
+
   api('/api/admin/me').then(function (d) {
     me.id = d.user.id;
     me.username = d.user.username;
