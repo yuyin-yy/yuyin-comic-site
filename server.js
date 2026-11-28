@@ -114,6 +114,10 @@ app.use(express.static(path.join(__dirname, 'public'), {
   maxAge: '1h',
   setHeaders(res, filePath) {
     if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+    // css/js 是「改了马上要生效」的文件：1 小时强缓存会让浏览器拿旧样式配新结构，
+    // 出现过「页面裸奔 + Cannot set properties of null」的假故障。
+    // 这里改成 no-cache（仍然缓存，只是每次都带 ETag 来问一句，没变就是 304，很便宜）。
+    else if (/\.(css|js)$/i.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
   }
 }));
 
