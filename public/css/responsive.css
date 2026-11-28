@@ -114,21 +114,11 @@
   .detail-grid { grid-template-columns: 120px minmax(0, 1fr); gap: 16px; }
   .detail-cover { --frame: 6px; }
   .detail-info h1 { font-size: 21px; word-break: break-word; }
-  .detail-stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px 0;
-    padding: 16px 0;
-  }
-  .detail-stats div { border-right: 0; padding: 0; }
-  .detail-stats div + div { padding-left: 0; }
-  .detail-stats div:nth-child(even) {
-    padding-left: 14px;
-    border-left: 1px solid rgba(255, 255, 255, 0.1);
-  }
-  .detail-stats b { font-size: 17px; white-space: nowrap; }
-  .detail-stats span { font-size: 11px; }
-  .detail-desc { -webkit-line-clamp: 5; font-size: 13px; }
+  /* 手机端信息密度低：四宫格统计条挤在标题下面反而挡路，直接不显示 */
+  .detail-stats { display: none; }
+  /* 简介固定两行，超出用省略号；展开按钮由 detail.js 在溢出时才点亮 */
+  .detail-desc { -webkit-line-clamp: 2; font-size: 13px; line-height: 1.7; margin-top: 10px; }
+  .desc-toggle { margin-top: 6px; }
   .detail-actions .btn { height: 40px; padding: 0 16px; font-size: 13.5px; }
   .chapter-panel { padding: 18px; margin-top: 22px; }
   .chapter-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
