@@ -317,30 +317,43 @@ app.get('/api/health', async (_req, res) => {
  */
 const COMIC_API = (process.env.COMIC_API || 'http://127.0.0.1:8001').replace(/\/+$/, '');
 
+/** 把当前请求原样转发给 FastAPI（只用于 GET，不做请求体流式转发） */
+function forwardToApi(req, res, tag) {
+  const upstream = http.request(COMIC_API + req.originalUrl, {
+    method: 'GET',
+    timeout: 8000,
+    headers: {
+      accept: req.headers.accept || 'application/json',
+      // 原样透传：客户端没要 gzip 就不要回 gzip，否则 curl/脚本拿到的是压缩流
+      'accept-encoding': req.headers['accept-encoding'] || 'identity'
+    }
+  }, (up) => {
+    const headers = Object.assign({}, up.headers, { 'X-Api-Proxy': 'fastapi' });
+    res.writeHead(up.statusCode || 502, headers);
+    up.pipe(res);
+  });
+
+  upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')));
+  upstream.on('error', (err) => {
+    console.warn('[' + tag + '] 上游不可用：' + err.message);
+    if (!res.headersSent) bad(res, 503, '数据服务暂不可用，前端会回退静态数据');
+  });
+  upstream.end();
+}
+
 if (COMIC_API && COMIC_API !== 'off') {
+  // ① 漫画数据：站点首屏与详情页读它
   app.use(['/api/comics', '/api/meta'], (req, res) => {
     if (req.method !== 'GET') return bad(res, 405, '只读接口，仅支持 GET');
+    forwardToApi(req, res, 'comics');
+  });
 
-    const upstream = http.request(COMIC_API + req.originalUrl, {
-      method: 'GET',
-      timeout: 8000,
-      headers: {
-        accept: 'application/json',
-        // 原样透传：客户端没要 gzip 就不要回 gzip，否则 curl/脚本拿到的是压缩流
-        'accept-encoding': req.headers['accept-encoding'] || 'identity'
-      }
-    }, (up) => {
-      const headers = Object.assign({}, up.headers, { 'X-Comic-Proxy': 'fastapi' });
-      res.writeHead(up.statusCode || 502, headers);
-      up.pipe(res);
-    });
-
-    upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')));
-    upstream.on('error', (err) => {
-      console.warn('[comics] 数据服务不可用：' + err.message);
-      if (!res.headersSent) bad(res, 503, '数据服务暂不可用，前端会回退静态数据');
-    });
-    upstream.end();
+  // ② 接口文档：/docs（Swagger UI）与它依赖的 /openapi.json、/static/swagger/*
+  //    这样在外面打开 http://IP:46974/docs 就能查接口，不必连本地服务。
+  //    注意：文档里能看到的 /api/ops、/api/files 依然没有反代，点 Execute 会 404。
+  app.use(['/docs', '/openapi.json', '/static/swagger'], (req, res) => {
+    if (req.method !== 'GET') return bad(res, 405, '只读，仅支持 GET');
+    forwardToApi(req, res, 'docs');
   });
 }
 

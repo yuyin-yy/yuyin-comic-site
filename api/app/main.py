@@ -22,17 +22,21 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 log = logging.getLogger("api")
 
 DESCRIPTION = """
-以 **余音的小破站** 为参照的 FastAPI 学习项目，覆盖五个落点：
+**余音的小破站** 的数据接口（与 Node 前台同机部署，共用同一个 MySQL）。
 
 | 落点 | 位置 | 说明 |
 |---|---|---|
-| ① 站点接口 | `/api/health` `/api/register` `/api/login` `/api/me` `/api/favs` | 与现有 Node 版接口语义一致 |
+| ① 站点接口 | `/api/health` `/api/register` `/api/login` `/api/me` `/api/favs` | 与 Node 版接口语义一致（前台登录仍走 Node） |
 | ② 数据管线 | `/api/ops/scripts` | 把 `tools/` 的 Python 脚本包装成任务（默认 dry-run） |
 | ③ 任务与定时 | `/api/ops/tasks` `/api/ops/scheduler/jobs` | 后台任务状态、定时作业 |
 | ④ 文件上传 | `/api/files/upload` | 白名单 + 大小限制 + 随机文件名 |
-| ⑤ 自动文档 | 本页面 `/docs` | 由 FastAPI 依据类型与模型自动生成（Swagger 静态资源已本地化，断网也能打开） |
+| ⑤ 漫画数据 | `/api/comics` `/api/comics/{id}` `/api/comics/bootstrap` `/api/meta` | 站点的内容来源 |
 
-> 本地学习项目：不与线上 3000 端口的 Node 服务争用，也不修改 `public/` 下任何文件。
+**部署与访问**
+
+- 服务监听 `127.0.0.1:8001`，只对本机开放；
+- 公网入口是 Node 的 `46974` 端口，只反代 `/api/comics*`、`/api/meta` 与本页 `/docs`；
+- 因此本页能看到 `/api/ops`、`/api/files`，但在公网点 Execute 会返回 **404**（安全设计）。
 """
 
 
@@ -46,7 +50,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="余音的小破站 · FastAPI 学习 API",
+    title="余音的小破站 · 数据 API",
     version=settings.app_version,
     description=DESCRIPTION,
     openapi_tags=[

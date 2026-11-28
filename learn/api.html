@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>API 使用手册 · 余音的小破站</title>
+<style>
+:root{
+  --paper:#f7f5f1;--ink:#14161c;--muted:#6b7280;--line:#e5e1d8;--accent:#e5323f;
+  --code:#1b1d23;--codeInk:#e8e8ea;--card:#ffffff;--ok:#1f7a4d;--warn:#b4451f;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:15px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:12px 22px;background:rgba(247,245,241,.94);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line)}
+.brand{font-size:16px;font-weight:600;letter-spacing:.2px}
+.brand span{color:var(--accent)}
+.sub{font-size:12.5px;color:var(--muted)}
+.top .spacer{margin-left:auto}
+.top a.btn{font-size:12.5px;text-decoration:none;border:1px solid var(--line);background:#fff;
+  padding:5px 11px;border-radius:99px;color:#374151}
+.top a.btn:hover{border-color:var(--accent);color:var(--accent)}
+.layout{display:grid;grid-template-columns:238px minmax(0,1fr);gap:30px;
+  max-width:1180px;margin:0 auto;padding:26px 22px 70px}
+.toc{position:sticky;top:78px;align-self:start;max-height:calc(100vh - 110px);overflow:auto;
+  font-size:13.5px;border-right:1px solid var(--line);padding-right:10px}
+.toc a{display:block;padding:6px 10px;color:#4b5563;text-decoration:none;
+  border-left:2px solid transparent;border-radius:0 6px 6px 0}
+.toc a:hover{background:#fff}
+.toc a.on{color:var(--accent);border-left-color:var(--accent);background:#fff;font-weight:500}
+main{min-width:0;max-width:860px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:22px 24px 18px;margin-bottom:20px;scroll-margin-top:82px}
+h2{font-size:19.5px;margin:0 0 4px;letter-spacing:.2px}
+h2 em{font-style:normal;color:var(--accent);margin-right:8px;font-size:14px;font-weight:600}
+.lead{color:var(--muted);font-size:13.5px;margin:0 0 6px}
+h3{font-size:15px;margin:22px 0 8px}
+h4{font-size:14px;margin:16px 0 6px;color:#374151}
+p{margin:10px 0}
+ul,ol{margin:8px 0 8px 22px;padding:0}
+li{margin:4px 0}
+pre{position:relative;background:var(--code);color:var(--codeInk);border-radius:10px;
+  padding:15px 16px;overflow:auto;font:13px/1.65 "Cascadia Code",Consolas,"Courier New",monospace;margin:10px 0}
+pre .lang{position:absolute;right:12px;top:8px;font-size:11px;color:#8b8b96;letter-spacing:.5px}
+pre code{font-family:inherit}
+.copy{position:absolute;right:8px;bottom:8px;font-size:11px;color:#9aa0ad;background:#2a2d36;
+  border:1px solid #3a3e49;border-radius:6px;padding:2px 8px;cursor:pointer;opacity:0;transition:opacity .15s}
+pre:hover .copy{opacity:1}
+.copy:hover{color:#fff;border-color:#5b6170}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:12px 0;background:#fff}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#faf8f4;font-weight:600}
+td code,p code,li code{background:#f2efe8;border:1px solid #e7e2d6;border-radius:4px;
+  padding:1px 5px;font:12.5px/1.5 Consolas,"Courier New",monospace;color:#31343d}
+.tip,.warn,.note{border-radius:10px;padding:11px 14px;margin:12px 0;font-size:13.5px}
+.tip{background:#eef7f1;border:1px solid #cfe8d8}
+.warn{background:#fdf2ec;border:1px solid #f3d5c4}
+.note{background:#f3f5fb;border:1px solid #d9deef}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0}
+.flow .box{flex:1 1 120px;min-width:110px;background:#faf8f4;border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.55}
+.flow .box b{display:block;font-size:13px;margin-bottom:2px}
+.flow .arw{align-self:center;color:#b8b2a6;font-size:16px}
+.kv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px 12px;font-size:13.5px;margin:10px 0}
+.kv b{color:#6b7280;font-weight:500}
+.badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid;
+  vertical-align:2px;margin-right:6px}
+.badge.read{color:var(--ok);border-color:#cfe8d8;background:#eef7f1}
+.badge.write{color:#9a3412;border-color:#f3d5c4;background:#fdf2ec}
+.badge.auth{color:#3730a3;border-color:#d9deef;background:#f3f5fb}
+footer{max-width:1180px;margin:0 auto;padding:0 22px 50px;color:var(--muted);font-size:12.5px}
+@media(max-width:900px){
+  .layout{grid-template-columns:1fr;padding:18px 14px 50px}
+  .toc{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line);
+    padding:0 0 12px;display:flex;flex-wrap:wrap;gap:4px}
+  .toc a{border-left:0;border-radius:99px;background:#fff;border:1px solid var(--line);padding:4px 10px;font-size:12.5px}
+  .toc a.on{background:#fdecee}
+  section{padding:18px 16px 14px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">API <span>使用手册</span></div>
+  <div class="sub">余音的小破站 · 读写 / 调用 / 原理</div>
+  <div class="spacer"></div>
+  <a class="btn" href="http://103.236.89.123:46974/docs" target="_blank" rel="noopener">打开线上 /docs</a>
+  <a class="btn" href="fastapi.html">FastAPI 手册</a>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <a href="#s0">00 · 先看结论</a>
+    <a href="#s1">01 · HTTP 基础</a>
+    <a href="#s2">02 · 接口全景</a>
+    <a href="#s3">03 · 读接口</a>
+    <a href="#s4">04 · 写接口</a>
+    <a href="#s5">05 · 登录与 JWT</a>
+    <a href="#s6">06 · 一次请求的旅程</a>
+    <a href="#s7">07 · 双轨数据</a>
+    <a href="#s8">08 · 稳定 id</a>
+    <a href="#s9">09 · 怎么调用</a>
+    <a href="#s10">10 · 跨域与安全</a>
+    <a href="#s11">11 · 错误对照表</a>
+    <a href="#s12">12 · 动手练习</a>
+    <a href="#s13">13 · 术语表</a>
+  </nav>
+
+  <main>
+
+  <section id="s0">
+    <h2><em>00</em>先看结论：你现在有什么</h2>
+    <p class="lead">三个地址 + 一张图，先建立全局感，后面再逐层拆。</p>
+
+    <table>
+      <tr><th>用途</th><th>地址</th><th>说明</th></tr>
+      <tr><td>网站</td><td><code>http://103.236.89.123:46974</code></td><td>页面本体（Node 托管静态 + 登录收藏）</td></tr>
+      <tr><td>接口文档</td><td><code>http://103.236.89.123:46974/docs</code></td><td>Swagger UI，可直接点「Try it out」调接口</td></tr>
+      <tr><td>数据接口</td><td><code>http://103.236.89.123:46974/api/...</code></td><td>只读的漫画数据都在这里</td></tr>
+    </table>
+
+    <div class="note">
+      <b>为什么不是 :8001？</b> FastAPI 跑在服务器的 <code>127.0.0.1:8001</code>，只对本机开放；
+      公网唯一入口是 <code>46974</code>，由 Node 把该转的路径转给 8001。这样既不用改 NAT 规则，也不会把管理接口暴露出去。
+    </div>
+
+    <div class="flow">
+      <div class="box"><b>浏览器</b>http://IP:46974</div>
+      <div class="arw">→</div>
+      <div class="box"><b>NAT 转发</b>外部 46974 → 内部 3000</div>
+      <div class="arw">→</div>
+      <div class="box"><b>Node 3000</b>静态页面 + 登录/收藏</div>
+      <div class="arw">→</div>
+      <div class="box"><b>FastAPI 8001</b>漫画数据（仅本机）</div>
+      <div class="arw">→</div>
+      <div class="box"><b>MySQL 3306</b>comics / users / favorites</div>
+    </div>
+
+    <h3>这份文档怎么读</h3>
+    <ul>
+      <li>只想「拿来用」：看 <a href="#s3">03 读接口</a> + <a href="#s9">09 怎么调用</a></li>
+      <li>想「搞懂原理」：按 01 → 06 → 07 顺序看</li>
+      <li>想「自己动手」：直接跳到 <a href="#s12">12 练习</a>，配合 <code>/docs</code> 边点边看</li>
+    </ul>
+  </section>
+
+  <section id="s1">
+    <h2><em>01</em>HTTP 基础：一次调用到底发生了什么</h2>
+    <p class="lead">API 就是「按约定格式发一段文本，收回一段 JSON」。没有魔法。</p>
+
+    <h3>请求长什么样</h3>
+    <p>拆开一个真实的请求：</p>
+    <pre><span class="lang">HTTP</span><code>GET /api/comics?page=2&amp;page_size=5&amp;tag=恋爱&amp;sort=updated HTTP/1.1
+Host: 103.236.89.123:46974
+Accept: application/json</code></pre>
+
+    <div class="kv">
+      <b>方法</b><span><code>GET</code> = 取数据（不该改变服务器状态）；<code>POST</code> = 提交数据（注册、登录、改收藏）</span>
+      <b>路径</b><span><code>/api/comics</code> 决定「访问哪个资源」</span>
+      <b>查询参数</b><span><code>?</code> 后面用 <code>&amp;</code> 连接的键值对，用来筛选、分页、排序</span>
+      <b>请求头</b><span>额外信息。最常用的是 <code>Authorization: Bearer &lt;token&gt;</code>，证明「我是谁」</span>
+      <b>请求体</b><span>POST 才带，通常是 JSON，比如 <code>{"username":"yuyin","password":"..."}</code></span>
+    </div>
+
+    <h3>响应长什么样</h3>
+    <pre><span class="lang">HTTP</span><code>HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Content-Encoding: gzip
+
+{"success":true,"page":1,"total":768,"list":[ ... ]}</code></pre>
+
+    <p>记住三个东西就够用了：</p>
+    <table>
+      <tr><th>部分</th><th>意义</th><th>你要关注什么</th></tr>
+      <tr><td>状态码</td><td>这次请求的结果类别</td><td>2xx 成功、4xx 你的问题、5xx 服务器的问题</td></tr>
+      <tr><td>响应头</td><td>元信息</td><td><code>Content-Type</code> 是不是 JSON、有没有 <code>gzip</code></td></tr>
+      <tr><td>响应体</td><td>真正的数据</td><td>几乎都是 <code>{"success":true, ...}</code> 这种结构</td></tr>
+    </table>
+
+    <h3>路径参数 vs 查询参数</h3>
+    <pre><span class="lang">对比</span><code>GET /api/comics/592          ← 592 是路径参数：我要「这一部」
+GET /api/comics?tag=恋爱      ← 查询参数：我要「符合条件的一批」</code></pre>
+
+    <div class="tip">
+      <b>小知识：</b>查询参数里的中文要 URL 编码。<code>tag=恋爱</code> 实际发出去是 <code>tag=%E6%81%8B%E7%88%B1</code>。
+      curl 用 <code>--data-urlencode</code>、Python 用 <code>params={}</code>、JS 用 <code>URLSearchParams</code> 都会自动处理，不用手写。
+    </div>
+  </section>
+
+  <section id="s2">
+    <h2><em>02</em>接口全景：哪些能公开调，哪些要登录</h2>
+    <p class="lead">先分清三类，才不会到处撞 401 / 404。</p>
+
+    <table>
+      <tr><th>分类</th><th>接口</th><th>要登录？</th><th>公网可达？</th></tr>
+      <tr>
+        <td><span class="badge read">只读</span>漫画</td>
+        <td><code>GET /api/comics</code><br><code>GET /api/comics/{id}</code><br><code>GET /api/comics/bootstrap</code><br><code>GET /api/meta</code></td>
+        <td>否</td><td>✅ 是</td>
+      </tr>
+      <tr>
+        <td><span class="badge write">写入</span>账号/收藏</td>
+        <td><code>POST /api/register</code><br><code>POST /api/login</code><br><code>GET /api/me</code><br><code>GET /api/favs</code><br><code>POST /api/favs/sync</code></td>
+        <td>注册/登录不用；其余要</td><td>✅ 是</td>
+      </tr>
+      <tr>
+        <td>运维/管理</td>
+        <td><code>/api/ops/*</code>、<code>/api/files/*</code></td>
+        <td>本机</td><td>❌ 404（没反代）</td>
+      </tr>
+      <tr>
+        <td>健康检查</td>
+        <td><code>GET /api/health</code></td>
+        <td>否</td><td>✅ 是（返回数据库连通性）</td>
+      </tr>
+    </table>
+
+    <div class="warn">
+      <b>重要：</b><code>/docs</code> 里能看到 21 个接口，但 <code>/api/ops</code>、<code>/api/files</code> 在公网点 Execute 会返回 <b>404</b>。
+      这是故意的——文档可以看，管理动作不开公网。
+    </div>
+  </section>
+
+  <section id="s3">
+    <h2><em>03</em>读接口：四个地址拿走全部数据</h2>
+    <p class="lead">不需要登录，直接 GET。适合做小程序、第三方展示站、数据分析。</p>
+
+    <h3>① 列表：<code>GET /api/comics</code></h3>
+    <table>
+      <tr><th>参数</th><th>类型</th><th>默认</th><th>说明</th></tr>
+      <tr><td><code>page</code></td><td>int</td><td>1</td><td>页码，从 1 开始</td></tr>
+      <tr><td><code>page_size</code></td><td>int</td><td>24</td><td>每页条数，<b>上限 100</b></td></tr>
+      <tr><td><code>tag</code></td><td>string</td><td>空</td><td>题材，如 <code>恋爱</code>、<code>热血</code></td></tr>
+      <tr><td><code>region</code></td><td>string</td><td>空</td><td><code>国漫</code> / <code>日韩</code> / <code>欧美</code> / <code>港台</code></td></tr>
+      <tr><td><code>audience</code></td><td>string</td><td>空</td><td><code>男频</code> / <code>女频</code> 等</td></tr>
+      <tr><td><code>status</code></td><td>string</td><td>空</td><td><code>连载中</code> / <code>已完结</code></td></tr>
+      <tr><td><code>q</code></td><td>string</td><td>空</td><td>标题关键词，模糊匹配</td></tr>
+      <tr><td><code>sort</code></td><td>string</td><td><code>heat</code></td><td><code>heat</code> / <code>rating</code> / <code>updated</code> / <code>total</code> / <code>id</code></td></tr>
+      <tr><td><code>order</code></td><td>string</td><td><code>desc</code></td><td><code>desc</code> 降序 / <code>asc</code> 升序</td></tr>
+    </table>
+
+    <pre><span class="lang">bash</span><code>curl "http://103.236.89.123:46974/api/comics?page=1&amp;page_size=3&amp;tag=恋爱&amp;sort=updated"</code></pre>
+
+    <pre><span class="lang">json</span><code>{
+  "success": true,
+  "page": 1,
+  "page_size": 3,
+  "total": 182,
+  "total_pages": 61,
+  "list": [
+    {
+      "id": 592,
+      "title": "转世成为公爵家的三儿子",
+      "author": "……",
+      "cover": "imgs/covers2/31942.webp",
+      "tags": ["恋爱", "奇幻"],
+      "region": "国漫",
+      "audience": "女频",
+      "rating": 0,
+      "status": "连载中",
+      "chapter": "第55话",
+      "chapterNo": 55,
+      "total": 55,
+      "heat": 0,
+      "updated": "2026-11-28",
+      "readUrl": "https://www.guazimanhua.com/chapter.php?id=...",
+      "detailUrl": "https://www.guazimanhua.com/comic.php?id=...",
+      "hasChs": 1,
+      "pending": 0
+    }
+  ]
+}</code></pre>
+
+    <div class="note">
+      <b>两个容易踩的点：</b><br>
+      1）<code>cover</code> 是<b>相对路径</b>，外部使用要拼上 <code>http://103.236.89.123:46974/</code>；<br>
+      2）<code>rating=0</code> 表示源站没有评分，不是「0 分」，UI 上应该隐藏而不是显示 0.0。
+    </div>
+
+    <h3>② 详情：<code>GET /api/comics/{id}</code></h3>
+    <p>比列表多两个字段：</p>
+    <table>
+      <tr><th>字段</th><th>说明</th></tr>
+      <tr><td><code>desc</code></td><td>简介正文</td></tr>
+      <tr><td><code>chs</code></td><td>章节目录：<code>[[章节id, "第N话 标题", "日期"], ...]</code>，新话在前，最多 16 条</td></tr>
+    </table>
+    <pre><span class="lang">bash</span><code>curl "http://103.236.89.123:46974/api/comics/690"</code></pre>
+
+    <h3>③ 全量引导包：<code>GET /api/comics/bootstrap</code></h3>
+    <p>一次返回「列表 + 全部详情」，网站首屏就是用它，避免 768 次请求。</p>
+    <pre><span class="lang">json</span><code>{
+  "success": true,
+  "count": 768,
+  "generated_at": "2026-11-28 16:48:02",
+  "list": [ ... 768 条，字段同列表 ... ],
+  "details": { "1": {"desc": "...", "chs": [[...]]}, "2": {...} }
+}</code></pre>
+    <div class="tip">
+      <b>体积参考：</b>原始约 865KB，服务器开了 gzip，实际传输约 <b>275KB</b>。
+      移动端/小程序别在每次进详情时都拉它，进首页拉一次、缓存住即可。
+    </div>
+
+    <h3>④ 站点统计：<code>GET /api/meta</code></h3>
+    <pre><span class="lang">json</span><code>{
+  "success": true,
+  "total": 768,
+  "by_status": {"连载中": 605, "已完结": 163},
+  "by_region": {"国漫": 252, "日韩": 144, "欧美": 34, "港台": 36, "": 302},
+  "top_tags": [{"tag": "恋爱", "count": 182}, {"tag": "耽美", "count": 120}],
+  "last_updated": "2026-11-28"
+}</code></pre>
+    <div class="note">
+      <code>by_region</code> 里的空字符串 <code>""</code> 表示「源站没标注地区」，页面上显示为「未标注」。
+      把包括 <code>""</code> 在内的所有值相加，才等于 <code>total</code>。
+    </div>
+
+    <h3>⑤ 健康检查：<code>GET /api/health</code></h3>
+    <pre><span class="lang">json</span><code>{"success": true, "db": "up", "uptime": 3600}</code></pre>
+    <p><code>db</code> 为 <code>down</code> 说明 Node 连不上 MySQL（页面还能开，但登录会失败）。做监控时盯这个字段。</p>
+  </section>
+
+  <section id="s4">
+    <h2><em>04</em>写接口：注册、登录、收藏</h2>
+    <p class="lead">写操作都在 Node 上，和网站用的是同一套逻辑、同一个库。</p>
+
+    <h3>① 注册 <span class="badge write">POST</span></h3>
+    <pre><span class="lang">bash</span><code>curl -X POST "http://103.236.89.123:46974/api/register" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"your_name","password":"your_pass_123"}'</code></pre>
+
+    <table>
+      <tr><th>规则</th><th>值</th></tr>
+      <tr><td>用户名</td><td>3–20 位，中文 / 字母 / 数字 / 下划线</td></tr>
+      <tr><td>密码</td><td>6–64 位（存的是 bcrypt 哈希，不存明文）</td></tr>
+      <tr><td>成功</td><td><code>201</code> <code>{"success":true,"message":"注册成功"}</code></td></tr>
+      <tr><td>重名</td><td><code>409</code> <code>该用户名已被注册</code></td></tr>
+      <tr><td>格式不对</td><td><code>400</code> 并说明哪一项不合格</td></tr>
+      <tr><td>太频繁</td><td><code>429</code> 同一 IP 每分钟最多 10 次</td></tr>
+    </table>
+
+    <h3>② 登录 <span class="badge write">POST</span></h3>
+    <pre><span class="lang">bash</span><code>curl -X POST "http://103.236.89.123:46974/api/login" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"your_name","password":"your_pass_123"}'</code></pre>
+    <pre><span class="lang">json</span><code>{
+  "success": true,
+  "message": "登录成功",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwidXNlcm5hbWUiOiJ5dXlpbiIsImlhdCI6MTc2NDMyMDAwMCwiZXhwIjoxNzY0OTI0ODAwfQ.xxxxx",
+  "user": {"id": 1, "username": "yuyin"}
+}</code></pre>
+    <p>密码错和用户不存在，返回的都是同一句「用户名或密码错误」——这是<b>故意</b>的，防止别人拿接口枚举你有哪些用户名。</p>
+
+    <h3>③ 我是谁 <span class="badge auth">需登录</span></h3>
+    <pre><span class="lang">bash</span><code>TOKEN="把登录拿到的 token 粘在这里"
+curl "http://103.236.89.123:46974/api/me" -H "Authorization: Bearer $TOKEN"</code></pre>
+    <pre><span class="lang">json</span><code>{"success": true, "user": {"id": 1, "username": "yuyin"}}</code></pre>
+
+    <h3>④ 我的追漫 <span class="badge auth">需登录</span></h3>
+    <pre><span class="lang">bash</span><code>curl "http://103.236.89.123:46974/api/favs" -H "Authorization: Bearer $TOKEN"</code></pre>
+    <pre><span class="lang">json</span><code>{"success": true, "list": ["592", "1", "318"]}</code></pre>
+    <div class="note">
+      注意 <code>list</code> 里是<b>字符串</b>（数据库字段是 VARCHAR）。判断是否收藏时用 <code>list.includes(String(id))</code>，
+      别用 <code>=== 592</code>。
+    </div>
+
+    <h3>⑤ 同步收藏 <span class="badge auth">需登录</span></h3>
+    <p>一次提交「加」和「删」，返回同步后的完整清单：</p>
+    <pre><span class="lang">bash</span><code>curl -X POST "http://103.236.89.123:46974/api/favs/sync" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"add":["592","690"],"remove":["1"]}'</code></pre>
+    <pre><span class="lang">json</span><code>{"success": true, "list": ["592", "690"]}</code></pre>
+    <table>
+      <tr><th>细节</th><th>说明</th></tr>
+      <tr><td>单次上限</td><td>2000 个 id</td></tr>
+      <tr><td>id 格式</td><td><code>[A-Za-z0-9_-]{1,32}</code>，非法项会被静默丢弃</td></tr>
+      <tr><td>重复添加</td><td>幂等（<code>INSERT IGNORE</code>），不会报错</td></tr>
+      <tr><td>限流</td><td>每分钟 120 次 / IP</td></tr>
+    </table>
+
+    <div class="tip">
+      <b>为什么用「sync」而不是「toggle」？</b> 手机端可能先离线收藏、联网后一次性提交；
+      一次请求同时表达增和删，天然幂等，重试不会把数据搞乱。
+    </div>
+  </section>
+
+  <section id="s5">
+    <h2><em>05</em>登录与 JWT：token 到底是什么</h2>
+    <p class="lead">一句话：token 是服务器盖过章的门票，payload 是明文，签名才是防线。</p>
+
+    <h3>token 的三段</h3>
+    <pre><span class="lang">结构</span><code>eyJhbGciOiJIUzI1NiJ9 . eyJpZCI6MSwidXNlcm5hbWUiOiJ5dXlpbiJ9 . 签名
+      头部                 载荷（Base64，可解码）               HMAC 签名</code></pre>
+
+    <table>
+      <tr><th>部分</th><th>内容</th><th>安全性</th></tr>
+      <tr><td>头部</td><td><code>{"alg":"HS256","typ":"JWT"}</code></td><td>公开</td></tr>
+      <tr><td>载荷</td><td><code>{"id":1,"username":"yuyin","iat":...,"exp":...}</code></td><td><b>明文</b>，谁都能解，绝对不能放密码</td></tr>
+      <tr><td>签名</td><td>用 <code>JWT_SECRET</code> 对前两段做 HMAC</td><td>没有密钥就伪造不出来</td></tr>
+    </table>
+
+    <h3>为什么改一个字就失效</h3>
+    <p>把载荷里的 <code>id:1</code> 改成 <code>id:2</code>，Base64 那一段变了，但签名还是按旧内容算的——服务器一验就对不上，直接 <code>403</code>。
+    想伪造就得知道 <code>JWT_SECRET</code>，而这个值只存在服务器 <code>.env</code> 里。</p>
+
+    <h3>有效期与退出</h3>
+    <ul>
+      <li>线上 <code>JWT_EXPIRES=7d</code>：签发后 7 天过期，过期再访问会返回 <code>403 登录已失效</code>；</li>
+      <li>「退出登录」在前端只是删掉本地 token——服务端不维护会话表，这也是 JWT 的特点；</li>
+      <li>想强制所有人下线：换一个 <code>JWT_SECRET</code> 再重启 Node，旧 token 全部失效。</li>
+    </ul>
+
+    <div class="warn">
+      <b>别把 token 写进代码仓库、别发到群里。</b> 它等价于「7 天有效的登录态」。
+      前端存在 <code>localStorage</code> 里是常见做法，但也意味着别随便引入来路不明的第三方脚本。
+    </div>
+  </section>
+
+  <section id="s6">
+    <h2><em>06</em>一次请求的完整旅程</h2>
+    <p class="lead">以首页加载为例，把中间每一层都摊开。</p>
+
+    <ol>
+      <li><b>浏览器</b>请求 <code>http://103.236.89.123:46974/</code>；</li>
+      <li><b>商家 NAT</b> 把外部端口 46974 转到你机器的 3000；</li>
+      <li><b>Node</b> 收到请求，返回 <code>public/index.html</code>（静态文件，带缓存头）；</li>
+      <li>页面里的 <code>store.js</code> 接着请求 <code>/api/comics/bootstrap</code>；</li>
+      <li><b>Node</b> 发现路径命中代理规则，用 <code>http.request</code> 转发到 <code>127.0.0.1:8001</code>；</li>
+      <li><b>FastAPI</b> 收到请求 → 路由函数 → <code>SQLAlchemy</code> 从连接池取一条连接；</li>
+      <li><b>MySQL</b> 执行 <code>SELECT * FROM comics ORDER BY id</code>，返回 768 行；</li>
+      <li>FastAPI 把行转成 dict（<code>_item()</code>），序列化成 JSON；</li>
+      <li><code>GZipMiddleware</code> 发现超过 1KB，压成 gzip；</li>
+      <li>Node 原样把响应流回传给浏览器（带 <code>X-Api-Proxy: fastapi</code> 头方便排查）；</li>
+      <li>浏览器解压、解析 JSON，<code>store.js</code> 用它替换页面数据。</li>
+    </ol>
+
+    <div class="flow">
+      <div class="box"><b>① 页面</b>index.html</div>
+      <div class="arw">→</div>
+      <div class="box"><b>② 数据请求</b>store.js</div>
+      <div class="arw">→</div>
+      <div class="box"><b>③ 代理</b>Node → 8001</div>
+      <div class="arw">→</div>
+      <div class="box"><b>④ 查询</b>SQLAlchemy</div>
+      <div class="arw">→</div>
+      <div class="box"><b>⑤ 渲染</b>YY.setData()</div>
+    </div>
+
+    <h3>失败时会发生什么</h3>
+    <table>
+      <tr><th>故障</th><th>表现</th><th>用户看到</th></tr>
+      <tr><td>FastAPI 挂了</td><td>Node 8 秒超时后返回 <code>503</code></td><td><code>store.js</code> 自动回退 <code>data.js</code>，页面正常但数据可能旧</td></tr>
+      <tr><td>MySQL 挂了</td><td>FastAPI 返回 <code>503</code></td><td>同上，静态数据兜底</td></tr>
+      <tr><td>Node 挂了</td><td>NAT 后面没有服务</td><td>502/无法访问；pm2 会自动拉起</td></tr>
+      <tr><td>接口返回空</td><td><code>store.js</code> 判定为失败</td><td>回退静态，不会白屏</td></tr>
+    </table>
+
+    <div class="tip">
+      <b>为什么是「回退」而不是「报错」？</b> 静态 <code>data.js</code> 每次更新都会同步重建，
+      它和数据库内容几乎一样。宁可展示一份旧几分钟的数据，也不要给用户一个白屏。
+    </div>
+  </section>
+
+  <section id="s7">
+    <h2><em>07</em>为什么同时有 data.js 和数据库</h2>
+    <p class="lead">不是重复建设，是两条腿走路：一条保命，一条提速。</p>
+
+    <table>
+      <tr><th></th><th><code>public/js/data.js</code></th><th>MySQL <code>comics</code> 表</th></tr>
+      <tr><td>谁在读</td><td>接口不可用时的兜底；<code>?src=static</code> 强制模式</td><td><code>/api/comics*</code></td></tr>
+      <tr><td>怎么更新</td><td>抓取后由 <code>build_data.py</code> 生成</td><td>抓取后由导入脚本写入</td></tr>
+      <tr><td>优点</td><td>纯静态、CDN 友好、永不 503</td><td>可筛选、可分页、改一条立刻生效</td></tr>
+      <tr><td>缺点</td><td>改数据要重新发布文件</td><td>依赖服务与数据库</td></tr>
+    </table>
+
+    <p>正常情况走数据库；接口挂了走静态。两者由同一次抓取产出，所以内容一致。
+    如果哪天发现「页面数据比数据库旧」，先看 <code>data-source</code>：</p>
+    <pre><span class="lang">js</span><code>// 浏览器控制台
+document.documentElement.getAttribute('data-source')   // "api" 或 "static"</code></pre>
+  </section>
+
+  <section id="s8">
+    <h2><em>08</em>稳定 id：为什么收藏不能靠「第几条」</h2>
+    <p class="lead">这是这套数据里最容易埋雷的地方，值得单独讲。</p>
+
+    <p>有两个编号：</p>
+    <table>
+      <tr><th>字段</th><th>含义</th><th>会变吗</th></tr>
+      <tr><td><code>src_id</code></td><td>源站的作品 id（如 <code>comic.php?id=14109</code>）</td><td>不会</td></tr>
+      <tr><td><code>id</code></td><td>本站编号，收藏表存的就是它</td><td>正常情况不变</td></tr>
+    </table>
+
+    <p>早期的坑：构建脚本按「有章节 + 热度」排序后重新编号 <code>1..N</code>。
+    新增一部高热度作品，后面所有 id 都会往后挪——<b>用户收藏的「第 12 部」瞬间变成另一部作品</b>。</p>
+
+    <p>现在的做法：</p>
+    <ul>
+      <li><code>data/id_map.json</code> 记录 <code>srcId → id</code>，一旦分配就固定；</li>
+      <li>新作品只顺延 <code>max(id) + 1</code>，不重排；</li>
+      <li>数据库用同一份映射写入，保证「接口 id」和「静态 id」完全一致；</li>
+      <li>历史错位用 <code>api/sync_ids.py</code> 一次性对齐（两阶段更新，避开主键冲突）。</li>
+    </ul>
+
+    <div class="tip">
+      <b>你要记住的一条原则：</b>凡是会被用户引用、收藏、分享的东西，编号必须稳定；
+      「排序后的序号」只能用来展示，不能当主键。
+    </div>
+  </section>
+
+  <section id="s9">
+    <h2><em>09</em>怎么调用：四种常见姿势</h2>
+    <p class="lead">同一份接口，换个语言只是换个写法。</p>
+
+    <h3>① 浏览器直接看</h3>
+    <p>把地址粘进地址栏就能看到 JSON：</p>
+    <pre><span class="lang">url</span><code>http://103.236.89.123:46974/api/comics?page=1&amp;page_size=2</code></pre>
+
+    <h3>② curl（最快验证）</h3>
+    <pre><span class="lang">bash</span><code># 列表
+curl "http://103.236.89.123:46974/api/comics?tag=热血&amp;page_size=5"
+
+# 详情
+curl "http://103.236.89.123:46974/api/comics/1"
+
+# 登录（-d 默认就是 POST）
+curl -X POST "http://103.236.89.123:46974/api/login" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"your_name","password":"your_pass_123"}'</code></pre>
+
+    <h3>③ Python</h3>
+    <pre><span class="lang">python</span><code>import requests
+
+BASE = "http://103.236.89.123:46974"
+
+# 读：按更新时间取前 5 部
+r = requests.get(f"{BASE}/api/comics",
+                 params={"page_size": 5, "sort": "updated"}, timeout=10)
+data = r.json()
+for x in data["list"]:
+    print(x["id"], x["title"], x["chapter"], x["updated"])
+
+# 写：登录后同步收藏
+s = requests.Session()
+token = s.post(f"{BASE}/api/login",
+               json={"username": "your_name", "password": "your_pass_123"}).json()["token"]
+s.headers["Authorization"] = f"Bearer {token}"
+print(s.post(f"{BASE}/api/favs/sync", json={"add": ["592"], "remove": []}).json())</code></pre>
+
+    <h3>④ 网页 JS</h3>
+    <pre><span class="lang">js</span><code>const BASE = 'http://103.236.89.123:46974';
+
+const res = await fetch(`${BASE}/api/comics?page_size=5`);
+const data = await res.json();
+console.log(data.total, data.list[0].title);</code></pre>
+    <div class="warn">
+      上面这段如果放在<b>别的网站</b>的页面里执行，浏览器会拦掉——因为服务器没给它发 CORS 头。
+      解决：服务端 <code>.env</code> 配 <code>CORS_ORIGIN=https://你的域名</code> 再重启。
+      Node→Node、Python→Node 这种「服务端调服务端」不受此限制。
+    </div>
+
+    <h3>⑤ 微信小程序（现在还不能直接用）</h3>
+    <p>小程序的限制不是 CORS，而是三条硬门槛：</p>
+    <table>
+      <tr><th>要求</th><th>你现在的情况</th></tr>
+      <tr><td>必须 HTTPS</td><td>❌ 现在是 HTTP</td></tr>
+      <tr><td>必须是已备案域名</td><td>❌ 现在是 IP + 端口</td></tr>
+      <tr><td>要在小程序后台配置 request 合法域名</td><td>❌ 还没有域名</td></tr>
+    </table>
+    <p>未来具备条件后，代码是这样：</p>
+    <pre><span class="lang">js</span><code>wx.request({
+  url: 'https://api.你的域名.com/api/comics',
+  method: 'GET',
+  data: { page: 1, page_size: 20 },
+  success(res) {
+    console.log(res.data.total)
+  }
+})</code></pre>
+  </section>
+
+  <section id="s10">
+    <h2><em>10</em>跨域与安全边界</h2>
+    <p class="lead">「能访问」和「能被浏览器读取」是两件事。</p>
+
+    <h3>CORS 到底在拦什么</h3>
+    <p>浏览器有个同源策略：<code>https://a.com</code> 的页面用 <code>fetch</code> 读 <code>https://b.com</code> 的响应，
+    必须由 <code>b.com</code> 明确回一个 <code>Access-Control-Allow-Origin</code> 头，否则 JS 拿不到结果（请求其实发出去了）。</p>
+
+    <pre><span class="lang">bash</span><code># 看有没有允许跨域
+curl -I -H "Origin: https://example.com" \
+  "http://103.236.89.123:46974/api/comics?page=1" | grep -i access-control</code></pre>
+
+    <p>当前是空的，说明只允许同源 + localhost。要放开就改服务器 <code>/var/www/comic/.env</code>：</p>
+    <pre><span class="lang">ini</span><code>CORS_ORIGIN=https://your-site.com,https://another.com</code></pre>
+    <p>然后 <code>pm2 restart comic --update-env</code>。</p>
+
+    <h3>这套系统的安全设计</h3>
+    <table>
+      <tr><th>措施</th><th>作用</th></tr>
+      <tr><td>FastAPI 只监听 <code>127.0.0.1:8001</code></td><td>公网直接摸不到它，只能经过 Node</td></tr>
+      <tr><td>只反代 <code>/api/comics</code>、<code>/api/meta</code>、<code>/docs</code></td><td>管理、上传接口不对外</td></tr>
+      <tr><td>代理只放行 GET</td><td>写操作必须走 Node 的鉴权逻辑</td></tr>
+      <tr><td>密码 bcrypt（cost 10）</td><td>库被拖走也算不出明文</td></tr>
+      <tr><td>登录错误文案统一</td><td>防止枚举用户名</td></tr>
+      <tr><td>限流 10 次/分（登录注册）、120 次/分（收藏）</td><td>挡暴力破解与刷接口</td></tr>
+      <tr><td>ufw 只开 22 / 3000</td><td>其它端口一律进不来</td></tr>
+      <tr><td>数据库账号最小权限</td><td><code>comic</code> 删不了 <code>users</code></td></tr>
+    </table>
+  </section>
+
+  <section id="s11">
+    <h2><em>11</em>错误对照表：看到状态码就知道该改哪</h2>
+
+    <table>
+      <tr><th>状态码</th><th>典型 message</th><th>原因</th><th>怎么修</th></tr>
+      <tr><td><code>200 / 201</code></td><td>—</td><td>成功</td><td>—</td></tr>
+      <tr><td><code>400</code></td><td>用户名需为 3-20 位…</td><td>参数格式不对</td><td>按提示改输入</td></tr>
+      <tr><td><code>401</code></td><td>用户名或密码错误 / 缺少登录凭证</td><td>没登录或密码错</td><td>登录拿 token，带 <code>Authorization</code></td></tr>
+      <tr><td><code>403</code></td><td>登录已失效，请重新登录</td><td>token 过期或被换密钥</td><td>重新登录</td></tr>
+      <tr><td><code>404</code></td><td>接口不存在</td><td>路径写错，或访问了未开放的管理接口</td><td>对照第 02 节的清单</td></tr>
+      <tr><td><code>405</code></td><td>只读接口，仅支持 GET</td><td>对只读接口用了 POST</td><td>改用 GET</td></tr>
+      <tr><td><code>409</code></td><td>该用户名已被注册</td><td>重名</td><td>换一个</td></tr>
+      <tr><td><code>422</code></td><td>参数校验失败：…</td><td>FastAPI 的模型校验没过（类型/长度）</td><td>看 <code>errors</code> 字段指出的参数</td></tr>
+      <tr><td><code>429</code></td><td>请求过于频繁</td><td>触发限流</td><td>等一分钟，或减少调用频率</td></tr>
+      <tr><td><code>503</code></td><td>数据服务暂不可用</td><td>FastAPI / MySQL 挂了</td><td>页面会自动回退静态；服务端查 <code>pm2 logs comic-api</code></td></tr>
+    </table>
+
+    <div class="tip">
+      <b>排查顺序：</b>先看状态码 → 再看 message → 再用 <code>/api/health</code> 确认数据库 →
+      最后看服务器日志。不要一上来就改代码。
+    </div>
+  </section>
+
+  <section id="s12">
+    <h2><em>12</em>动手练习：从「看懂」到「会用」</h2>
+    <p class="lead">建议按顺序做，每道都能在 5 分钟内完成。</p>
+
+    <ol>
+      <li><b>热身：</b>用浏览器打开 <code>/api/comics?page=1&amp;page_size=2</code>，找到 <code>total</code> 和第一条的 <code>title</code>。</li>
+      <li><b>筛选：</b>用 curl 取「题材=恋爱、地区=国漫、按更新时间排序」的前 3 条，说出它们的 <code>id</code>。</li>
+      <li><b>分页：</b>算出 <code>page_size=50</code> 时一共有多少页（提示：<code>total_pages</code> 字段直接给了）。</li>
+      <li><b>详情：</b>取上一步任意一部的详情，看 <code>chs[0]</code> 是什么结构（章节 id、标题、日期）。</li>
+      <li><b>注册登录：</b>注册一个自己的账号，登录拿到 token，调用 <code>/api/me</code> 确认返回你的用户名。</li>
+      <li><b>收藏：</b>用 <code>/api/favs/sync</code> 加两部作品，再 <code>GET /api/favs</code> 看列表；然后把其中一部 remove 掉。</li>
+      <li><b>看文档：</b>打开 <code>/docs</code>，展开 <code>GET /api/comics</code>，点 Try it out，把 <code>tag</code> 填成 <code>热血</code> 执行一次。</li>
+      <li><b>挑战：</b>写一个 Python 脚本，输出「更新日期是今天」的所有作品标题（提示：<code>sort=updated&amp;order=desc</code> 然后按 <code>updated</code> 过滤）。</li>
+    </ol>
+  </section>
+
+  <section id="s13">
+    <h2><em>13</em>术语表</h2>
+    <table>
+      <tr><th>词</th><th>一句话解释</th></tr>
+      <tr><td>API</td><td>程序之间约定好的调用入口，你给它参数，它还你数据</td></tr>
+      <tr><td>REST</td><td>用「路径表示资源 + 方法表示动作」的一套风格</td></tr>
+      <tr><td>JSON</td><td>一种文本格式，形如 <code>{"key": "value"}</code></td></tr>
+      <tr><td>查询参数</td><td>URL 里 <code>?</code> 后面的键值对，用来筛选/分页</td></tr>
+      <tr><td>请求头</td><td>随请求发送的元信息，如 <code>Authorization</code>、<code>Content-Type</code></td></tr>
+      <tr><td>Bearer</td><td>一种带 token 的写法：<code>Authorization: Bearer xxx</code></td></tr>
+      <tr><td>JWT</td><td>带签名的令牌，载荷明文、签名防伪</td></tr>
+      <tr><td>CORS</td><td>浏览器的跨域读取规则，由服务端用响应头授权</td></tr>
+      <tr><td>反向代理</td><td>对外一个入口，对内转发到不同服务（你这里的 Node → 8001）</td></tr>
+      <tr><td>gzip</td><td>传输压缩，275KB 的 JSON 压完约三分之一</td></tr>
+      <tr><td>ORM</td><td>用对象/函数写 SQL 的中间层，这里是 SQLAlchemy</td></tr>
+      <tr><td>连接池</td><td>预先建好几条数据库连接反复用，避免每次握手</td></tr>
+      <tr><td>幂等</td><td>同样的请求做多次，结果和做一次一样（收藏同步就是）</td></tr>
+      <tr><td>限流</td><td>限制单位时间内的请求次数，防刷防爆破</td></tr>
+    </table>
+
+    <div class="note">
+      想继续深入：<a href="fastapi.html">《FastAPI 学习手册》</a> 讲的是「这些接口是怎么写出来的」；
+      本文讲的是「已经写好的接口怎么用、为什么这样设计」。两篇配合看，效果最好。
+    </div>
+  </section>
+
+  </main>
+</div>
+
+<footer>
+  余音的小破站 · API 使用手册 · 生成于 2026-11-28 · 接口地址以线上为准
+</footer>
+
+<script>
+(function () {
+  // 代码块：加语言标签 + 复制按钮
+  document.querySelectorAll('pre').forEach(function (pre) {
+    var code = pre.querySelector('code');
+    if (!code) return;
+    if (!pre.querySelector('.lang')) {
+      var tag = document.createElement('span');
+      tag.className = 'lang';
+      tag.textContent = 'code';
+      pre.appendChild(tag);
+    }
+    var btn = document.createElement('button');
+    btn.className = 'copy';
+    btn.type = 'button';
+    btn.textContent = '复制';
+    btn.addEventListener('click', function () {
+      var text = code.innerText;
+      var done = function () {
+        btn.textContent = '已复制';
+        setTimeout(function () { btn.textContent = '复制'; }, 1200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, done);
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        done();
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // 目录高亮
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+  var sections = links.map(function (a) {
+    return document.querySelector(a.getAttribute('href'));
+  });
+  function onScroll() {
+    var y = window.scrollY + 120;
+    var idx = 0;
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i] && sections[i].offsetTop <= y) idx = i;
+    }
+    links.forEach(function (a, i) { a.classList.toggle('on', i === idx); });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+})();
+</script>
+</body>
+</html>
