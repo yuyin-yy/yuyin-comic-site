@@ -114,6 +114,9 @@ def import_from_json(path: Optional[Path] = None) -> dict:
             )
 
     total = count()
+    # 有实际变更才 bump 修订号；纯重复导入不打扰缓存
+    if new_rows or upd_rows:
+        bump_revision()
     return {
         "total": total,
         "inserted": len(new_rows),
@@ -156,10 +159,42 @@ def _item(row, with_detail: bool = False) -> dict:
     return item
 
 
+def data_version() -> str:
+    """一个轻量的“数据版本号”，用于 ETag / 304。
+
+    组成：meta.data_rev（数据修订号，导入/后台修改都会 +1）+ 作品总数 + 最大 id。
+    任何新增、删除、字段改动都会 bump data_rev，从而让缓存精确失效。
+    读取成本几乎为零（一次聚合 + 一次主键查询）。
+    """
+    try:
+        with conn() as c:
+            row = c.execute(text(
+                "SELECT COUNT(*) AS n, COALESCE(MAX(id),0) AS mx FROM comics"
+            )).mappings().one()
+            rev = c.execute(text(
+                "SELECT v FROM meta WHERE k = 'data_rev'"
+            )).mappings().first()
+        return "v{}-{}-{}".format((rev or {}).get("v", "0"), row["n"], row["mx"])
+    except Exception:  # noqa: BLE001
+        return "v0-0-"
+
+
+def bump_revision() -> None:
+    """数据发生变更时调用：meta.data_rev += 1，让所有缓存（ETag / 304）失效。"""
+    try:
+        with conn() as c:
+            c.execute(text(
+                "UPDATE meta SET v = CAST(v AS UNSIGNED) + 1 WHERE k = 'data_rev'"
+            ))
+    except Exception as e:  # noqa: BLE001
+        # 改失败不影响主流程，最多是缓存没及时失效
+        print("[comics] bump_revision 失败：" + str(e))
+
+
 def bootstrap() -> dict:
     """一次性返回“列表 + 详情”，供前端像原来读 data.js 一样同步使用。
 
-    数据量：590 部 + 8084 章 ≈ 500KB，gzip 后约 150KB；
+    数据量：约 768 部 + 章节 ≈ 500KB，gzip 后约 150KB；
     本地与小型站点足够，规模化后再拆成列表/详情两次请求。
     """
     with conn() as c:
@@ -175,6 +210,7 @@ def bootstrap() -> dict:
     return {
         "count": len(items),
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "version": data_version(),
         "list": items,
         "details": details,
     }

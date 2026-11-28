@@ -3,7 +3,7 @@
 前端通过 /api/comics/bootstrap 取到与 data.js 等价的完整数据，
 之后导入新数据、刷新页面即可看到更新，不再需要重新发布静态文件。
 """
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from sqlalchemy.exc import SQLAlchemyError
 
 from ..schemas.comics import BootstrapOut, ComicDetail, ComicPage, MetaOut
@@ -16,10 +16,20 @@ router = APIRouter(tags=["① 站点接口"])
     "/api/comics/bootstrap",
     response_model=BootstrapOut,
     summary="一次性取全量数据（前端首屏用）",
-    description="返回 {list, details}，结构与 data.js + data-detail.js 等价；前端据此替换静态数据。",
+    description="返回 {list, details}；带 ETag，数据未变时返回 304，前端直接命中缓存。",
 )
-def bootstrap() -> dict:
+def bootstrap(request: Request, response: Response) -> dict:
     try:
+        version = comics.data_version()
+        etag = '"' + version + '"'
+        if request.headers.get("if-none-match") == etag:
+            # 内容没变，直接 304（无 body），浏览器/前端用缓存，省下全量传输。
+            # 注意：304 不能带 JSON body，否则会撞上 response_model 校验；
+            # 直接返回空 Response 并置状态码即可。
+            response.status_code = 304
+            return Response(status_code=304)
+        response.headers["ETag"] = etag
+        response.headers["Cache-Control"] = "no-cache"
         return {"success": True, **comics.bootstrap()}
     except SQLAlchemyError:
         raise HTTPException(status_code=503, detail="数据库不可用，请稍后再试")

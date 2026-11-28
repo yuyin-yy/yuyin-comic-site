@@ -50,14 +50,16 @@
   }
 
   /**
-   * 启动：先让 store 取接口数据（失败自动回退静态 data.js），
-   * 数据就绪后再初始化页面，避免页面渲染到空列表。
+   * 启动：先用页面自带的静态 data.js 立即渲染（data.js 是同步脚本，此时已有数据），
+   * 再后台请求接口静默刷新——数据到了就原地替换，没到也不影响已经画出来的内容。
+   *
+   * 这样每个页面都是「秒开」，不会再等接口 0.5~1s 才渲染；同一次会话里
+   * 第二次进入同一页还会命中 sessionStorage 缓存，更快。
    */
   function boot() {
+    start();                       // ① 立即用静态数据渲染
     if (YY.store && YY.store.load) {
-      YY.store.load().then(start, start);
-    } else {
-      start();
+      YY.store.load();             // ② 后台拉接口，回来再 setData 刷新
     }
   }
 

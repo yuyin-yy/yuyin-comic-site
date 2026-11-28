@@ -439,7 +439,9 @@ function forwardToApi(req, res, tag) {
     headers: {
       accept: req.headers.accept || 'application/json',
       // 原样透传：客户端没要 gzip 就不要回 gzip，否则 curl/脚本拿到的是压缩流
-      'accept-encoding': req.headers['accept-encoding'] || 'identity'
+      'accept-encoding': req.headers['accept-encoding'] || 'identity',
+      // ETag 缓存校验必须透传，否则后端收不到 If-None-Match，永远返回 200 全量
+      'if-none-match': req.headers['if-none-match'] || ''
     }
   }, (up) => {
     const headers = Object.assign({}, up.headers, { 'X-Api-Proxy': 'fastapi' });
@@ -645,6 +647,7 @@ app.post('/api/admin/comics/:id', adminOnly, rateLimit('admin-write', 60, 60 * 1
       jsonPatch.rating = Math.round((Number(body.rating) || 0) * 10) / 10;
     }
     const inJson = before.length ? patchSourceJson(before[0].src_id, jsonPatch) : false;
+    bumpDataRev();
     scheduleRebuild();
 
     const [rows] = await pool.execute('SELECT ' + ADMIN_COLUMNS + ' FROM comics WHERE id = ?', [id]);
@@ -690,6 +693,13 @@ function patchSourceJson(srcId, patch) {
     console.warn('[admin] 同步源 JSON 失败：' + err.message);
     return false;
   }
+}
+
+/* 数据修订号 +1：让 /api/comics/bootstrap 的 ETag 失效，
+ * 前端下次带旧 ETag 请求时不会再拿到 304，从而拉到最新数据。 */
+function bumpDataRev() {
+  pool.execute("UPDATE meta SET v = CAST(v AS UNSIGNED) + 1 WHERE k = 'data_rev'")
+    .catch((e) => console.warn('[admin] bump data_rev 失败：' + e.message));
 }
 
 /* 异步重建静态 data.js（0.2 秒左右，不阻塞请求）。
@@ -742,6 +752,7 @@ app.delete('/api/admin/comics/:id', adminOnly, rateLimit('admin-del', 30, 60 * 1
 
     // 事务提交后再动文件：失败了只影响「下次会不会复活」，不影响本次删除
     const fromJson = dropFromSourceJson(srcId);
+    bumpDataRev();
     if (fromJson) scheduleRebuild();
     console.log('[admin] %s 删除 comics#%d（src_id=%s），连带收藏 %d 条，源 JSON %s',
       req.user.username, id, srcId, fav.affectedRows, fromJson ? '已移除' : '未命中');
