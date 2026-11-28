@@ -25,7 +25,13 @@
       return res.text().then(function (txt) {
         var data;
         try { data = JSON.parse(txt); } catch (e) { data = { message: txt }; }
-        if (!res.ok) throw new Error(data.message || '请求失败');
+        if (!res.ok) {
+          var err = new Error(data.message || '请求失败');
+          // 保留服务端的错误码，登录页据此把提示放到对应字段
+          err.code = data.code;
+          err.status = res.status;
+          throw err;
+        }
         return data;
       });
     });
@@ -84,24 +90,61 @@
         : err.message;
     }
 
+    /* ------------------------- 图形验证码 ------------------------- */
+    var captchaId = '';
+
+    function loadCaptcha() {
+      var img = $('#captchaImg');
+      var btn = $('#captchaRefresh');
+      if (!img || !btn) return Promise.resolve();
+      btn.classList.remove('is-error');
+      img.style.opacity = '0.4';
+      return fetch(YY.api + '/api/captcha', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !d.id || !d.image) throw new Error('bad captcha');
+          captchaId = d.id;
+          img.src = d.image;
+          img.style.opacity = '1';
+          $('#loginCaptcha').value = '';
+        })
+        .catch(function () {
+          img.style.opacity = '1';
+          setErr('#loginCaptcha', '验证码加载失败，点图片重试');
+        });
+    }
+
+    var captchaBtn = $('#captchaRefresh');
+    if (captchaBtn) {
+      captchaBtn.addEventListener('click', function () {
+        setErr('#loginCaptcha', '');
+        loadCaptcha();
+      });
+      loadCaptcha();
+    }
+
     /* ------------------------- 登录 ------------------------- */
     $('#loginForm').addEventListener('submit', function (e) {
       e.preventDefault();
       var u = $('#loginUsername').value.trim();
       var p = $('#loginPassword').value;
+      var c = $('#loginCaptcha') ? $('#loginCaptcha').value.trim() : '';
 
       setErr('#loginUsername', '');
       setErr('#loginPassword', '');
+      setErr('#loginCaptcha', '');
       var ok = true;
       if (!u) { setErr('#loginUsername', '请输入用户名'); ok = false; }
       if (p.length < 6) { setErr('#loginPassword', '密码至少 6 位'); ok = false; }
+      if (!c) { setErr('#loginCaptcha', '请输入验证码'); ok = false; }
+      else if (c.length !== 4) { setErr('#loginCaptcha', '验证码是 4 位字符'); ok = false; }
       if (!ok) return;
 
       var btn = $('#loginSubmit');
       btn.disabled = true;
       btn.textContent = '登录中…';
 
-      post('/api/login', { username: u, password: p })
+      post('/api/login', { username: u, password: p, captchaId: captchaId, captchaCode: c })
         .then(function (data) {
           if (!data.token) throw new Error(data.message || '登录失败');
           YY.user.save(data.token);
@@ -115,7 +158,19 @@
           });
         })
         .catch(function (err) {
-          setErr('#loginPassword', friendly(err));
+          // 服务端会区分「账户不存在 / 密码错误 / 验证码错误」，提示放到对应字段
+          if (err.code === 'USER_NOT_FOUND') {
+            setErr('#loginUsername', err.message);
+          } else if (err.code === 'WRONG_PASSWORD') {
+            setErr('#loginPassword', err.message);
+          } else if (err.code === 'CAPTCHA_INVALID') {
+            setErr('#loginCaptcha', err.message);
+            $('#captchaRefresh').classList.add('is-error');
+          } else {
+            setErr('#loginPassword', friendly(err));
+          }
+          // 验证码一次性使用，无论成败都换一张
+          loadCaptcha();
           btn.disabled = false;
           btn.textContent = '登录';
         });

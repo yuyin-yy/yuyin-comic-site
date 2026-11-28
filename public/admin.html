@@ -9,70 +9,191 @@
 </head>
 <body class="ad-body">
 
-<header class="ad-top">
-  <div class="ad-brand">数据<span>管理</span></div>
-  <div class="ad-user" id="adWho">正在校验身份…</div>
-  <div class="spacer"></div>
-  <a href="index.html">返回网站</a>
-  <button type="button" id="adLogout">退出</button>
-</header>
-
-<main class="ad-wrap" id="adMain" hidden>
-  <section class="ad-cards">
-    <div class="ad-card"><b id="stTotal">—</b><small>作品总数</small></div>
-    <div class="ad-card"><b id="stSerial">—</b><small>连载中</small></div>
-    <div class="ad-card"><b id="stDone">—</b><small>已完结</small></div>
-    <div class="ad-card"><b id="stUpdated">—</b><small>最新更新</small></div>
-  </section>
-
-  <section class="ad-panel">
-    <div class="ad-bar">
-      <input type="search" id="adQ" placeholder="搜标题 / 章节名…" autocomplete="off">
-      <select id="adStatus">
-        <option value="">全部状态</option>
-        <option value="连载中">连载中</option>
-        <option value="已完结">已完结</option>
-      </select>
-      <button type="button" class="ad-btn" id="adSearch">搜索</button>
-      <button type="button" class="ad-btn ghost" id="adReset">重置</button>
-      <div class="spacer"></div>
-      <button type="button" class="ad-btn" id="adImport" title="把 data/guazi_comics.json 重新导入数据库">触发导入数据</button>
+<div class="ad-shell">
+  <!-- 左：导航 -->
+  <aside class="ad-side">
+    <div class="ad-logo">数据<span>管理</span></div>
+    <nav class="ad-nav" id="adNav" aria-label="后台导航">
+      <button type="button" data-tab="overview" class="on"><b>01</b>概览</button>
+      <button type="button" data-tab="comics"><b>02</b>作品管理</button>
+      <button type="button" data-tab="users"><b>03</b>用户</button>
+      <button type="button" data-tab="favorites"><b>04</b>收藏</button>
+      <button type="button" data-tab="import"><b>05</b>数据导入</button>
+      <button type="button" data-tab="system"><b>06</b>系统状态</button>
+    </nav>
+    <div class="ad-side-foot">
+      <div class="ad-who" id="adWho">正在校验身份…</div>
+      <div class="ad-side-links">
+        <a href="index.html">返回网站</a>
+        <button type="button" id="adLogout">退出</button>
+      </div>
     </div>
+  </aside>
 
-    <div class="ad-tablewrap">
-      <table class="ad-table">
-        <thead>
-          <tr>
-            <th style="width:64px">ID</th>
-            <th>标题</th>
-            <th>最新章节</th>
-            <th style="width:86px">状态</th>
-            <th style="width:96px">热度</th>
-            <th style="width:66px">评分</th>
-            <th style="width:110px">更新日期</th>
-            <th style="width:112px">操作</th>
-          </tr>
-        </thead>
-        <tbody id="adBody">
-          <tr><td colspan="8" class="ad-empty">加载中…</td></tr>
-        </tbody>
-      </table>
-    </div>
+  <!-- 右：内容 -->
+  <main class="ad-main">
+    <header class="ad-head">
+      <div>
+        <h1 id="adTitle">概览</h1>
+        <p id="adSub">站点与数据的整体状态</p>
+      </div>
+      <button type="button" class="ad-btn" id="adRefresh">刷新</button>
+    </header>
 
-    <div class="ad-pager">
-      <span id="adPageInfo">—</span>
-      <div class="spacer"></div>
-      <button type="button" class="ad-btn" id="adPrev">上一页</button>
-      <button type="button" class="ad-btn" id="adNext">下一页</button>
-    </div>
-  </section>
-</main>
+    <!-- 01 概览 -->
+    <section class="ad-panel" data-panel="overview">
+      <div class="ad-cards">
+        <div class="ad-card"><b id="stTotal">—</b><small>作品总数</small></div>
+        <div class="ad-card"><b id="stSerial">—</b><small>连载中</small></div>
+        <div class="ad-card"><b id="stDone">—</b><small>已完结</small></div>
+        <div class="ad-card"><b id="stUpdated">—</b><small>最新更新</small></div>
+      </div>
+      <div class="ad-two">
+        <div class="ad-block">
+          <h3>最近更新</h3>
+          <div class="ad-list" id="ovRecent"><div class="ad-empty">加载中…</div></div>
+        </div>
+        <div class="ad-block">
+          <h3>被收藏最多</h3>
+          <div class="ad-list" id="ovTopFav"><div class="ad-empty">加载中…</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 作品 -->
+    <section class="ad-panel" data-panel="comics" hidden>
+      <div class="ad-bar">
+        <input type="search" id="adQ" placeholder="搜标题 / 章节名…" autocomplete="off">
+        <select id="adStatus">
+          <option value="">全部状态</option>
+          <option value="连载中">连载中</option>
+          <option value="已完结">已完结</option>
+        </select>
+        <button type="button" class="ad-btn" id="adSearch">搜索</button>
+        <button type="button" class="ad-btn ghost" id="adReset">重置</button>
+      </div>
+      <div class="ad-tablewrap">
+        <table class="ad-table">
+          <thead>
+            <tr>
+              <th style="width:64px">ID</th>
+              <th>标题</th>
+              <th>最新章节</th>
+              <th style="width:86px">状态</th>
+              <th style="width:96px">热度</th>
+              <th style="width:66px">评分</th>
+              <th style="width:110px">更新日期</th>
+              <th style="width:112px">操作</th>
+            </tr>
+          </thead>
+          <tbody id="adBody"><tr><td colspan="8" class="ad-empty">加载中…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="ad-pager">
+        <span id="adPageInfo">—</span>
+        <div class="spacer"></div>
+        <button type="button" class="ad-btn" id="adPrev">上一页</button>
+        <button type="button" class="ad-btn" id="adNext">下一页</button>
+      </div>
+    </section>
+
+    <!-- 03 用户 -->
+    <section class="ad-panel" data-panel="users" hidden>
+      <div class="ad-bar">
+        <input type="search" id="usQ" placeholder="搜用户名…" autocomplete="off">
+        <button type="button" class="ad-btn" id="usSearch">搜索</button>
+        <div class="spacer"></div>
+        <span class="ad-tip">管理员由服务器 <code>ADMIN_USERS</code> 决定，新注册的用户一律是普通用户</span>
+      </div>
+      <div class="ad-tablewrap">
+        <table class="ad-table">
+          <thead>
+            <tr>
+              <th style="width:64px">ID</th>
+              <th>用户名</th>
+              <th style="width:96px">角色</th>
+              <th style="width:90px">收藏数</th>
+              <th style="width:150px">注册时间</th>
+              <th style="width:150px">最后登录</th>
+            </tr>
+          </thead>
+          <tbody id="usBody"><tr><td colspan="6" class="ad-empty">加载中…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="ad-pager">
+        <span id="usPageInfo">—</span>
+        <div class="spacer"></div>
+        <button type="button" class="ad-btn" id="usPrev">上一页</button>
+        <button type="button" class="ad-btn" id="usNext">下一页</button>
+      </div>
+    </section>
+
+    <!-- 04 收藏 -->
+    <section class="ad-panel" data-panel="favorites" hidden>
+      <div class="ad-cards two">
+        <div class="ad-card"><b id="favTotal">—</b><small>收藏记录总数</small></div>
+        <div class="ad-card"><b id="favUsers">—</b><small>有收藏的用户</small></div>
+      </div>
+      <div class="ad-tablewrap">
+        <table class="ad-table">
+          <thead>
+            <tr>
+              <th style="width:64px">ID</th>
+              <th>标题</th>
+              <th style="width:90px">状态</th>
+              <th style="width:100px">被收藏</th>
+            </tr>
+          </thead>
+          <tbody id="favBody"><tr><td colspan="4" class="ad-empty">加载中…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 05 导入 -->
+    <section class="ad-panel" data-panel="import" hidden>
+      <div class="ad-importbox">
+        <div>
+          <h3>把 JSON 重新导入数据库</h3>
+          <p>读取服务器上的 <code>data/guazi_comics.json</code>，按 <code>src_id</code> 幂等更新。
+            日常由每天 04:30 的定时任务自动跑，这里用于手动补一次。</p>
+        </div>
+        <button type="button" class="ad-btn primary" id="adImport">触发导入数据</button>
+      </div>
+      <h3 class="ad-h3">最近任务</h3>
+      <div class="ad-tablewrap">
+        <table class="ad-table">
+          <thead>
+            <tr>
+              <th style="width:150px">任务号</th>
+              <th>名称</th>
+              <th style="width:96px">状态</th>
+              <th style="width:160px">开始时间</th>
+              <th>输出</th>
+            </tr>
+          </thead>
+          <tbody id="taskBody"><tr><td colspan="5" class="ad-empty">加载中…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 06 系统 -->
+    <section class="ad-panel" data-panel="system" hidden>
+      <div class="ad-cards three">
+        <div class="ad-card"><b id="sysNode">—</b><small>Node</small></div>
+        <div class="ad-card"><b id="sysDb">—</b><small>MySQL</small></div>
+        <div class="ad-card"><b id="sysApi">—</b><small>数据接口</small></div>
+      </div>
+      <div class="ad-kv" id="sysKv"></div>
+      <p class="ad-tip">接口地址：<code>/api/comics</code>；管理接口仅本后台可用，公网直接访问返回 404。</p>
+    </section>
+  </main>
+</div>
 
 <!-- 编辑弹窗 -->
 <dialog class="ad-dlg" id="adEditDlg">
   <form method="dialog" id="adEditForm">
     <div class="ad-dlg-hd">
-      <span>编辑作品 <em id="adEditId" style="font-style:normal;color:var(--muted)"></em></span>
+      <span>编辑作品 <em id="adEditId"></em></span>
       <button type="button" class="x" data-close="adEditDlg" aria-label="关闭">×</button>
     </div>
     <div class="ad-dlg-bd">
@@ -84,8 +205,7 @@
       <div class="ad-field"><label for="fHeat">热度</label><input id="fHeat" type="number" min="0" step="1"></div>
       <div class="ad-field"><label for="fRating">评分</label><input id="fRating" type="number" min="0" max="10" step="0.1" placeholder="0 表示源站无评分"></div>
       <div class="ad-hint">
-        保存后<strong>接口与页面会立即生效</strong>（详情、列表都读数据库）；
-        若接口不可用时的静态兜底 <code>data.js</code> 不会同步，需要下次重建才会更新。
+        保存后接口与页面立即生效；静态兜底 <code>data.js</code> 要等下次重建才会同步。
       </div>
     </div>
     <div class="ad-dlg-ft">
@@ -103,18 +223,17 @@
   </div>
   <div class="ad-dlg-bd">
     <div class="ad-warnbox">
-      删除会同时清掉<strong>所有用户对这部作品的收藏</strong>，且<strong>不可恢复</strong>。<br>
-      如果只是不想展示，建议改状态或标题，而不是删除。
+      删除会同时清掉<strong>所有用户对这部作品的收藏</strong>，且<strong>不可恢复</strong>。
     </div>
-    <p id="adDelName" style="margin:0 0 8px;font-size:13.5px"></p>
+    <p id="adDelName" class="ad-deln"></p>
     <div class="ad-field"><label for="adDelInput">确认</label>
-      <input id="adDelInput" placeholder="请输入作品 ID 后确认" autocomplete="off">
+      <input id="adDelInput" placeholder="请输入作品 ID" autocomplete="off">
     </div>
-    <div class="ad-hint">输入框里填入左边那个数字 ID，删除按钮才会点亮。</div>
+    <div class="ad-hint">填入左侧那个数字 ID，删除按钮才会点亮。</div>
   </div>
   <div class="ad-dlg-ft">
     <button type="button" class="ad-btn" data-close="adDelDlg">取消</button>
-    <button type="button" class="ad-btn primary" id="adDelDo" disabled style="background:#b4451f;border-color:#b4451f">确认删除</button>
+    <button type="button" class="ad-btn danger" id="adDelDo" disabled>确认删除</button>
   </div>
 </dialog>
 

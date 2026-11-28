@@ -1,22 +1,38 @@
 /* ==========================================================================
- * admin.js · 数据管理后台
+ * admin.js · 数据管理后台（左侧导航 + 右侧内容）
  * --------------------------------------------------------------------------
- * 安全前提：后端 /api/admin/* 全部要求「已登录 + 用户名在 ADMIN_USERS 里」，
- *          前端的跳转与禁用只是体验，真正的权限判断在服务器。
- * 数据来源：直接读写 MySQL 的 comics 表（接口 /api/comics 读的就是它）
+ * 分工：
+ *   概览   → /api/admin/overview
+ *   作品   → /api/admin/comics（增删改查）
+ *   用户   → /api/admin/users
+ *   收藏   → /api/admin/favorites
+ *   导入   → /api/admin/import + /api/admin/tasks
+ *   系统   → /api/admin/system
+ * 安全：所有 /api/admin/* 都要「已登录 + 用户名在 ADMIN_USERS 里」，
+ *       前端的隐藏与跳转只是体验，真正的判断在服务器。
  * ========================================================================== */
 (function () {
   'use strict';
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
 
-  /* ------------------------------ 登录检查 ------------------------------ */
   if (!YY.user.token()) {
     location.replace('Login.html?next=admin.html');
     return;
   }
 
-  var state = { page: 1, size: 20, q: '', status: '', total: 0, list: [] };
+  var TABS = {
+    overview: { title: '概览', sub: '站点与数据的整体状态' },
+    comics: { title: '作品管理', sub: '搜索、编辑、删除作品；改动立即生效' },
+    users: { title: '用户', sub: '注册账号与收藏数量；管理员由服务器配置决定（时间为北京时间）' },
+    favorites: { title: '收藏', sub: '全站收藏排行与总量' },
+    import: { title: '数据导入', sub: '把 data/guazi_comics.json 重新导入数据库' },
+    system: { title: '系统状态', sub: 'Node、MySQL、数据接口的运行情况' }
+  };
+
+  var tab = 'overview';
+  var comics = { page: 1, size: 20, q: '', status: '', total: 0, list: [] };
+  var users = { page: 1, size: 20, q: '', total: 0 };
   var editing = null;
   var deleting = null;
   var polling = null;
@@ -29,7 +45,7 @@
 
   function api(path, opts) {
     opts = opts || {};
-    var headers = { 'Authorization': 'Bearer ' + YY.user.token() };
+    var headers = { Authorization: 'Bearer ' + YY.user.token() };
     if (opts.body) headers['Content-Type'] = 'application/json';
     return fetch(YY.api + path, {
       method: opts.method || 'GET',
@@ -61,67 +77,231 @@
     return false;
   }
 
-  /* ------------------------------ 统计 ------------------------------ */
-  function loadStats() {
-    return api('/api/admin/stats').then(function (d) {
-      var s = d.stats || {};
-      $('#stTotal').textContent = s.total == null ? '—' : s.total;
-      $('#stSerial').textContent = s.serial == null ? '—' : s.serial;
-      $('#stDone').textContent = s.done == null ? '—' : s.done;
-      $('#stUpdated').textContent = s.last_updated || '—';
-    }).catch(function (e) { deny(e); });
+  function fmtInt(n) {
+    return n == null ? '—' : Number(n).toLocaleString();
   }
 
-  /* ------------------------------ 列表 ------------------------------ */
-  function loadList() {
-    var qs = '?page=' + state.page + '&page_size=' + state.size
-      + (state.q ? '&q=' + encodeURIComponent(state.q) : '')
-      + (state.status ? '&status=' + encodeURIComponent(state.status) : '');
+  function fmtTime(ts) {
+    if (!ts) return '—';
+    return String(ts).slice(0, 16);
+  }
+
+  /* ------------------------------ 标签切换 ------------------------------ */
+  function switchTab(name, force) {
+    if (!TABS[name]) return;
+    tab = name;
+    Array.prototype.forEach.call(document.querySelectorAll('#adNav button'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-tab') === name);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-panel]'), function (p) {
+      p.hidden = p.getAttribute('data-panel') !== name;
+    });
+    $('#adTitle').textContent = TABS[name].title;
+    $('#adSub').textContent = TABS[name].sub;
+    // 同步到地址栏，刷新/收藏后还能回到同一页
+    if (history.replaceState) history.replaceState(null, '', '#' + name);
+    if (force !== true) return;
+    loadCurrent();
+  }
+
+  function loadCurrent() {
+    var map = {
+      overview: loadOverview,
+      comics: loadComics,
+      users: loadUsers,
+      favorites: loadFavorites,
+      import: loadTasks,
+      system: loadSystem
+    };
+    if (map[tab]) map[tab]();
+  }
+
+  /* ------------------------------ 概览 ------------------------------ */
+  function loadOverview() {
+    return api('/api/admin/overview').then(function (d) {
+      var s = d.stats || {};
+      $('#stTotal').textContent = fmtInt(s.total);
+      $('#stSerial').textContent = fmtInt(s.serial);
+      $('#stDone').textContent = fmtInt(s.done);
+      $('#stUpdated').textContent = s.last_updated || '—';
+
+      var recent = d.recent || [];
+      $('#ovRecent').innerHTML = recent.length
+        ? recent.map(function (x, i) {
+          return '<div class="ad-row"><span class="idx">' + (i + 1) + '</span>'
+            + '<span class="ttl">' + esc(x.title) + '</span>'
+            + '<span class="meta">' + esc(x.chapter || '') + '</span>'
+            + '<span class="meta">' + esc(x.updated || '') + '</span></div>';
+        }).join('')
+        : '<div class="ad-empty">暂无数据</div>';
+
+      var top = d.top_favorites || [];
+      $('#ovTopFav').innerHTML = top.length
+        ? top.map(function (x, i) {
+          return '<div class="ad-row"><span class="idx">' + (i + 1) + '</span>'
+            + '<span class="ttl">' + esc(x.title || ('#' + x.id)) + '</span>'
+            + '<span class="meta">' + fmtInt(x.n) + ' 人</span></div>';
+        }).join('')
+        : '<div class="ad-empty">还没有人收藏</div>';
+    }).catch(function (e) {
+      if (!deny(e)) YY.toast('概览加载失败：' + e.message);
+    });
+  }
+
+  /* ------------------------------ 作品 ------------------------------ */
+  function loadComics() {
+    var qs = '?page=' + comics.page + '&page_size=' + comics.size
+      + (comics.q ? '&q=' + encodeURIComponent(comics.q) : '')
+      + (comics.status ? '&status=' + encodeURIComponent(comics.status) : '');
     $('#adBody').innerHTML = '<tr><td colspan="8" class="ad-empty">加载中…</td></tr>';
 
     return api('/api/admin/comics' + qs).then(function (d) {
-      state.list = d.list || [];
-      state.total = d.total || 0;
-      renderRows();
-      renderPager(d);
+      comics.list = d.list || [];
+      comics.total = d.total || 0;
+      renderComics(d);
     }).catch(function (e) {
       if (!deny(e)) $('#adBody').innerHTML = '<tr><td colspan="8" class="ad-empty">' + esc(e.message) + '</td></tr>';
     });
   }
 
-  function renderRows() {
-    if (!state.list.length) {
+  function renderComics(d) {
+    if (!comics.list.length) {
       $('#adBody').innerHTML = '<tr><td colspan="8" class="ad-empty">没有匹配的作品</td></tr>';
-      return;
+    } else {
+      $('#adBody').innerHTML = comics.list.map(function (x) {
+        var pill = x.status === '已完结' ? 'pill done' : 'pill live';
+        return '<tr>'
+          + '<td class="num">' + x.id + '</td>'
+          + '<td class="t-title"><b>' + esc(x.title) + '</b></td>'
+          + '<td class="t-chapter">' + esc(x.chapter || '—') + '</td>'
+          + '<td><span class="' + pill + '">' + esc(x.status || '—') + '</span></td>'
+          + '<td class="num">' + fmtInt(x.heat) + '</td>'
+          + '<td class="num">' + (Number(x.rating) > 0 ? Number(x.rating).toFixed(1) : '—') + '</td>'
+          + '<td class="num">' + esc(x.updated || '—') + '</td>'
+          + '<td class="t-act">'
+          + '<button type="button" class="linkbtn" data-act="edit" data-id="' + x.id + '">编辑</button>'
+          + '<button type="button" class="linkbtn danger" data-act="del" data-id="' + x.id + '">删除</button>'
+          + '</td></tr>';
+      }).join('');
     }
-    $('#adBody').innerHTML = state.list.map(function (x) {
-      var pill = x.status === '已完结' ? 'pill done' : 'pill live';
-      return '<tr>'
-        + '<td class="num">' + x.id + '</td>'
-        + '<td class="t-title"><b>' + esc(x.title) + '</b></td>'
-        + '<td class="t-chapter">' + esc(x.chapter || '—') + '</td>'
-        + '<td><span class="' + pill + '">' + esc(x.status || '—') + '</span></td>'
-        + '<td class="num">' + (x.heat == null ? '—' : Number(x.heat).toLocaleString()) + '</td>'
-        + '<td class="num">' + (Number(x.rating) > 0 ? Number(x.rating).toFixed(1) : '—') + '</td>'
-        + '<td class="num">' + esc(x.updated || '—') + '</td>'
-        + '<td class="t-act">'
-        + '<button type="button" class="linkbtn" data-act="edit" data-id="' + x.id + '">编辑</button>'
-        + '<button type="button" class="linkbtn danger" data-act="del" data-id="' + x.id + '">删除</button>'
-        + '</td>'
-        + '</tr>';
-    }).join('');
-  }
-
-  function renderPager(d) {
-    var pages = Math.max(1, Math.ceil((d.total || 0) / state.size));
+    var pages = Math.max(1, Math.ceil((d.total || 0) / comics.size));
     $('#adPageInfo').textContent = '第 ' + d.page + ' / ' + pages + ' 页 · 共 ' + d.total + ' 部';
     $('#adPrev').disabled = d.page <= 1;
     $('#adNext').disabled = d.page >= pages;
   }
 
+  /* ------------------------------ 用户 ------------------------------ */
+  function loadUsers() {
+    var qs = '?page=' + users.page + '&page_size=' + users.size
+      + (users.q ? '&q=' + encodeURIComponent(users.q) : '');
+    $('#usBody').innerHTML = '<tr><td colspan="6" class="ad-empty">加载中…</td></tr>';
+
+    return api('/api/admin/users' + qs).then(function (d) {
+      var list = d.list || [];
+      users.total = d.total || 0;
+      if (!list.length) {
+        $('#usBody').innerHTML = '<tr><td colspan="6" class="ad-empty">没有用户</td></tr>';
+      } else {
+        $('#usBody').innerHTML = list.map(function (u) {
+          var role = u.admin ? '<span class="pill admin">管理员</span>' : '<span class="pill">普通用户</span>';
+          return '<tr>'
+            + '<td class="num">' + u.id + '</td>'
+            + '<td><b>' + esc(u.username) + '</b></td>'
+            + '<td>' + role + '</td>'
+            + '<td class="num">' + fmtInt(u.favs) + '</td>'
+            + '<td class="num">' + fmtTime(u.created_at) + '</td>'
+            + '<td class="num">' + fmtTime(u.last_login) + '</td>'
+            + '</tr>';
+        }).join('');
+      }
+      var pages = Math.max(1, Math.ceil(users.total / users.size));
+      $('#usPageInfo').textContent = '第 ' + d.page + ' / ' + pages + ' 页 · 共 ' + users.total + ' 人';
+      $('#usPrev').disabled = d.page <= 1;
+      $('#usNext').disabled = d.page >= pages;
+    }).catch(function (e) {
+      if (!deny(e)) $('#usBody').innerHTML = '<tr><td colspan="6" class="ad-empty">' + esc(e.message) + '</td></tr>';
+    });
+  }
+
+  /* ------------------------------ 收藏 ------------------------------ */
+  function loadFavorites() {
+    return api('/api/admin/favorites').then(function (d) {
+      $('#favTotal').textContent = fmtInt(d.total);
+      $('#favUsers').textContent = fmtInt(d.users);
+      var top = d.top || [];
+      $('#favBody').innerHTML = top.length
+        ? top.map(function (x) {
+          var pill = x.status === '已完结' ? 'pill done' : 'pill live';
+          return '<tr>'
+            + '<td class="num">' + esc(x.id) + '</td>'
+            + '<td><b>' + esc(x.title || '（作品已删除）') + '</b></td>'
+            + '<td><span class="' + pill + '">' + esc(x.status || '—') + '</span></td>'
+            + '<td class="num">' + fmtInt(x.n) + '</td>'
+            + '</tr>';
+        }).join('')
+        : '<tr><td colspan="4" class="ad-empty">还没有收藏记录</td></tr>';
+    }).catch(function (e) {
+      if (!deny(e)) YY.toast('收藏统计加载失败：' + e.message);
+    });
+  }
+
+  /* ------------------------------ 导入任务 ------------------------------ */
+  function loadTasks() {
+    return api('/api/admin/tasks').then(function (d) {
+      var list = (d.list || d.tasks || []);
+      if (!list.length) {
+        $('#taskBody').innerHTML = '<tr><td colspan="5" class="ad-empty">还没有任务</td></tr>';
+        return;
+      }
+      var map = { running: '运行中', success: '成功', failed: '失败', pending: '排队中' };
+      $('#taskBody').innerHTML = list.slice(0, 10).map(function (t) {
+        var pill = t.status === 'success' ? 'pill done'
+          : (t.status === 'failed' ? 'pill' : 'pill live');
+        return '<tr>'
+          + '<td class="num">' + esc(String(t.id || '').slice(0, 12)) + '</td>'
+          + '<td>' + esc(t.name || '') + '</td>'
+          + '<td><span class="' + pill + '">' + esc(map[t.status] || t.status || '') + '</span></td>'
+          + '<td class="num">' + esc(fmtTime(t.started_at || t.created_at)) + '</td>'
+          + '<td class="t-chapter">' + esc((t.output || t.error || '').slice(0, 60)) + '</td>'
+          + '</tr>';
+      }).join('');
+    }).catch(function (e) {
+      if (!deny(e)) $('#taskBody').innerHTML = '<tr><td colspan="5" class="ad-empty">' + esc(e.message) + '</td></tr>';
+    });
+  }
+
+  /* ------------------------------ 系统 ------------------------------ */
+  function loadSystem() {
+    return api('/api/admin/system').then(function (d) {
+      var node = d.node || {};
+      var db = d.db || {};
+      var ai = d.api || {};
+      var counts = d.counts || {};
+
+      $('#sysNode').textContent = node.version || '—';
+      $('#sysDb').textContent = db.status === 'up' ? '正常' : '异常';
+      $('#sysApi').textContent = ai && ai.success ? '正常' : '异常';
+
+      var rows = [
+        ['Node 版本', node.version || '—'],
+        ['进程运行', (node.uptime || 0) + ' 秒'],
+        ['进程内存', (node.rss_mb || 0) + ' MB'],
+        ['数据库', db.status === 'up' ? ('正常（' + (db.version || '') + '）') : '连接失败'],
+        ['数据接口', ai && ai.success ? ('正常 · db=' + (ai.db || '?') + ' · uptime=' + (ai.uptime || 0) + 's') : ('异常：' + (ai.error || '未知'))],
+        ['作品 / 用户 / 收藏', (counts.comics || 0) + ' / ' + (counts.users || 0) + ' / ' + (counts.favorites || 0)],
+        ['服务器时间', fmtTime(d.time || '')]
+      ];
+      $('#sysKv').innerHTML = rows.map(function (r) {
+        return '<b>' + esc(r[0]) + '</b><span>' + esc(r[1]) + '</span>';
+      }).join('');
+    }).catch(function (e) {
+      if (!deny(e)) YY.toast('系统状态加载失败：' + e.message);
+    });
+  }
+
   /* ------------------------------ 编辑 ------------------------------ */
   function openEdit(id) {
-    var item = state.list.filter(function (x) { return String(x.id) === String(id); })[0];
+    var item = comics.list.filter(function (x) { return String(x.id) === String(id); })[0];
     if (!item) return;
     editing = item;
     $('#adEditId').textContent = '#' + item.id;
@@ -154,7 +334,7 @@
     }).then(function () {
       $('#adEditDlg').close();
       YY.toast('已保存，接口立即生效');
-      return Promise.all([loadList(), loadStats()]);
+      return loadComics();
     }).catch(function (e) {
       if (!deny(e)) YY.toast('保存失败：' + e.message);
     }).then(function () {
@@ -165,7 +345,7 @@
 
   /* ------------------------------ 删除 ------------------------------ */
   function openDelete(id) {
-    var item = state.list.filter(function (x) { return String(x.id) === String(id); })[0];
+    var item = comics.list.filter(function (x) { return String(x.id) === String(id); })[0];
     if (!item) return;
     deleting = item;
     $('#adDelName').innerHTML = '即将删除：<b>#' + item.id + ' ' + esc(item.title) + '</b>';
@@ -182,8 +362,8 @@
 
     api('/api/admin/comics/' + deleting.id, { method: 'DELETE' }).then(function (d) {
       $('#adDelDlg').close();
-      YY.toast('已删除 #' + deleting.id + '，同时清理收藏 ' + (d.favorites || 0) + ' 条');
-      return Promise.all([loadList(), loadStats()]);
+      YY.toast('已删除 #' + deleting.id + '，清理收藏 ' + (d.favorites || 0) + ' 条');
+      return loadComics();
     }).catch(function (e) {
       if (!deny(e)) YY.toast('删除失败：' + e.message);
     }).then(function () {
@@ -206,8 +386,7 @@
           btn.disabled = false;
           btn.textContent = '触发导入数据';
           YY.toast(status === 'success' ? ('导入完成：' + (t.output || '')) : ('导入失败：' + (t.error || '')));
-          loadList();
-          loadStats();
+          loadTasks();
         }
       }).catch(function () {
         if (tries > 40) {
@@ -233,6 +412,7 @@
         return;
       }
       YY.toast('已提交导入任务');
+      loadTasks();
       pollTask(task.id, btn);
     }).catch(function (e) {
       btn.disabled = false;
@@ -241,12 +421,22 @@
     });
   }
 
-  /* ------------------------------ 事件绑定 ------------------------------ */
+  /* ------------------------------ 事件 ------------------------------ */
+  $('#adNav').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-tab]');
+    if (btn) switchTab(btn.getAttribute('data-tab'), true);
+  });
+
+  $('#adRefresh').addEventListener('click', function () {
+    YY.toast('正在刷新…');
+    loadCurrent();
+  });
+
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-act]');
-    if (t) {
-      var id = t.getAttribute('data-id');
-      if (t.getAttribute('data-act') === 'edit') openEdit(id);
+    var act = e.target.closest('[data-act]');
+    if (act) {
+      var id = act.getAttribute('data-id');
+      if (act.getAttribute('data-act') === 'edit') openEdit(id);
       else openDelete(id);
       return;
     }
@@ -259,16 +449,15 @@
 
   $('#adSave').addEventListener('click', saveEdit);
   $('#adDelDo').addEventListener('click', doDelete);
-
   $('#adDelInput').addEventListener('input', function () {
     $('#adDelDo').disabled = !deleting || this.value.trim() !== String(deleting.id);
   });
 
   $('#adSearch').addEventListener('click', function () {
-    state.q = $('#adQ').value.trim();
-    state.status = $('#adStatus').value;
-    state.page = 1;
-    loadList();
+    comics.q = $('#adQ').value.trim();
+    comics.status = $('#adStatus').value;
+    comics.page = 1;
+    loadComics();
   });
   $('#adQ').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); $('#adSearch').click(); }
@@ -276,15 +465,31 @@
   $('#adReset').addEventListener('click', function () {
     $('#adQ').value = '';
     $('#adStatus').value = '';
-    state.q = ''; state.status = ''; state.page = 1;
-    loadList();
+    comics.q = ''; comics.status = ''; comics.page = 1;
+    loadComics();
   });
   $('#adPrev').addEventListener('click', function () {
-    if (state.page > 1) { state.page -= 1; loadList(); }
+    if (comics.page > 1) { comics.page -= 1; loadComics(); }
   });
   $('#adNext').addEventListener('click', function () {
-    state.page += 1; loadList();
+    comics.page += 1; loadComics();
   });
+
+  $('#usSearch').addEventListener('click', function () {
+    users.q = $('#usQ').value.trim();
+    users.page = 1;
+    loadUsers();
+  });
+  $('#usQ').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); $('#usSearch').click(); }
+  });
+  $('#usPrev').addEventListener('click', function () {
+    if (users.page > 1) { users.page -= 1; loadUsers(); }
+  });
+  $('#usNext').addEventListener('click', function () {
+    users.page += 1; loadUsers();
+  });
+
   $('#adImport').addEventListener('click', startImport);
 
   $('#adLogout').addEventListener('click', function () {
@@ -295,8 +500,8 @@
   /* ------------------------------ 启动 ------------------------------ */
   api('/api/admin/me').then(function (d) {
     $('#adWho').textContent = '管理员：' + d.user.username;
-    $('#adMain').hidden = false;
-    return Promise.all([loadStats(), loadList()]);
+    var wanted = (location.hash || '').replace('#', '');
+    switchTab(TABS[wanted] ? wanted : 'overview', true);
   }).catch(function (e) {
     if (!deny(e)) {
       $('#adWho').textContent = '校验失败：' + e.message;

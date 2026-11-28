@@ -26,7 +26,9 @@ module.exports = {
       time: true,
       env: {
         PYTHONUNBUFFERED: '1',
-        PYTHONIOENCODING: 'utf-8'
+        PYTHONIOENCODING: 'utf-8',
+        // 任务时间戳按北京时间记录（服务器系统时区是 UTC）
+        TZ: 'Asia/Shanghai'
       }
     }
   ]

@@ -96,6 +96,23 @@
           <div class="form-error"></div>
         </div>
 
+        <div class="form-field">
+          <label for="loginCaptcha">验证码</label>
+          <div class="captcha-row">
+            <div class="input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 3.5 4.8 6.2v5.4c0 4.4 3 7.7 7.2 9 4.2-1.3 7.2-4.6 7.2-9V6.2L12 3.5z" />
+                <path d="m8.8 12 2.2 2.2 4.2-4.4" />
+              </svg>
+              <input id="loginCaptcha" type="text" maxlength="4" placeholder="4 位字符，不区分大小写" autocomplete="off" spellcheck="false" required>
+            </div>
+            <button class="captcha-img" id="captchaRefresh" type="button" aria-label="点击刷新验证码" title="看不清？点击换一张">
+              <img id="captchaImg" alt="验证码" width="120" height="44">
+            </button>
+          </div>
+          <div class="form-error"></div>
+        </div>
+
         <div class="form-foot">
           <label class="check"><input type="checkbox" checked> 记住登录状态</label>
           <a href="#" onclick="event.preventDefault();YY.toast('请联系站长重置密码：QQ 3078480339')">忘记密码？</a>

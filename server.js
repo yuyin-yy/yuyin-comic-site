@@ -14,6 +14,7 @@
 
 const path = require('path');
 const http = require('http');
+const crypto = require('crypto');
 const express = require('express');
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
@@ -154,6 +155,83 @@ setInterval(() => {
   for (const [k, v] of RATE) if (v.resetAt <= now) RATE.delete(k);
 }, 60 * 1000).unref();
 
+/* ---------------- 图形验证码 ----------------
+ * 为什么放内存：单进程、5 分钟过期、一次性消费，够用且不引入依赖/数据库表。
+ * 返回 {id, image}：image 是 data:image/svg+xml;base64，不额外开图片路由。
+ */
+const CAPTCHAS = new Map();
+const CAPTCHA_TTL = 5 * 60 * 1000;
+// 去掉容易混淆的 I/O/0/1，减少“明明是对的却总错”
+const CAPTCHA_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function cleanupCaptchas() {
+  const now = Date.now();
+  for (const [key, rec] of CAPTCHAS) {
+    if (rec.exp < now) CAPTCHAS.delete(key);
+  }
+  if (CAPTCHAS.size > 5000) CAPTCHAS.clear(); // 兜底，防止被刷爆内存
+}
+
+function makeCaptcha() {
+  cleanupCaptchas();
+  let code = '';
+  for (let i = 0; i < 4; i += 1) {
+    code += CAPTCHA_CHARS[crypto.randomInt(CAPTCHA_CHARS.length)];
+  }
+  const id = crypto.randomBytes(12).toString('hex');
+  CAPTCHAS.set(id, { code, exp: Date.now() + CAPTCHA_TTL });
+  return { id, code };
+}
+
+function captchaSvg(code) {
+  const w = 120;
+  const h = 44;
+  const palette = ['#2b303b', '#8a4b2f', '#2f5d8a', '#5b3f8a'];
+  let glyphs = '';
+  for (let i = 0; i < code.length; i += 1) {
+    const x = 17 + i * 26 + (Math.random() * 4 - 2);
+    const y = 30 + (Math.random() * 4 - 2);
+    const rot = (Math.random() * 22 - 11).toFixed(1);
+    glyphs += '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" fill="'
+      + palette[i % palette.length] + '" font-family="Georgia,\'Times New Roman\',serif"'
+      + ' font-size="25" font-weight="700" transform="rotate(' + rot + ' '
+      + x.toFixed(1) + ' ' + y.toFixed(1) + ')">' + code[i] + '</text>';
+  }
+  let lines = '';
+  for (let i = 0; i < 3; i += 1) {
+    const x1 = Math.random() * w;
+    const y1 = Math.random() * h;
+    const x2 = Math.random() * w;
+    const y2 = Math.random() * h;
+    lines += '<path d="M' + x1.toFixed(0) + ' ' + y1.toFixed(0) + ' L' + x2.toFixed(0)
+      + ' ' + y2.toFixed(0) + '" stroke="rgba(120,124,136,.38)" stroke-width="1"/>';
+  }
+  let dots = '';
+  for (let i = 0; i < 14; i += 1) {
+    dots += '<circle cx="' + (Math.random() * w).toFixed(0) + '" cy="'
+      + (Math.random() * h).toFixed(0) + '" r="1" fill="rgba(120,124,136,.3)"/>';
+  }
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h
+    + '" viewBox="0 0 ' + w + ' ' + h + '"><rect width="100%" height="100%" rx="10" fill="#f2efe8"/>'
+    + dots + lines + glyphs + '</svg>';
+  return 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
+}
+
+/** 校验并立刻作废（防止同一张图重放）；不区分“过期”与“错误”提示 */
+function verifyCaptcha(id, code) {
+  const key = String(id || '');
+  const rec = CAPTCHAS.get(key);
+  if (!rec) return false;
+  CAPTCHAS.delete(key);
+  if (rec.exp < Date.now()) return false;
+  return String(code || '').trim().toUpperCase() === rec.code;
+}
+
+app.get('/api/captcha', rateLimit('captcha', 60, 60 * 1000), (_req, res) => {
+  const c = makeCaptcha();
+  res.json({ success: true, id: c.id, image: captchaSvg(c.code), ttl: CAPTCHA_TTL / 1000 });
+});
+
 /* ---------------- 注册 ---------------- */
 // 每 IP 每分钟最多 10 次，防批量注册
 app.post('/api/register', rateLimit('register', 10, 60 * 1000), async (req, res, next) => {
@@ -192,15 +270,30 @@ app.post('/api/login', rateLimit('login', 10, 60 * 1000), async (req, res, next)
 
   if (!username || !password) return bad(res, 400, '用户名和密码不能为空');
 
+  // 先过验证码：拦掉脚本撞库，也避免把“账户是否存在”直接喂给机器
+  if (!verifyCaptcha(req.body && req.body.captchaId, req.body && req.body.captchaCode)) {
+    return res.status(400).json({
+      success: false,
+      code: 'CAPTCHA_INVALID',
+      message: '验证码错误或已过期，请点击图片换一张'
+    });
+  }
+
   try {
     const [rows] = await pool.execute(
       'SELECT id, username, password FROM users WHERE username = ? LIMIT 1',
       [username]
     );
-    if (!rows.length) return bad(res, 401, '用户名或密码错误');
+    // 注意：按站长要求，这里区分了「账户不存在 / 密码错误」。
+    // 代价是能被用来枚举用户名——已有验证码 + 每分钟 10 次限流兜底。
+    if (!rows.length) {
+      return res.status(401).json({ success: false, code: 'USER_NOT_FOUND', message: '账户不存在' });
+    }
 
     const valid = await bcrypt.compare(password, rows[0].password);
-    if (!valid) return bad(res, 401, '用户名或密码错误');
+    if (!valid) {
+      return res.status(401).json({ success: false, code: 'WRONG_PASSWORD', message: '密码错误' });
+    }
 
     // 记录最后登录时间：失败不影响登录本身（老库里可能没有这一列）
     pool.execute('UPDATE users SET last_login = NOW() WHERE id = ?', [rows[0].id])
@@ -548,6 +641,114 @@ app.get('/api/admin/tasks/:id', adminOnly, async (req, res, next) => {
   try {
     const data = await callApi('GET', '/api/ops/tasks/' + encodeURIComponent(req.params.id));
     res.json(data);
+  } catch (err) { next(err); }
+});
+
+/* ---------------- 后台：概览 / 用户 / 收藏 / 系统 ---------------- */
+app.get('/api/admin/overview', adminOnly, async (_req, res, next) => {
+  try {
+    const [statRows] = await pool.execute(
+      "SELECT COUNT(*) AS total,"
+      + " CAST(SUM(status = '连载中') AS UNSIGNED) AS serial,"
+      + " CAST(SUM(status = '已完结') AS UNSIGNED) AS done,"
+      + " DATE_FORMAT(MAX(updated), '%Y-%m-%d') AS last_updated FROM comics"
+    );
+    const [recent] = await pool.query(
+      "SELECT id, title, chapter, DATE_FORMAT(updated, '%Y-%m-%d') AS updated"
+      + ' FROM comics ORDER BY updated DESC, id DESC LIMIT 8'
+    );
+    const [topFav] = await pool.query(
+      'SELECT f.comic_id AS id, COUNT(*) AS n, c.title FROM favorites f'
+      + ' LEFT JOIN comics c ON c.id = f.comic_id'
+      + ' GROUP BY f.comic_id, c.title ORDER BY n DESC LIMIT 5'
+    );
+    res.json({ success: true, stats: statRows[0], recent, top_favorites: topFav });
+  } catch (err) { next(err); }
+});
+
+app.get('/api/admin/users', adminOnly, rateLimit('admin-users', 120, 60 * 1000), async (req, res, next) => {
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const size = Math.min(50, Math.max(1, parseInt(req.query.page_size, 10) || 20));
+  const keyword = String(req.query.q || '').trim();
+  const where = keyword ? ' WHERE u.username LIKE ?' : '';
+  const params = keyword ? ['%' + keyword + '%'] : [];
+
+  try {
+    const [countRows] = await pool.execute('SELECT COUNT(*) AS n FROM users u' + where, params);
+    const offset = (page - 1) * size;
+    const [rows] = await pool.query(
+      'SELECT u.id, u.username,'
+      + " DATE_FORMAT(CONVERT_TZ(u.created_at, '+00:00', '+08:00'), '%Y-%m-%d %H:%i') AS created_at,"
+      + " DATE_FORMAT(CONVERT_TZ(u.last_login, '+00:00', '+08:00'), '%Y-%m-%d %H:%i') AS last_login,"
+      + ' (SELECT COUNT(*) FROM favorites f WHERE f.user_id = u.id) AS favs'
+      + ' FROM users u' + where + ' ORDER BY u.id ASC LIMIT ' + size + ' OFFSET ' + offset,
+      params
+    );
+    res.json({
+      success: true, page, page_size: size, total: countRows[0].n,
+      list: rows.map((r) => Object.assign({}, r, { admin: ADMIN_USERS.includes(r.username) }))
+    });
+  } catch (err) { next(err); }
+});
+
+app.get('/api/admin/favorites', adminOnly, async (_req, res, next) => {
+  try {
+    const [totalRows] = await pool.query(
+      'SELECT COUNT(*) AS n, COUNT(DISTINCT user_id) AS users FROM favorites'
+    );
+    const [top] = await pool.query(
+      'SELECT f.comic_id AS id, COUNT(*) AS n, c.title, c.status, c.cover FROM favorites f'
+      + ' LEFT JOIN comics c ON c.id = f.comic_id'
+      + ' GROUP BY f.comic_id, c.title, c.status, c.cover ORDER BY n DESC LIMIT 20'
+    );
+    res.json({ success: true, total: totalRows[0].n, users: totalRows[0].users, top });
+  } catch (err) { next(err); }
+});
+
+app.get('/api/admin/system', adminOnly, async (_req, res, next) => {
+  const mem = process.memoryUsage();
+  let db = { status: 'down', version: '' };
+  try {
+    const [rows] = await pool.query('SELECT VERSION() AS v');
+    db = { status: 'up', version: rows[0].v };
+  } catch (_) { /* 保持 down */ }
+
+  let api = null;
+  try {
+    api = await callApi('GET', '/api/health');
+  } catch (err) {
+    api = { success: false, error: err.message };
+  }
+
+  let counts = {};
+  try {
+    const [rows] = await pool.query(
+      'SELECT (SELECT COUNT(*) FROM comics) AS comics,'
+      + ' (SELECT COUNT(*) FROM users) AS users,'
+      + ' (SELECT COUNT(*) FROM favorites) AS favorites'
+    );
+    counts = rows[0];
+  } catch (_) { /* 忽略 */ }
+
+  res.json({
+    success: true,
+    node: {
+      version: process.version,
+      uptime: Math.round(process.uptime()),
+      rss_mb: Math.round((mem.rss / 1048576) * 10) / 10
+    },
+    db, api, counts,
+    // 统一输出北京时间（服务器系统时区是 UTC，且中国无夏令时，直接 +8h）
+    time: new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' ')
+  });
+});
+
+// 任务列表（导入页展示最近 10 条）
+app.get('/api/admin/tasks', adminOnly, async (_req, res, next) => {
+  try {
+    const data = await callApi('GET', '/api/ops/tasks?limit=10');
+    // FastAPI 直接返回数组；统一包成 { success, list } 方便前端处理
+    res.json({ success: true, list: Array.isArray(data) ? data : (data.list || []) });
   } catch (err) { next(err); }
 });
 
