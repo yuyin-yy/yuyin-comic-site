@@ -197,6 +197,10 @@ app.post('/api/login', rateLimit('login', 10, 60 * 1000), async (req, res, next)
     const valid = await bcrypt.compare(password, rows[0].password);
     if (!valid) return bad(res, 401, '用户名或密码错误');
 
+    // 记录最后登录时间：失败不影响登录本身（老库里可能没有这一列）
+    pool.execute('UPDATE users SET last_login = NOW() WHERE id = ?', [rows[0].id])
+      .catch((e) => console.warn('[login] last_login 更新失败：' + e.message));
+
     const token = jwt.sign(
       { id: rows[0].id, username: rows[0].username },
       JWT_SECRET,
