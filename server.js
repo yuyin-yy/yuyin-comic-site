@@ -15,6 +15,7 @@
 const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
+const fs = require('fs');
 const express = require('express');
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
@@ -606,6 +607,26 @@ app.post('/api/admin/comics/:id', adminOnly, rateLimit('admin-write', 60, 60 * 1
   } catch (err) { next(err); }
 });
 
+/* 从抓取源 JSON 里摘掉一条。
+ * 为什么必须做：导入是「只增改、不删除」，JSON 里留着的话，
+ * 每天 04:30 的定时任务会把它重新导回来，等于白删。 */
+const SOURCE_JSON = path.join(__dirname, 'data', 'guazi_comics.json');
+
+function dropFromSourceJson(srcId) {
+  try {
+    if (!srcId || !fs.existsSync(SOURCE_JSON)) return false;
+    const list = JSON.parse(fs.readFileSync(SOURCE_JSON, 'utf8'));
+    if (!Array.isArray(list)) return false;
+    const next = list.filter((x) => String(x.srcId) !== String(srcId));
+    if (next.length === list.length) return false;
+    fs.writeFileSync(SOURCE_JSON, JSON.stringify(next, null, 1), 'utf8');
+    return true;
+  } catch (err) {
+    console.warn('[admin] 同步源 JSON 失败：' + err.message);
+    return false;
+  }
+}
+
 app.delete('/api/admin/comics/:id', adminOnly, rateLimit('admin-del', 30, 60 * 1000), async (req, res, next) => {
   const id = parseInt(req.params.id, 10);
   if (!Number.isFinite(id) || id <= 0) return bad(res, 400, 'id 不合法');
@@ -613,6 +634,12 @@ app.delete('/api/admin/comics/:id', adminOnly, rateLimit('admin-del', 30, 60 * 1
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
+    const [found] = await conn.execute('SELECT src_id FROM comics WHERE id = ?', [id]);
+    if (!found.length) {
+      await conn.rollback();
+      return bad(res, 404, '作品不存在');
+    }
+    const srcId = found[0].src_id;
     // favorites.comic_id 是 VARCHAR 且没有外键，删除作品时要顺手清掉收藏
     const [fav] = await conn.execute('DELETE FROM favorites WHERE comic_id = ?', [String(id)]);
     const [result] = await conn.execute('DELETE FROM comics WHERE id = ?', [id]);
@@ -621,8 +648,17 @@ app.delete('/api/admin/comics/:id', adminOnly, rateLimit('admin-del', 30, 60 * 1
       return bad(res, 404, '作品不存在');
     }
     await conn.commit();
-    console.log('[admin] %s 删除 comics#%d，连带收藏 %d 条', req.user.username, id, fav.affectedRows);
-    res.json({ success: true, removed: result.affectedRows, favorites: fav.affectedRows });
+
+    // 事务提交后再动文件：失败了只影响「下次会不会复活」，不影响本次删除
+    const fromJson = dropFromSourceJson(srcId);
+    console.log('[admin] %s 删除 comics#%d（src_id=%s），连带收藏 %d 条，源 JSON %s',
+      req.user.username, id, srcId, fav.affectedRows, fromJson ? '已移除' : '未命中');
+    res.json({
+      success: true,
+      removed: result.affectedRows,
+      favorites: fav.affectedRows,
+      source_json: fromJson
+    });
   } catch (err) {
     await conn.rollback();
     next(err);
