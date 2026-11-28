@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数据管理 · 余音的小破站</title>
 <link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/admin.css?v=20261128c">
+<link rel="stylesheet" href="css/admin.css?v=20261128e">
 </head>
 <body class="ad-body">
 
@@ -63,11 +63,20 @@
     <!-- 02 作品 -->
     <section class="ad-panel" data-panel="comics" hidden>
       <div class="ad-bar">
-        <input type="search" id="adQ" placeholder="搜标题 / 章节名…" autocomplete="off">
+        <select id="adIn" title="搜索范围">
+          <option value="title">按标题</option>
+          <option value="id">按 ID（精确）</option>
+          <option value="chapter">按章节名</option>
+        </select>
+        <input type="search" id="adQ" placeholder="输入关键词…" autocomplete="off">
         <select id="adStatus">
           <option value="">全部状态</option>
           <option value="连载中">连载中</option>
           <option value="已完结">已完结</option>
+        </select>
+        <select id="adOrder" title="排序方向">
+          <option value="desc">倒序（新→旧）</option>
+          <option value="asc">正序（旧→新）</option>
         </select>
         <button type="button" class="ad-btn" id="adSearch">搜索</button>
         <button type="button" class="ad-btn ghost" id="adReset">重置</button>
@@ -100,11 +109,20 @@
     <!-- 03 用户 -->
     <section class="ad-panel" data-panel="users" hidden>
       <div class="ad-bar">
-        <input type="search" id="usQ" placeholder="搜用户名…" autocomplete="off">
+        <select id="usIn" title="搜索范围">
+          <option value="username">按用户名</option>
+          <option value="id">按 ID（精确）</option>
+        </select>
+        <input type="search" id="usQ" placeholder="输入关键词…" autocomplete="off">
+        <select id="usOrder" title="排序方向">
+          <option value="asc">ID 正序</option>
+          <option value="desc">ID 倒序</option>
+        </select>
         <button type="button" class="ad-btn" id="usSearch">搜索</button>
         <div class="spacer"></div>
-        <span class="ad-tip">管理员由服务器 <code>ADMIN_USERS</code> 决定，新注册的用户一律是普通用户</span>
+        <button type="button" class="ad-btn primary" id="usNew">新增用户</button>
       </div>
+      <p class="ad-tip" style="padding:10px 2px 0">权限保存在数据库 <code>users.is_admin</code>；新注册用户默认是普通用户，可在「编辑」里勾成管理员。管理员账号与当前登录账号不能删除。</p>
       <div class="ad-tablewrap">
         <table class="ad-table">
           <thead>
@@ -115,9 +133,10 @@
               <th style="width:90px">收藏数</th>
               <th style="width:150px">注册时间</th>
               <th style="width:150px">最后登录</th>
+              <th style="width:132px">操作</th>
             </tr>
           </thead>
-          <tbody id="usBody"><tr><td colspan="6" class="ad-empty">加载中…</td></tr></tbody>
+          <tbody id="usBody"><tr><td colspan="7" class="ad-empty">加载中…</td></tr></tbody>
         </table>
       </div>
       <div class="ad-pager">
@@ -157,7 +176,10 @@
           <p>读取服务器上的 <code>data/guazi_comics.json</code>，按 <code>src_id</code> 幂等更新。
             日常由每天 04:30 的定时任务自动跑，这里用于手动补一次。</p>
         </div>
-        <button type="button" class="ad-btn primary" id="adImport">触发导入数据</button>
+        <div class="ad-import-actions">
+          <button type="button" class="ad-btn primary" id="adImport">触发导入数据</button>
+          <button type="button" class="ad-btn" id="adRebuild" title="按 data/guazi_comics.json 重新生成 public/js/data.js">重建静态数据</button>
+        </div>
       </div>
       <h3 class="ad-h3">最近任务</h3>
       <div class="ad-tablewrap">
@@ -237,7 +259,47 @@
   </div>
 </dialog>
 
+<!-- 用户 新增 / 编辑 -->
+<dialog class="ad-dlg" id="usDlg">
+  <form method="dialog">
+    <div class="ad-dlg-hd">
+      <span id="usDlgTitle">新增用户</span>
+      <button type="button" class="x" data-close="usDlg" aria-label="关闭">×</button>
+    </div>
+    <div class="ad-dlg-bd">
+      <div class="ad-field"><label for="uName">用户名</label><input id="uName" maxlength="20" placeholder="3-20 位中文 / 字母 / 数字"></div>
+      <div class="ad-field"><label for="uPass">密码</label><input id="uPass" type="text" maxlength="64" autocomplete="new-password" placeholder="6-64 位"></div>
+      <label class="ad-check"><input type="checkbox" id="uAdmin"> 设为管理员（可进入本后台）</label>
+      <div class="ad-hint" id="usDlgHint"></div>
+    </div>
+    <div class="ad-dlg-ft">
+      <button type="button" class="ad-btn" data-close="usDlg">取消</button>
+      <button type="button" class="ad-btn primary" id="usSave">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 用户 删除 -->
+<dialog class="ad-dlg" id="usDelDlg">
+  <div class="ad-dlg-hd">
+    <span>删除用户</span>
+    <button type="button" class="x" data-close="usDelDlg" aria-label="关闭">×</button>
+  </div>
+  <div class="ad-dlg-bd">
+    <div class="ad-warnbox">删除后该账号的<strong>收藏会一起消失</strong>，且不可恢复。</div>
+    <p id="usDelName" class="ad-deln"></p>
+    <div class="ad-field"><label for="usDelInput">确认</label>
+      <input id="usDelInput" placeholder="输入用户名确认" autocomplete="off">
+    </div>
+    <div class="ad-hint">管理员账号、当前登录账号不能删除。</div>
+  </div>
+  <div class="ad-dlg-ft">
+    <button type="button" class="ad-btn" data-close="usDelDlg">取消</button>
+    <button type="button" class="ad-btn danger" id="usDelDo" disabled>确认删除</button>
+  </div>
+</dialog>
+
 <script src="js/core.js"></script>
-<script src="js/pages/admin.js?v=20261128c"></script>
+<script src="js/pages/admin.js?v=20261128e"></script>
 </body>
 </html>

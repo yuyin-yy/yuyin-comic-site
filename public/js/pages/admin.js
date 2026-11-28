@@ -31,8 +31,9 @@
   };
 
   var tab = 'overview';
-  var comics = { page: 1, size: 20, q: '', status: '', total: 0, list: [] };
-  var users = { page: 1, size: 20, q: '', total: 0 };
+  var comics = { page: 1, size: 20, q: '', status: '', in: 'title', order: 'desc', total: 0, list: [] };
+  var users = { page: 1, size: 20, q: '', in: 'username', order: 'asc', total: 0, list: [] };
+  var me = { id: 0, username: '' };   // 当前登录账号，用来禁掉「删除自己」
   var editing = null;
   var deleting = null;
   var polling = null;
@@ -151,6 +152,7 @@
   /* ------------------------------ 作品 ------------------------------ */
   function loadComics() {
     var qs = '?page=' + comics.page + '&page_size=' + comics.size
+      + '&in=' + comics.in + '&order=' + comics.order
       + (comics.q ? '&q=' + encodeURIComponent(comics.q) : '')
       + (comics.status ? '&status=' + encodeURIComponent(comics.status) : '');
     $('#adBody').innerHTML = '<tr><td colspan="8" class="ad-empty">加载中…</td></tr>';
@@ -193,14 +195,16 @@
   /* ------------------------------ 用户 ------------------------------ */
   function loadUsers() {
     var qs = '?page=' + users.page + '&page_size=' + users.size
+      + '&in=' + users.in + '&order=' + users.order
       + (users.q ? '&q=' + encodeURIComponent(users.q) : '');
     $('#usBody').innerHTML = '<tr><td colspan="6" class="ad-empty">加载中…</td></tr>';
 
     return api('/api/admin/users' + qs).then(function (d) {
       var list = d.list || [];
+      users.list = list;      // 编辑/删除时按 id 回查
       users.total = d.total || 0;
       if (!list.length) {
-        $('#usBody').innerHTML = '<tr><td colspan="6" class="ad-empty">没有用户</td></tr>';
+        $('#usBody').innerHTML = '<tr><td colspan="7" class="ad-empty">没有用户</td></tr>';
       } else {
         $('#usBody').innerHTML = list.map(function (u) {
           var role = u.admin ? '<span class="pill admin">管理员</span>' : '<span class="pill">普通用户</span>';
@@ -211,7 +215,12 @@
             + '<td class="num">' + fmtInt(u.favs) + '</td>'
             + '<td class="num">' + fmtTime(u.created_at) + '</td>'
             + '<td class="num">' + fmtTime(u.last_login) + '</td>'
-            + '</tr>';
+            + '<td class="t-act">'
+            + '<button type="button" class="linkbtn" data-act="u-edit" data-id="' + u.id + '">编辑</button>'
+            + (u.id === me.id
+              ? '<span class="linkbtn danger" style="opacity:.35;cursor:not-allowed" title="不能删除当前登录的账号">删除</span>'
+              : '<button type="button" class="linkbtn danger" data-act="u-del" data-id="' + u.id + '">删除</button>')
+            + '</td></tr>';
         }).join('');
       }
       var pages = Math.max(1, Math.ceil(users.total / users.size));
@@ -333,7 +342,7 @@
       }
     }).then(function () {
       $('#adEditDlg').close();
-      YY.toast('已保存，接口立即生效');
+      YY.toast('已保存，接口立即生效；静态数据约 1 秒后重建');
       return loadComics();
     }).catch(function (e) {
       if (!deny(e)) YY.toast('保存失败：' + e.message);
@@ -362,8 +371,89 @@
 
     api('/api/admin/comics/' + deleting.id, { method: 'DELETE' }).then(function (d) {
       $('#adDelDlg').close();
-      YY.toast('已删除 #' + deleting.id + '，清理收藏 ' + (d.favorites || 0) + ' 条');
+      YY.toast('已删除 #' + deleting.id + '，清理收藏 ' + (d.favorites || 0) + ' 条；静态数据重建中');
       return loadComics();
+    }).catch(function (e) {
+      if (!deny(e)) YY.toast('删除失败：' + e.message);
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = '确认删除';
+    });
+  }
+
+  /* ------------------------------ 用户增删改 ------------------------------ */
+  var userDlgMode = 'new';
+  var userEditing = null;
+  var userDeleting = null;
+
+  function findUser(id) {
+    return (users.list || []).filter(function (u) { return String(u.id) === String(id); })[0];
+  }
+
+  function openUserDlg(mode, user) {
+    userDlgMode = mode;
+    userEditing = user || null;
+    $('#usDlgTitle').textContent = mode === 'new' ? '新增用户' : ('编辑用户 #' + user.id);
+    $('#uName').value = user ? user.username : '';
+    $('#uPass').value = '';
+    $('#uAdmin').checked = !!(user && user.admin);
+    $('#usDlgHint').textContent = mode === 'new'
+      ? '密码 6-64 位；勾选管理员后该账号也能进入本后台。'
+      : '密码留空表示不修改；改用户名后该账号需重新登录。';
+    $('#usDlg').showModal();
+  }
+
+  function saveUser() {
+    var name = $('#uName').value.trim();
+    var pass = $('#uPass').value;
+    var isAdmin = $('#uAdmin').checked;
+    if (!name) { YY.toast('请输入用户名'); return; }
+
+    var btn = $('#usSave');
+    btn.disabled = true;
+    btn.textContent = '保存中…';
+
+    var body = { username: name, is_admin: isAdmin ? 1 : 0 };
+    if (pass) body.password = pass;
+    if (userDlgMode === 'new' && !pass) {
+      btn.disabled = false; btn.textContent = '保存';
+      YY.toast('新用户必须设置密码');
+      return;
+    }
+
+    var req = userDlgMode === 'new'
+      ? api('/api/admin/users', { method: 'POST', body: body })
+      : api('/api/admin/users/' + userEditing.id, { method: 'POST', body: body });
+
+    req.then(function () {
+      $('#usDlg').close();
+      YY.toast(userDlgMode === 'new' ? '已创建用户' : '已保存修改');
+      return loadUsers();
+    }).catch(function (e) {
+      if (!deny(e)) YY.toast('保存失败：' + e.message);
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = '保存';
+    });
+  }
+
+  function openUserDel(user) {
+    userDeleting = user;
+    $('#usDelName').innerHTML = '即将删除：<b>' + esc(user.username) + '</b>（ID ' + user.id + '）';
+    $('#usDelInput').value = '';
+    $('#usDelDo').disabled = true;
+    $('#usDelDlg').showModal();
+  }
+
+  function doUserDel() {
+    if (!userDeleting) return;
+    var btn = $('#usDelDo');
+    btn.disabled = true;
+    btn.textContent = '删除中…';
+    api('/api/admin/users/' + userDeleting.id, { method: 'DELETE' }).then(function (d) {
+      $('#usDelDlg').close();
+      YY.toast('已删除用户 ' + userDeleting.username);
+      return loadUsers();
     }).catch(function (e) {
       if (!deny(e)) YY.toast('删除失败：' + e.message);
     }).then(function () {
@@ -435,9 +525,12 @@
   document.addEventListener('click', function (e) {
     var act = e.target.closest('[data-act]');
     if (act) {
+      var kind = act.getAttribute('data-act');
       var id = act.getAttribute('data-id');
-      if (act.getAttribute('data-act') === 'edit') openEdit(id);
-      else openDelete(id);
+      if (kind === 'edit') openEdit(id);
+      else if (kind === 'del') openDelete(id);
+      else if (kind === 'u-edit') openUserDlg('edit', findUser(id));
+      else if (kind === 'u-del') { var u = findUser(id); if (u) openUserDel(u); }
       return;
     }
     var close = e.target.closest('[data-close]');
@@ -456,6 +549,8 @@
   $('#adSearch').addEventListener('click', function () {
     comics.q = $('#adQ').value.trim();
     comics.status = $('#adStatus').value;
+    comics.in = $('#adIn').value;
+    comics.order = $('#adOrder').value;
     comics.page = 1;
     loadComics();
   });
@@ -465,7 +560,9 @@
   $('#adReset').addEventListener('click', function () {
     $('#adQ').value = '';
     $('#adStatus').value = '';
-    comics.q = ''; comics.status = ''; comics.page = 1;
+    $('#adIn').value = 'title';
+    $('#adOrder').value = 'desc';
+    comics.q = ''; comics.status = ''; comics.in = 'title'; comics.order = 'desc'; comics.page = 1;
     loadComics();
   });
   $('#adPrev').addEventListener('click', function () {
@@ -477,6 +574,8 @@
 
   $('#usSearch').addEventListener('click', function () {
     users.q = $('#usQ').value.trim();
+    users.in = $('#usIn').value;
+    users.order = $('#usOrder').value;
     users.page = 1;
     loadUsers();
   });
@@ -492,6 +591,25 @@
 
   $('#adImport').addEventListener('click', startImport);
 
+  $('#adRebuild').addEventListener('click', function () {
+    var btn = this;
+    btn.disabled = true;
+    api('/api/admin/rebuild', { method: 'POST' }).then(function () {
+      YY.toast('已触发重建，约 1 秒后完成');
+    }).catch(function (e) {
+      if (!deny(e)) YY.toast('触发失败：' + e.message);
+    }).then(function () {
+      setTimeout(function () { btn.disabled = false; }, 2500);
+    });
+  });
+
+  $('#usNew').addEventListener('click', function () { openUserDlg('new', null); });
+  $('#usSave').addEventListener('click', saveUser);
+  $('#usDelDo').addEventListener('click', doUserDel);
+  $('#usDelInput').addEventListener('input', function () {
+    $('#usDelDo').disabled = !userDeleting || this.value.trim() !== userDeleting.username;
+  });
+
   $('#adLogout').addEventListener('click', function () {
     YY.user.clear();
     location.replace('Login.html');
@@ -499,6 +617,8 @@
 
   /* ------------------------------ 启动 ------------------------------ */
   api('/api/admin/me').then(function (d) {
+    me.id = d.user.id;
+    me.username = d.user.username;
     $('#adWho').textContent = '管理员：' + d.user.username;
     var wanted = (location.hash || '').replace('#', '');
     switchTab(TABS[wanted] ? wanted : 'overview', true);

@@ -54,10 +54,18 @@ def load_id_map():
     return _map_from_previous_output()
 
 
+def _atomic_write(path, text):
+    """先写同目录临时文件，再 os.replace。
+    管理员在后台连续改动会触发重建，直接覆盖有概率让正在读的请求拿到半截文件。"""
+    tmp = path + '.tmp'
+    with io.open(tmp, 'w', encoding='utf-8') as fh:
+        fh.write(text)
+    os.replace(tmp, path)
+
+
 def save_id_map(mapping):
     ordered = {k: mapping[k] for k in sorted(mapping, key=lambda s: mapping[s])}
-    io.open(ID_MAP, 'w', encoding='utf-8').write(
-        json.dumps(ordered, ensure_ascii=False, indent=1) + '\n')
+    _atomic_write(ID_MAP, json.dumps(ordered, ensure_ascii=False, indent=1) + '\n')
 
 
 def main():
@@ -114,7 +122,7 @@ def main():
             '   简介与章节目录在 data-detail.js（仅详情页加载）。\n'
             '   共计 %d 部作品。 */\n' % len(clean))
     js = head + 'window.COMICS = ' + body + ';\n'
-    io.open(OUT, 'w', encoding='utf-8').write(js)
+    _atomic_write(OUT, js)
 
     # 详情包：按 id 索引，只装 desc 与 chs，空条目直接跳过
     detail = {}
@@ -129,7 +137,7 @@ def main():
     dbody = json.dumps(detail, ensure_ascii=False, separators=(',', ':'))
     dhead = ('/* 详情补充数据：简介 + 章节目录，由 tools/build_data.py 生成。\n'
              '   只有作品详情页会加载它，列表页不要引。 */\n')
-    io.open(OUT_DETAIL, 'w', encoding='utf-8').write(dhead + 'window.COMIC_DETAIL = ' + dbody + ';\n')
+    _atomic_write(OUT_DETAIL, dhead + 'window.COMIC_DETAIL = ' + dbody + ';\n')
 
     regions = {}
     for x in items:

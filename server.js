@@ -16,6 +16,7 @@ const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
 const fs = require('fs');
+const { spawn } = require('child_process');
 const express = require('express');
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
@@ -334,16 +335,18 @@ function auth(req, res, next) {
   });
 }
 
-app.get('/api/me', auth, (req, res) => {
-  res.json({
-    success: true,
-    user: {
-      id: req.user.id,
-      username: req.user.username,
-      // 前端据此决定要不要显示「数据管理」入口；真正的鉴权在 adminOnly
-      admin: ADMIN_USERS.includes(req.user.username)
-    }
-  });
+app.get('/api/me', auth, async (req, res, next) => {
+  try {
+    res.json({
+      success: true,
+      user: {
+        id: req.user.id,
+        username: req.user.username,
+        // 前端据此决定要不要显示「数据管理」入口；真正的鉴权在 adminOnly
+        admin: await isAdminUser(req.user)
+      }
+    });
+  } catch (err) { next(err); }
 });
 
 // 兼容旧版前端调用的受保护路由
@@ -474,14 +477,30 @@ if (COMIC_API && COMIC_API !== 'off') {
  *   这里用「登录 + 用户名白名单」双重校验，只有 ADMIN_USERS 里的人能进。
  *   默认只有 yuyin；要加人就在 .env 写 ADMIN_USERS=yuyin,someone
  */
+/** 判断某个登录用户是不是管理员：users.is_admin 优先，环境变量作为兜底
+ *  （兜底是为了防止误改字段把站长自己锁在门外） */
+async function isAdminUser(user) {
+  if (!user) return false;
+  try {
+    const [rows] = await pool.execute('SELECT is_admin FROM users WHERE id = ? LIMIT 1', [user.id]);
+    if (rows.length && Number(rows[0].is_admin) === 1) return true;
+  } catch (err) {
+    // 老库没有 is_admin 列时退回环境变量判断
+    console.warn('[admin] 读取 is_admin 失败，改用 ADMIN_USERS：' + err.message);
+  }
+  return ADMIN_USERS.includes(user.username);
+}
+
 /** 先验 token，再验是不是管理员 */
 function adminOnly(req, res, next) {
   auth(req, res, () => {
-    if (!ADMIN_USERS.includes(req.user.username)) {
-      console.warn('[admin] 拒绝：%s 不是管理员', req.user.username);
-      return bad(res, 403, '没有管理权限');
-    }
-    next();
+    isAdminUser(req.user).then((ok) => {
+      if (!ok) {
+        console.warn('[admin] 拒绝：%s 不是管理员', req.user.username);
+        return bad(res, 403, '没有管理权限');
+      }
+      next();
+    }).catch(next);
   });
 }
 
@@ -536,12 +555,25 @@ app.get('/api/admin/comics', adminOnly, rateLimit('admin-read', 180, 60 * 1000),
   const size = Math.min(50, Math.max(1, parseInt(req.query.page_size, 10) || 20));
   const keyword = String(req.query.q || '').trim();
   const status = String(req.query.status || '').trim();
+  // in: 搜索字段（id / title / chapter）；order: 正序或倒序（都按 id 排）
+  const inField = ['id', 'title', 'chapter'].includes(String(req.query.in))
+    ? String(req.query.in) : 'title';
+  const orderSql = String(req.query.order).toLowerCase() === 'asc' ? 'ASC' : 'DESC';
 
   const where = [];
   const params = [];
   if (keyword) {
-    where.push('(title LIKE ? OR chapter LIKE ?)');
-    params.push('%' + keyword + '%', '%' + keyword + '%');
+    if (inField === 'id') {
+      const num = parseInt(keyword, 10);
+      where.push('id = ?');
+      params.push(Number.isFinite(num) ? num : -1); // 非数字直接查不到，别退化成模糊匹配
+    } else if (inField === 'chapter') {
+      where.push('chapter LIKE ?');
+      params.push('%' + keyword + '%');
+    } else {
+      where.push('title LIKE ?');
+      params.push('%' + keyword + '%');
+    }
   }
   if (status) { where.push('status = ?'); params.push(status); }
   const whereSql = where.length ? ' WHERE ' + where.join(' AND ') : '';
@@ -553,7 +585,7 @@ app.get('/api/admin/comics', adminOnly, rateLimit('admin-read', 180, 60 * 1000),
     const offset = (page - 1) * size;
     const [rows] = await pool.query(
       'SELECT ' + ADMIN_COLUMNS + ' FROM comics' + whereSql
-      + ' ORDER BY id DESC LIMIT ' + size + ' OFFSET ' + offset,
+      + ' ORDER BY id ' + orderSql + ' LIMIT ' + size + ' OFFSET ' + offset,
       params
     );
     res.json({ success: true, page, page_size: size, total: countRows[0].n, list: rows });
@@ -597,13 +629,28 @@ app.post('/api/admin/comics/:id', adminOnly, rateLimit('admin-write', 60, 60 * 1
   if (!sets.length) return bad(res, 400, '没有需要修改的字段');
 
   try {
+    const [before] = await pool.execute('SELECT src_id FROM comics WHERE id = ? LIMIT 1', [id]);
     const [result] = await pool.execute(
       'UPDATE comics SET ' + sets.join(', ') + ' WHERE id = ?', params.concat([id])
     );
     if (!result.affectedRows) return bad(res, 404, '作品不存在');
+
+    // 同步到抓取源 JSON，再异步重建静态 data.js
+    const jsonPatch = {};
+    if (Object.prototype.hasOwnProperty.call(body, 'title')) jsonPatch.title = String(body.title).trim();
+    if (Object.prototype.hasOwnProperty.call(body, 'chapter')) jsonPatch.chapter = String(body.chapter || '').trim();
+    if (Object.prototype.hasOwnProperty.call(body, 'status')) jsonPatch.status = String(body.status).trim();
+    if (Object.prototype.hasOwnProperty.call(body, 'heat')) jsonPatch.heat = parseInt(body.heat, 10) || 0;
+    if (Object.prototype.hasOwnProperty.call(body, 'rating')) {
+      jsonPatch.rating = Math.round((Number(body.rating) || 0) * 10) / 10;
+    }
+    const inJson = before.length ? patchSourceJson(before[0].src_id, jsonPatch) : false;
+    scheduleRebuild();
+
     const [rows] = await pool.execute('SELECT ' + ADMIN_COLUMNS + ' FROM comics WHERE id = ?', [id]);
-    console.log('[admin] %s 修改 comics#%d（%s）', req.user.username, id, sets.join(', '));
-    res.json({ success: true, item: rows[0] });
+    console.log('[admin] %s 修改 comics#%d（%s），源 JSON %s',
+      req.user.username, id, sets.join(', '), inJson ? '已同步' : '未命中');
+    res.json({ success: true, item: rows[0], source_json: inJson, rebuild: 'scheduled' });
   } catch (err) { next(err); }
 });
 
@@ -625,6 +672,50 @@ function dropFromSourceJson(srcId) {
     console.warn('[admin] 同步源 JSON 失败：' + err.message);
     return false;
   }
+}
+
+/* 把后台的修改同步回抓取源 JSON。
+ * data.js 是从 JSON 构建的，不改 JSON 直接重建，会把刚才的修改覆盖回旧值。 */
+function patchSourceJson(srcId, patch) {
+  try {
+    if (!srcId || !fs.existsSync(SOURCE_JSON)) return false;
+    const list = JSON.parse(fs.readFileSync(SOURCE_JSON, 'utf8'));
+    if (!Array.isArray(list)) return false;
+    const item = list.find((x) => String(x.srcId) === String(srcId));
+    if (!item) return false;
+    Object.assign(item, patch);
+    fs.writeFileSync(SOURCE_JSON, JSON.stringify(list, null, 1), 'utf8');
+    return true;
+  } catch (err) {
+    console.warn('[admin] 同步源 JSON 失败：' + err.message);
+    return false;
+  }
+}
+
+/* 异步重建静态 data.js（0.2 秒左右，不阻塞请求）。
+ * 连续改多条时用 1.2 秒防抖，只跑最后一次。 */
+let rebuildTimer = null;
+let rebuilding = false;
+
+function scheduleRebuild() {
+  clearTimeout(rebuildTimer);
+  rebuildTimer = setTimeout(() => {
+    if (rebuilding) return; // 上一轮还没跑完就跳过，反正下次改动还会触发
+    let py = process.env.BUILD_PYTHON || path.join(__dirname, '.venv-scrape', 'bin', 'python');
+    if (!fs.existsSync(py)) py = process.platform === 'win32' ? 'python' : 'python3';
+    const script = path.join(__dirname, 'tools', 'build_data.py');
+    if (!fs.existsSync(script)) return;
+    rebuilding = true;
+    const child = spawn(py, [script], { cwd: __dirname, stdio: 'ignore' });
+    child.on('error', (err) => {
+      rebuilding = false;
+      console.warn('[admin] 重建静态数据失败：' + err.message);
+    });
+    child.on('exit', (code) => {
+      rebuilding = false;
+      console.log('[admin] 静态数据重建完成（exit=%s）', code);
+    });
+  }, 1200);
 }
 
 app.delete('/api/admin/comics/:id', adminOnly, rateLimit('admin-del', 30, 60 * 1000), async (req, res, next) => {
@@ -651,6 +742,7 @@ app.delete('/api/admin/comics/:id', adminOnly, rateLimit('admin-del', 30, 60 * 1
 
     // 事务提交后再动文件：失败了只影响「下次会不会复活」，不影响本次删除
     const fromJson = dropFromSourceJson(srcId);
+    if (fromJson) scheduleRebuild();
     console.log('[admin] %s 删除 comics#%d（src_id=%s），连带收藏 %d 条，源 JSON %s',
       req.user.username, id, srcId, fav.affectedRows, fromJson ? '已移除' : '未命中');
     res.json({
@@ -710,25 +802,150 @@ app.get('/api/admin/users', adminOnly, rateLimit('admin-users', 120, 60 * 1000),
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const size = Math.min(50, Math.max(1, parseInt(req.query.page_size, 10) || 20));
   const keyword = String(req.query.q || '').trim();
-  const where = keyword ? ' WHERE u.username LIKE ?' : '';
-  const params = keyword ? ['%' + keyword + '%'] : [];
+  const inField = String(req.query.in) === 'id' ? 'id' : 'username';
+  const orderSql = String(req.query.order).toLowerCase() === 'desc' ? 'DESC' : 'ASC';
+
+  const where = [];
+  const params = [];
+  if (keyword) {
+    if (inField === 'id') {
+      const num = parseInt(keyword, 10);
+      where.push('u.id = ?');
+      params.push(Number.isFinite(num) ? num : -1);
+    } else {
+      where.push('u.username LIKE ?');
+      params.push('%' + keyword + '%');
+    }
+  }
+  const whereSql = where.length ? ' WHERE ' + where.join(' AND ') : '';
 
   try {
-    const [countRows] = await pool.execute('SELECT COUNT(*) AS n FROM users u' + where, params);
+    const [countRows] = await pool.execute('SELECT COUNT(*) AS n FROM users u' + whereSql, params);
     const offset = (page - 1) * size;
     const [rows] = await pool.query(
-      'SELECT u.id, u.username,'
+      'SELECT u.id, u.username, u.is_admin,'
       + " DATE_FORMAT(CONVERT_TZ(u.created_at, '+00:00', '+08:00'), '%Y-%m-%d %H:%i') AS created_at,"
       + " DATE_FORMAT(CONVERT_TZ(u.last_login, '+00:00', '+08:00'), '%Y-%m-%d %H:%i') AS last_login,"
       + ' (SELECT COUNT(*) FROM favorites f WHERE f.user_id = u.id) AS favs'
-      + ' FROM users u' + where + ' ORDER BY u.id ASC LIMIT ' + size + ' OFFSET ' + offset,
+      + ' FROM users u' + whereSql + ' ORDER BY u.id ' + orderSql
+      + ' LIMIT ' + size + ' OFFSET ' + offset,
       params
     );
     res.json({
       success: true, page, page_size: size, total: countRows[0].n,
-      list: rows.map((r) => Object.assign({}, r, { admin: ADMIN_USERS.includes(r.username) }))
+      list: rows.map((r) => ({
+        id: r.id,
+        username: r.username,
+        is_admin: Number(r.is_admin) === 1 ? 1 : 0,
+        admin: Number(r.is_admin) === 1,
+        created_at: r.created_at,
+        last_login: r.last_login,
+        favs: r.favs
+      }))
     });
   } catch (err) { next(err); }
+});
+
+/** 新建用户（管理员操作） */
+app.post('/api/admin/users', adminOnly, rateLimit('admin-user-new', 20, 60 * 1000), async (req, res, next) => {
+  const body = req.body || {};
+  const username = String(body.username || '').trim();
+  const password = String(body.password || '');
+  const isAdmin = body.is_admin === true || body.is_admin === 1 || body.is_admin === '1' ? 1 : 0;
+
+  if (!USERNAME_RE.test(username)) return bad(res, 400, '用户名需为 3-20 位中文、字母、数字或下划线');
+  if (password.length < 6 || password.length > 64) return bad(res, 400, '密码长度需为 6-64 位');
+
+  try {
+    const [exists] = await pool.execute('SELECT id FROM users WHERE username = ? LIMIT 1', [username]);
+    if (exists.length) return bad(res, 409, '该用户名已被注册');
+    const hash = await bcrypt.hash(password, 10);
+    const [result] = await pool.execute(
+      'INSERT INTO users (username, password, is_admin) VALUES (?, ?, ?)',
+      [username, hash, isAdmin]
+    );
+    console.log('[admin] %s 新建用户 %s（admin=%d）', req.user.username, username, isAdmin);
+    res.status(201).json({
+      success: true,
+      user: { id: result.insertId, username, admin: !!isAdmin }
+    });
+  } catch (err) { next(err); }
+});
+
+/** 修改用户：用户名 / 权限 / 重置密码 */
+app.post('/api/admin/users/:id', adminOnly, rateLimit('admin-user-edit', 40, 60 * 1000), async (req, res, next) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isFinite(id) || id <= 0) return bad(res, 400, 'id 不合法');
+
+  const body = req.body || {};
+  const has = (k) => Object.prototype.hasOwnProperty.call(body, k);
+  const sets = [];
+  const params = [];
+
+  if (has('username')) {
+    const v = String(body.username || '').trim();
+    if (!USERNAME_RE.test(v)) return bad(res, 400, '用户名需为 3-20 位中文、字母、数字或下划线');
+    sets.push('username = ?'); params.push(v);
+  }
+  let nextAdmin = null;
+  if (has('is_admin')) {
+    nextAdmin = body.is_admin === true || body.is_admin === 1 || body.is_admin === '1' ? 1 : 0;
+    sets.push('is_admin = ?'); params.push(nextAdmin);
+  }
+  if (has('password')) {
+    const pw = String(body.password || '');
+    if (pw.length < 6 || pw.length > 64) return bad(res, 400, '密码长度需为 6-64 位');
+    sets.push('password = ?'); params.push(await bcrypt.hash(pw, 10));
+  }
+  if (!sets.length) return bad(res, 400, '没有需要修改的字段');
+
+  try {
+    const [target] = await pool.execute('SELECT id, username, is_admin FROM users WHERE id = ? LIMIT 1', [id]);
+    if (!target.length) return bad(res, 404, '用户不存在');
+
+    // 两道保护：不能把自己降级；不能把最后一个管理员降级
+    if (nextAdmin === 0) {
+      if (id === req.user.id) return bad(res, 400, '不能取消自己的管理员权限');
+      const [adminRows] = await pool.execute('SELECT COUNT(*) AS n FROM users WHERE is_admin = 1');
+      if (Number(target[0].is_admin) === 1 && adminRows[0].n <= 1) {
+        return bad(res, 400, '至少要保留一个管理员');
+      }
+    }
+
+    await pool.execute('UPDATE users SET ' + sets.join(', ') + ' WHERE id = ?', params.concat([id]));
+    console.log('[admin] %s 修改用户 #%d（%s）', req.user.username, id, sets.join(', '));
+    res.json({ success: true });
+  } catch (err) {
+    if (err && err.code === 'ER_DUP_ENTRY') return bad(res, 409, '该用户名已被占用');
+    next(err);
+  }
+});
+
+/** 删除用户（收藏由外键 ON DELETE CASCADE 一起清掉） */
+app.delete('/api/admin/users/:id', adminOnly, rateLimit('admin-user-del', 20, 60 * 1000), async (req, res, next) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isFinite(id) || id <= 0) return bad(res, 400, 'id 不合法');
+  if (id === req.user.id) return bad(res, 400, '不能删除当前登录的账号');
+
+  try {
+    const [target] = await pool.execute('SELECT id, username, is_admin FROM users WHERE id = ? LIMIT 1', [id]);
+    if (!target.length) return bad(res, 404, '用户不存在');
+
+    if (Number(target[0].is_admin) === 1) {
+      const [adminRows] = await pool.execute('SELECT COUNT(*) AS n FROM users WHERE is_admin = 1');
+      if (adminRows[0].n <= 1) return bad(res, 400, '至少要保留一个管理员');
+    }
+    const [result] = await pool.execute('DELETE FROM users WHERE id = ?', [id]);
+    console.log('[admin] %s 删除用户 %s(#%d)', req.user.username, target[0].username, id);
+    res.json({ success: true, removed: result.affectedRows });
+  } catch (err) { next(err); }
+});
+
+/** 手动触发静态数据重建 */
+app.post('/api/admin/rebuild', adminOnly, rateLimit('admin-rebuild', 10, 60 * 1000), (req, res) => {
+  scheduleRebuild();
+  console.log('[admin] %s 手动触发静态数据重建', req.user.username);
+  res.json({ success: true, rebuild: 'scheduled' });
 });
 
 app.get('/api/admin/favorites', adminOnly, async (_req, res, next) => {
