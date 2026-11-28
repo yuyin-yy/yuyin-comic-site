@@ -441,6 +441,21 @@
 .crumbs a:hover { color: #fff; }
 .crumbs span { opacity: 0.4; }
 
+/* 进入详情页时数据还没到，先用加载态盖住——否则会闪一下模板里的示例内容 */
+.detail-loading {
+  display: none;
+  margin: 26px 0 0;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 13.5px;
+  letter-spacing: 0.06em;
+}
+.is-loading .detail-loading { display: block; }
+/* 首屏：封面/信息保留高度只藏内容，避免加载完成时页面往下跳；
+   章节与相关推荐在折叠线下，直接不占位更干净 */
+.is-loading .detail-grid { visibility: hidden; }
+.is-loading .chapter-panel,
+.is-loading .related { display: none; }
+
 .detail-grid {
   display: grid;
   grid-template-columns: 262px minmax(0, 1fr);

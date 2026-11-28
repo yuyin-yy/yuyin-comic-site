@@ -28,7 +28,10 @@
   function init() {
     var id = YY.param('id');
     var item = YY.byId(id) || YY.data[0];
-    if (!item) return;
+    if (!item) {
+      document.body.classList.remove('is-loading');
+      return;
+    }
 
     // 简介与章节目录在 data-detail.js 里（占三成多，只有本页需要）。
     // 合并回 item 上，下面所有读 item.desc / item.chs 的地方都不用改；
@@ -163,6 +166,9 @@
     paintRelated();
     // 列数变化后要重画：10 部在 3 列下会剩 1 张，靠 grid 重新裁零头
     YY.card.watchCols(paintRelated);
+
+    // 内容已经填好，撤掉加载态（body.is-loading 是首屏占位用的）
+    document.body.classList.remove('is-loading');
   }
 
   YY.pages = YY.pages || {};

@@ -19,7 +19,7 @@
 </head>
 
 <!-- 作品详情页：通过 ?id= 取数，章节与相关推荐由 js/pages/detail.js 生成 -->
-<body data-page="detail">
+<body data-page="detail" class="is-loading">
   <header id="app-nav"></header>
 
   <main>
@@ -35,25 +35,27 @@
           <span id="dCrumb" style="opacity:1;color:rgba(255,255,255,.82)">详情</span>
         </nav>
 
+        <p class="detail-loading" id="dLoading">正在加载作品…</p>
+
         <div class="detail-grid">
           <figure class="detail-cover">
-            <img id="dCover" src="imgs/1/咒术_450x600_86.jpg" alt="封面">
+            <img id="dCover" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="封面">
           </figure>
 
           <div class="detail-info">
-            <h1 id="dTitle">咒术回战</h1>
+            <h1 id="dTitle"></h1>
             <p class="detail-author">
-              作者：<span id="dAuthor">芥见下下</span>
+              作者：<span id="dAuthor"></span>
               <span class="detail-heat" id="dHeat">—</span>
             </p>
 
             <div class="detail-tags" id="dTags"></div>
 
             <div class="detail-stats">
-              <div><b id="dRating">4.9</b><span id="dRatingLabel">用户评分</span></div>
-              <div><b id="dStatus">连载中</b><span>连载状态</span></div>
-              <div><b id="dChapter">第237话</b><span>最新进度</span></div>
-              <div><b id="dUpdate">今天</b><span>最近更新</span></div>
+              <div><b id="dRating">—</b><span id="dRatingLabel">用户评分</span></div>
+              <div><b id="dStatus"></b><span>连载状态</span></div>
+              <div><b id="dChapter"></b><span>最新进度</span></div>
+              <div><b id="dUpdate"></b><span>最近更新</span></div>
             </div>
 
             <p class="detail-desc" id="dDesc"></p>
@@ -93,7 +95,7 @@
       </section>
 
       <!-- 相关推荐：同题材优先，其次同地区 -->
-      <section class="section" style="padding-bottom:0">
+      <section class="section related" style="padding-bottom:0">
         <div class="section-head">
           <h2 class="section-title">
             相关推荐
