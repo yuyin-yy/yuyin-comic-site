@@ -711,7 +711,7 @@
 .auth-page {
   position: relative;
   min-height: 100vh;
-  padding: 24px;
+  padding: 56px 24px 40px;
   display: grid;
   place-items: center;
   /* 只裁横向溢出（唱片光晕、网格底纹），纵向必须放行：
@@ -758,8 +758,7 @@
   z-index: 2;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 452px;
-  width: 100%;
-  min-height: calc(100vh - 48px);
+  width: min(1060px, 100%);
   border-radius: 28px;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.045);
