@@ -4,10 +4,10 @@
    一张静态插画摆在那儿不动，看久了像壁纸。这一层给它补几样会动的东西：
 
      · 空气 —— 几颗极淡的大虚焦光斑，缓慢漂移，做出景深；
-     · 天空 —— 缓慢上浮的浮尘 + 几团横着飘的雾气，整片天在流动；
-     · 门   —— 左右两侧从水面升起的水汽（最抢眼的一层）：
-               贴着门框往上走、越往上越往外散，像被门里的光吸上去；
-               + 门缝里向上冒的光 + 镶在门框上的柔光；
+     · 天空 —— 横着飘的浮尘 + 几团横着飘的雾气，整片天在流动；
+     · 门   —— 门缝里向上冒的暖光 + 镶在门框上的柔光。
+               绕门的那团三维尘云已经搬到 gate-particles.js（three.js），
+               这里只留最贴门缝的一层光，别再跟那边抢门顶；
      · 水面 —— 横向拉长的碎光、几道极扁的波纹线、几片大范围的波光带；
                门正下方偏亮，因为那里是门光在水里的倒影。
 
@@ -23,12 +23,11 @@
      4. **不能整层都用 `lighter`**：加光混合会把金色顶成纯白，白点落在白门板、
         浅蓝天空上就等于隐形（画了一万多个不透明像素，屏幕上什么都没有）。
         现在分两遍画 —— 柔光用 lighter，实点用 source-over，各保住自己的颜色。
-     5. 水汽不是「点」而是「缕」：单颗要用细长的竖条（h 远大于 w），
-        十几颗沿同一条弧线错开上升，连起来才读成一股往上的流。
-        原来的绕门金色丝带已经撤掉 —— 那一圈黄珠太抢，盖住了水面的走向。
+     5. 换窗口尺寸时先停画一会儿再重排，旧坐标才不会在画面上闪一下。
 
-   为什么用 Canvas 2D 而不是 WebGL：粒子总数五百多，而且全是把同一张预渲染
-   好的贴图缩放贴上去，2D 足够用；省掉一整套着色器，手机上也更稳。
+   为什么这一层用 Canvas 2D：剩下的全是把同一张预渲染好的贴图缩放贴上去，
+   2D 足够用；省掉一整套着色器，手机上也更稳。门顶那团要真三维的喷流
+   才搬去 WebGL（gate-particles.js）。
 
    坐标系：粒子按视口的 CSS 像素存。门的位置是 gate.js 用 cover 算出视口坐标
    后传进来的，门口光和水的倒影都挂在门矩形上 —— 所以换窗口比例、换手机，
@@ -82,14 +81,11 @@
 
   /** 画一张 64×64 的径向渐变贴图，颜色由 rgb 字符串给（如 '186, 216, 255'）。
    *
-   *  三种形状：
+   *  两种形状：
    *   · 'dot'  —— 小粒子用。缩小到 2px 时一个输出像素会把整张图平均掉，
    *              所以要留一个够大的实心核，否则 alpha 从 0.4 掉到 0.05，
    *              看过去就是一层看不见的雾。
-   *   · 'halo' —— 大光斑、长条用。要够柔，放大到 40px 才不会看出硬圆盘。
-   *   · 'orb'  —— 绕门光环用。中心亮、外面裹一圈暗边：这张插画本来就是暖
-   *              米黄，纯金色点叠上去和背景是同一个色系，看过去像脏点；有了
-   *              暗边，浅背景和深背景都能把轮廓"压"出来。 */
+   *   · 'halo' —— 大光斑、长条用。要够柔，放大到 40px 才不会看出硬圆盘。 */
   function makeSprite(rgb, shape) {
     var S = 64;
     var c = document.createElement('canvas');
@@ -97,14 +93,7 @@
     var g = c.getContext('2d');
     var grd = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
 
-    if (shape === 'orb') {
-      grd.addColorStop(0, 'rgba(255, 248, 226, 1)');       // 核心近白
-      grd.addColorStop(0.26, 'rgba(' + rgb + ',1)');       // 主体
-      grd.addColorStop(0.46, 'rgba(' + rgb + ',0.92)');
-      grd.addColorStop(0.68, 'rgba(150, 76, 18, 0.34)');   // 暗边（只用来压轮廓）
-      grd.addColorStop(0.86, 'rgba(120, 56, 12, 0.12)');
-      grd.addColorStop(1, 'rgba(120, 56, 12, 0)');
-    } else if (shape === 'dot') {
+    if (shape === 'dot') {
       grd.addColorStop(0, 'rgba(' + rgb + ',1)');
       grd.addColorStop(0.45, 'rgba(' + rgb + ',0.98)');
       grd.addColorStop(0.7, 'rgba(' + rgb + ',0.5)');
@@ -123,42 +112,6 @@
     return c;
   }
 
-  /** 竖条贴图（64×256）：水汽珠子专用。
-   *  不用「圆点拉伸」—— 径向渐变拉长后中间亮、两头尖，缩到 10px 宽会读成
-   *  一串叶片/虚线。这里改画「上下柔化的竖条」：纵向有一段真正不透明的主体，
-   *  珠子上下交叠时才连成连续的一缕。 */
-  function makeStreak(rgb) {
-    var W2 = 64, H2 = 256;
-    var c = document.createElement('canvas');
-    c.width = W2; c.height = H2;
-    var g = c.getContext('2d');
-
-    g.fillStyle = 'rgba(' + rgb + ', 1)';
-    g.fillRect(0, 0, W2, H2);
-
-    // 先做横向柔边（左右淡出）
-    g.globalCompositeOperation = 'destination-in';
-    var gx = g.createLinearGradient(0, 0, W2, 0);
-    gx.addColorStop(0, 'rgba(0,0,0,0)');
-    gx.addColorStop(0.18, 'rgba(0,0,0,0.42)');
-    gx.addColorStop(0.5, 'rgba(0,0,0,1)');
-    gx.addColorStop(0.82, 'rgba(0,0,0,0.42)');
-    gx.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = gx;
-    g.fillRect(0, 0, W2, H2);
-
-    // 再做纵向：中间 72% 保持不透明，两头各留一段淡出
-    var gy = g.createLinearGradient(0, 0, 0, H2);
-    gy.addColorStop(0, 'rgba(0,0,0,0)');
-    gy.addColorStop(0.16, 'rgba(0,0,0,1)');
-    gy.addColorStop(0.84, 'rgba(0,0,0,1)');
-    gy.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = gy;
-    g.fillRect(0, 0, W2, H2);
-
-    return c;
-  }
-
   function buildSprites() {
     sprites = {
       cool: makeSprite('158, 205, 255', 'dot'),    // 天空/水面：偏冷的天光
@@ -166,22 +119,19 @@
       // 门缝的光是暖白，不是金黄：原来 255,214,140 落在浅色插画上像脏黄点
       warm: makeSprite('255, 236, 206', 'dot'),
       haloWarm: makeSprite('255, 238, 200', 'halo'),
-      haloSoft: makeSprite('214, 232, 255', 'halo'),
-      vapor: makeStreak('236, 246, 255'),
-      vaporCool: makeStreak('206, 228, 255')
+      haloSoft: makeSprite('214, 232, 255', 'halo')
     };
   }
 
   /* ----------------------------- 粒子 ----------------------------- */
 
   /** k：1 天空浮尘 / 2 水面碎光 / 3 门缝光尘 / 4 大虚焦光斑
-   *     5 水面波纹 / 6 门周围的大柔光 / 7 水面大波光带
-   *     8 天空流雾 / 9 绕门盘旋的螺旋光尘 */
+   *     5 水面波纹 / 6 门周围的大柔光 / 7 水面大波光带 / 8 天空流雾 */
 
   /** 水面在视口里的高度。
    *  原图 1440×900 上量的：门顶 0.365、门底 0.778、建筑下沿 ≈0.635，
    *  所以水面线在门高的 0.654 处。以前写成 door.y - 0.05h（门顶上方），
-   *  水面粒子会撒到建筑和天空上，看着像灰尘；水汽也从半空开始，像下雨。 */
+   *  水面粒子会撒到建筑和天空上，看着像灰尘。 */
   function waterTop() {
     return door ? door.y + door.h * 0.654 : H * 0.64;
   }
@@ -234,7 +184,7 @@
 
   function addSky(n) {
     for (var i = 0; i < n; i++) {
-      var w = 5 + Math.pow(Math.random(), 2) * 10;
+      var w = 4 + Math.pow(Math.random(), 2) * 9;
       parts.push({
         k: 1,
         x: Math.random() * W,
@@ -242,13 +192,15 @@
         y: Math.pow(Math.random(), 1.3) * H * 0.94,
         w: w,
         h: w,
-        a: rnd(0.55, 0.95),
+        a: rnd(0.34, 0.68),
         ph: Math.random() * 6.283,
         tw: rnd(0.35, 1.15),      // 闪烁角速度
         sw: rnd(4, 14),           // 横向摆动幅度（px）
         swp: rnd(0.5, 1.5),       // 摆动角速度
-        vx: rnd(-7, 7),
-        vy: rnd(-19, -6),         // 上升
+        // 不再「往上飘」：满屏白色小点朝上走会被读成雪 / 灰尘，
+        // 现在只随风横移，竖直方向几乎不动
+        vx: rnd(-9, 9),
+        vy: rnd(-2.5, 2),
         pull: rnd(0.04, 0.14),    // 推门时被吹开的程度
         // 只用冷白：暖黄点落在蓝天/白门上会被读成「脏点」，
         // 想要的那点阳光感交给门缝与门框的柔光去给
@@ -400,85 +352,9 @@
     }
   }
 
-  /** 门两侧升起的水汽 —— 这一层是「门在呼吸」的主角。
-   *
-   *  走向按参考图划的两条线来：从门脚的水面起步，贴着门框往上，
-   *  一边升一边向外散，越过门顶之后淡掉。
-   *
-   *  和绕门光环一样用「丝带」：一条流 = 十几颗珠子沿同一条曲线错开高度，
-   *  共用同一个摆动相位。散点会读成雨丝 / 雪花，只有连成一段连续的 S 形，
-   *  才像一股被吸上去的水汽。
-   */
-  var VAPOR_SEG = 18;        // 每条流几颗
-  var VAPOR_DU = 0.042;      // 相邻两颗在路径上的间距（18 颗盖住 0.76 段路）
-
-  function addVapor(ribbons) {
-    if (!door) return;
-
-    function tape(side, slot) {
-      var t = {
-        side: side,
-        u: Math.random(),               // 头的位置：0 出水、1 到顶
-        spd: rnd(0.035, 0.075),         // 走完全程约 13~28 秒
-        ph: Math.random() * 6.283,      // 整条流共用一个摆动相位
-        amp: rnd(0.12, 0.22),           // 横向摆幅（门宽的倍数）
-        // 同侧几条按 slot 错开，才会读成两三缕并排的流，而不是一坨雾
-        off: 0.50 + slot * 0.065
-      };
-      for (var j = 0; j < VAPOR_SEG; j++) {
-        var w = rnd(9, 15) * (lite ? 0.82 : 1);
-        parts.push({
-          k: 9,
-          t: t,
-          seg: j,
-          x: 0, y: 0,
-          w: w,
-          // 高度要盖过「珠距」（约 0.042 段路 ≈ 15px）：短了会读成一串珠子
-          h: w * rnd(3.4, 5.2),
-          a: rnd(0.14, 0.26) * (1 - j / VAPOR_SEG * 0.28),
-          jx: rnd(-1, 1) * w * 0.55,     // 每颗左右错开一点，整缕才不呆板
-          fade: 0,
-          sp: Math.random() < 0.28 ? sprites.vaporCool : sprites.vapor
-        });
-      }
-    }
-
-    // 左右各一半；两边的相位错开，不会像镜像一样同时摆
-    var per = Math.max(1, Math.round(ribbons / 2));
-    for (var i = 0; i < per; i++) {
-      tape(1, i);
-      tape(-1, i);
-    }
-  }
-
-  /** 水汽的「体」：几团跟着同一条流上升的柔光，负责让流看起来有厚度。
-   *  全是细条会显得像雨丝，加上这层才有蒸腾感。 */
-  function addVaporWisp(n) {
-    if (!door) return;
-    for (var i = 0; i < n; i++) {
-      var w = rnd(30, 62);
-      parts.push({
-        k: 10,
-        side: i % 2 ? 1 : -1,
-        u: Math.random(),
-        spd: rnd(0.035, 0.07),
-        w: w,
-        h: w * rnd(2.6, 4.4),
-        a: rnd(0.05, 0.1),
-        off: rnd(0.55, 0.85),
-        amp: rnd(0.05, 0.1),
-        ph: Math.random() * 6.283,
-        tw: rnd(0.12, 0.32),
-        sw: rnd(2, 6),
-        swp: rnd(0.2, 0.6),
-        sp: sprites.haloSoft
-      });
-    }
-  }
-
   function rebuild(on) {
     parts.length = 0;
-    // 小屏直接用轻档：390 宽的屏塞五百多颗点会糊成一片。
+    // 小屏直接用轻档：390 宽的屏塞一千多颗点会糊成一片。
     // on 是掉帧后主动降的档，两种都要认。
     lite = !!on || W <= 720;
     hasDoorParts = !!door;
@@ -486,13 +362,10 @@
     // 手机维持现量级就够了 —— 竖屏时画面被放大，粒子本来就显眼。
     addBokeh(lite ? 4 : 10);
     addCloud(lite ? 3 : 7);
-    addSky(lite ? 34 : 140);
+    addSky(lite ? 26 : 96);
     addRipple(lite ? 7 : 18);
     addShimmer(lite ? 4 : 9);
     addWater(lite ? 30 : 78);
-    // 门两侧的水汽：桌面每边 2 缕（4 × 18 颗），手机每边 2 缕
-    addVapor(4);
-    addVaporWisp(lite ? 8 : 18);
     addGate(lite ? 16 : 44);
     addGlow(lite ? 4 : 6);
   }
@@ -539,57 +412,18 @@
   /** 这一颗是「大而淡的柔光」还是「小而实的点」
    *  柔光：大虚焦光斑、门框暖光、水面波光带、天空流雾、水面波纹 */
   function isSoft(k) {
-    return k === 4 || k === 5 || k === 6 || k === 7 || k === 8 || k === 10;
+    return k === 4 || k === 5 || k === 6 || k === 7 || k === 8;
   }
 
   function step(dt) {
     if (burst > 0) burst = Math.max(0, burst - dt * 0.8);
 
     var cx = door ? door.x + door.w / 2 : W / 2;
-    var cy = door ? door.y + door.h / 2 : H / 2;
     var wind = skyWind();         // 天空的整体气流
     var flow = waterFlow();       // 水面的整体水流
 
     for (var i = 0; i < parts.length; i++) {
       var p = parts[i];
-
-      /* 门两侧的水汽：整条流由头推进，珠子按 seg 错开高度。
-         位置每帧由 u 现算，所以换窗口比例、换手机，水汽始终贴着这扇门。 */
-      if (p.k === 9 || p.k === 10) {
-        var cu, vside, voff, vph, vamp;
-
-        if (p.k === 9) {
-          var vt = p.t;
-          if (p.seg === 0) {
-            vt.u += vt.spd * dt * (1 + burst * 1.6);
-            if (vt.u > 1.14) { vt.u = -0.12; vt.ph = Math.random() * 6.283; }
-          }
-          var vu = vt.u - p.seg * VAPOR_DU;
-          cu = vu < 0 ? 0 : vu > 1 ? 1 : vu;
-          vside = vt.side;
-          voff = vt.off + 0.52 * cu;
-          vph = vt.ph;
-          vamp = vt.amp;
-          // 两头淡进淡出：水里冒出来、顶上散掉，都不会凭空出现
-          p.fade = (vu < 0 || vu > 1) ? 0 : Math.sin(Math.PI * vu);
-        } else {
-          p.u += p.spd * dt;
-          if (p.u > 1.05) p.u = -0.05;
-          cu = p.u < 0 ? 0 : p.u > 1 ? 1 : p.u;
-          vside = p.side;
-          voff = p.off + 0.52 * cu;
-          vph = p.ph;
-          vamp = p.amp;
-          p.fade = Math.sin(Math.PI * cu);
-        }
-
-        var vy0 = door.y + door.h * 0.62;        // 出水口：门脚的水面
-        var vy1 = door.y - door.h * 0.36;        // 越过门顶再散掉
-        var vsw = Math.sin(cu * 4.4 + time * 0.42 + vph) * vamp * (0.35 + cu);
-        p.x = cx + vside * door.w * (voff + vsw) + (p.jx || 0);
-        p.y = vy0 + (vy1 - vy0) * cu;
-        continue;
-      }
 
       if (p.k === 2 || p.k === 5 || p.k === 7) {
         // 水面只横向漂：竖直方向是水波，交给绘制时的正弦
@@ -633,7 +467,7 @@
        才是空气里那团光的味道。
        但「小而实」的点必须用 'source-over' —— 在亮背景上用加光混色，
        金色会被直接顶到纯白，而白点落在白门板、浅蓝天空上等于隐形。
-       之前整层环绕粒子「画了却看不见」，就是被这个加成白色吃掉的。 */
+       之前有一版整层粒子「画了却看不见」，就是被这个加成白色吃掉的。 */
     for (var pass = 0; pass < 2; pass++) {
       var soft = pass === 0;
       ctx.globalCompositeOperation = soft ? 'lighter' : 'source-over';
@@ -646,12 +480,10 @@
 
         if (p.k === 3 && burst > 0) a *= 1 + burst * 1.7;   // 推门那一刻门缝最亮
 
-        if (p.k === 9 || p.k === 10) a *= p.fade;
-
         if (a < 0.004) continue;
 
-        // sw/swp 只有部分层有（水汽的位置已经由路径算好，不需要再摆）；
-        // 缺字段时 Math.sin(undefined) = NaN，x 变 NaN 会让 drawImage 静默跳过
+        // sw/swp 只有部分层有；缺字段时 Math.sin(undefined) = NaN，
+        // x 变 NaN 会让 drawImage 静默跳过
         var x = p.x + (p.sw ? Math.sin(time * p.swp + p.ph) * p.sw : 0);
         var y = p.y;
         if (p.k === 2 || p.k === 5 || p.k === 7) {
@@ -659,8 +491,12 @@
         }
 
         ctx.globalAlpha = a > 1 ? 1 : a;
+
+        var pw = p.w;
+        var ph = p.h;
+
         try {
-          ctx.drawImage(p.sp, x - p.w / 2, y - p.h / 2, p.w, p.h);
+          ctx.drawImage(p.sp, x - pw / 2, y - ph / 2, pw, ph);
         } catch (e) {
           // 一颗坏贴图不该让后面所有层一起消失，但要把原因留下来
           window.__fxErr = 'k' + p.k + ' ' + (e && e.message);
@@ -785,11 +621,11 @@
        node tools/shot.js --probe "GateFx.debug(9)" */
     debug: function (k) {
       return {
-        W: W, H: H, door: door, n: parts.length,
+        W: W, H: H, door: door, n: parts.length, lite: lite,
         pts: parts.filter(function (p) { return !k || p.k === k; })
           .map(function (p) {
             return [Math.round(p.x), Math.round(p.y), Math.round(p.w), +(p.a).toFixed(2),
-                    Math.round(p.h), +(p.fade || 0).toFixed(2)];
+                    Math.round(p.h)];
           })
       };
     }

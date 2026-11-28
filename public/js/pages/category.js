@@ -172,8 +172,12 @@
       if (state.q) cond.push('关键词「' + state.q + '」');
       $('#catCount').innerHTML = '共 <b>' + list.length + '</b> 部' +
         (cond.length ? ' · ' + esc(cond.join(' · ')) : ' · 全站收录');
+      // 取全站最新更新日期：data[0] 是按热度排的第一部，它的 updated 不代表数据新鲜度
+      var latest = data.reduce(function (m, x) {
+        return (x.updated || '') > m ? x.updated : m;
+      }, '');
       $('#catNote').textContent = '数据来源：瓜子漫画公开目录 · 更新于 ' +
-        (data[0].updated || new Date().toISOString().slice(0, 10));
+        (latest || new Date().toISOString().slice(0, 10));
 
       pagerHost.innerHTML = pagerHTML(totalPage);
 

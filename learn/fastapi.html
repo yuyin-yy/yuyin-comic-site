@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FastAPI 学习手册 · 对照余音的小破站</title>
+<style>
+:root{
+  --paper:#f7f5f1;--ink:#14161c;--muted:#6b7280;--line:#e5e1d8;--accent:#e5323f;
+  --code:#1b1d23;--codeInk:#e8e8ea;--card:#ffffff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:15px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;
+  padding:12px 22px;background:rgba(247,245,241,.94);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line)}
+.brand{font-size:16px;font-weight:600;letter-spacing:.2px}
+.brand span{color:var(--accent)}
+.sub{font-size:12.5px;color:var(--muted)}
+.prog{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted)}
+.bar{width:120px;height:6px;border-radius:99px;background:#e9e5dc;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.layout{display:grid;grid-template-columns:232px minmax(0,1fr);gap:30px;
+  max-width:1160px;margin:0 auto;padding:26px 22px 60px}
+.toc{position:sticky;top:74px;align-self:start;max-height:calc(100vh - 110px);overflow:auto;
+  font-size:13.5px;border-right:1px solid var(--line);padding-right:10px}
+.toc a{display:block;padding:6px 10px;color:#4b5563;text-decoration:none;border-left:2px solid transparent;border-radius:0 6px 6px 0}
+.toc a:hover{background:#fff}
+.toc a.on{color:var(--accent);border-left-color:var(--accent);background:#fff;font-weight:500}
+main{min-width:0;max-width:840px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:22px 24px 18px;margin-bottom:20px;scroll-margin-top:80px}
+h2{font-size:19.5px;margin:0 0 4px;letter-spacing:.2px}
+h2 em{font-style:normal;color:var(--accent);margin-right:8px;font-size:14px;font-weight:600}
+.lead{color:var(--muted);font-size:13.5px;margin:0 0 6px}
+h3{font-size:15px;margin:22px 0 8px}
+p{margin:10px 0}
+ul,ol{margin:8px 0 8px 22px;padding:0}
+li{margin:4px 0}
+pre{position:relative;background:var(--code);color:var(--codeInk);border-radius:10px;
+  padding:15px 16px;overflow:auto;font:13px/1.65 "Cascadia Code",Consolas,"Courier New",monospace;margin:10px 0}
+pre .lang{position:absolute;right:12px;top:8px;font-size:11px;color:#8b8b96;letter-spacing:.5px}
+pre code{font-family:inherit}
+.k{color:#c792ea}.s{color:#c3e88d}.c{color:#7d8590;font-style:italic}.d{color:#ffcb6b}.n{color:#f78c6c}
+.copy{position:absolute;right:8px;bottom:8px;font-size:11px;color:#9aa0ad;background:#2a2d36;
+  border:1px solid #3a3e49;border-radius:6px;padding:2px 8px;cursor:pointer;opacity:0;transition:opacity .15s}
+pre:hover .copy{opacity:1}
+.copy:hover{color:#fff;border-color:#5b6170}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:12px 0;background:#fff}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#faf8f4;font-weight:600}
+td code,p code,li code{background:#f2efe8;border:1px solid #e7e2d6;border-radius:4px;
+  padding:1px 5px;font:12.5px/1.5 Consolas,"Courier New",monospace;color:#31343d}
+.tip,.warn,.cmp{border-radius:10px;padding:11px 14px;margin:12px 0;font-size:13.5px}
+.tip{background:#eef7f1;border:1px solid #cfe8d8}
+.warn{background:#fdf2ec;border:1px solid #f3d5c4}
+.cmp{background:#f3f5fb;border:1px solid #d9deef}
+.tip b,.warn b,.cmp b{font-weight:600}
+.done{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);
+  margin-top:14px;cursor:pointer;user-select:none}
+.done input{accent-color:var(--accent);width:14px;height:14px;cursor:pointer}
+.done.on{color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:940px){
+  .layout{grid-template-columns:1fr;padding:16px}
+  .toc{display:none}
+  .grid2{grid-template-columns:1fr}
+  .sub{display:none}
+}
+.plan{font-size:13.5px}
+.plan td:first-child{white-space:nowrap;color:var(--muted)}
+.kv{font-size:13.5px}
+.tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:99px;background:#f2efe8;
+  border:1px solid #e7e2d6;color:#5c5f68;margin-left:6px;vertical-align:middle}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div>
+    <div class="brand">FastAPI <span>学习手册</span></div>
+    <div class="sub">以「余音的小破站」为参照项目 · 12 章 · 可离线阅读</div>
+  </div>
+  <div class="prog">
+    <span id="progText">0 / 12 章</span>
+    <div class="bar"><i id="progBar"></i></div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc">
+    <a href="#s1">01 为什么要学</a>
+    <a href="#s2">02 环境准备</a>
+    <a href="#s3">03 第一个接口</a>
+    <a href="#s4">04 路由与参数</a>
+    <a href="#s5">05 Pydantic 校验</a>
+    <a href="#s6">06 依赖注入</a>
+    <a href="#s7">07 连接 MySQL</a>
+    <a href="#s8">08 JWT 登录实战</a>
+    <a href="#s9">09 收藏接口实战</a>
+    <a href="#s10">10 中间件与限流</a>
+    <a href="#s11">11 部署与进程守护</a>
+    <a href="#s12">12 迁移清单与练习</a>
+  </nav>
+
+  <main>
+
+<section id="s1">
+  <h2><em>01</em>为什么要学 · 它和你现在的后端差在哪</h2>
+  <p class="lead">你现在的后端是 Express（Node.js），约 240 行，提供 6 个接口。FastAPI 是 Python 侧的同类框架，定位相同、写法不同。</p>
+
+  <table>
+    <tr><th style="width:26%">维度</th><th>Express（现状）</th><th>FastAPI</th></tr>
+    <tr><td>语言</td><td>JavaScript，前后端同语言</td><td>Python，生态偏向数据/爬虫/AI</td></tr>
+    <tr><td>参数校验</td><td>手写正则与 if 判断</td><td>Pydantic 模型声明式校验，自动返回 422 + 错误字段</td></tr>
+    <tr><td>接口文档</td><td>需额外接 swagger</td><td>内置 <code>/docs</code>（Swagger UI）与 <code>/redoc</code></td></tr>
+    <tr><td>并发模型</td><td>单线程事件循环，I/O 密集擅长</td><td>async/await；同步函数自动丢到线程池</td></tr>
+    <tr><td>类型提示</td><td>无</td><td>类型即文档，编辑器自动补全强</td></tr>
+    <tr><td>与你的 tools/</td><td>要跨语言调用</td><td>同一语言，抓取脚本可直接复用</td></tr>
+  </table>
+
+  <div class="cmp"><b>关键判断：</b>你的站点不需要"更快的框架"，需要的是"能继续长功能的技术栈"。FastAPI 的价值在于——你有一整套 Python 数据脚本（<code>tools/</code> 下 12 个），用 FastAPI 可以把它们包装成可调用的管理接口，这是 Express 做不到的。</div>
+
+  <label class="done"><input type="checkbox" data-k="s1"> 本章已学</label>
+</section>
+
+<section id="s2">
+  <h2><em>02</em>环境准备 · 本机跑，不动服务器</h2>
+  <p class="lead">全程在本地进行，使用 8000 端口，与你线上 3000 的服务完全隔离。</p>
+
+  <pre><span class="lang">bash</span><code># 1) 建一个独立目录，避免污染现有项目
+mkdir -p ~/fastapi-lab &amp;&amp; cd ~/fastapi-lab
+
+# 2) 建虚拟环境（每个项目一个，互不干扰）
+python -m venv .venv
+
+# 3) 激活（Windows Git Bash）
+source .venv/Scripts/activate
+#    macOS / Linux 用 source .venv/bin/activate
+
+# 4) 装依赖（国内建议先换镜像源）
+pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple
+pip install "fastapi[standard]" uvicorn
+
+# 5) 确认版本
+python -V &amp;&amp; uvicorn --version</code><button class="copy">复制</button></pre>
+
+  <div class="tip"><b>为什么要虚拟环境：</b>Python 的依赖装在"环境"里而不是全局。你项目里的抓取脚本用的是 Scrapling，如果全局乱装，版本冲突会很难查。虚拟环境让每个项目自成一套。</div>
+
+  <label class="done"><input type="checkbox" data-k="s2"> 本章已学</label>
+</section>
+
+<section id="s3">
+  <h2><em>03</em>第一个接口 · 三行代码 + 自动文档</h2>
+  <p class="lead">先跑起来，看到 /docs 你就明白它和 Express 的最大差别。</p>
+
+  <pre><span class="lang">python</span><code><span class="c"># main.py</span>
+<span class="k">from</span> fastapi <span class="k">import</span> FastAPI
+
+app = FastAPI(title=<span class="s">"余音的小破站 API"</span>, version=<span class="s">"0.1.0"</span>)
+
+
+<span class="d">@app.get</span>(<span class="s">"/api/health"</span>)
+<span class="k">def</span> health():
+    <span class="k">return</span> {<span class="s">"success"</span>: <span class="k">True</span>, <span class="s">"db"</span>: <span class="s">"up"</span>}</code><button class="copy">复制</button></pre>
+
+  <pre><span class="lang">bash</span><code>uvicorn main:app --reload --port 8000</code><button class="copy">复制</button></pre>
+
+  <p>打开两个地址：</p>
+  <ul>
+    <li><code>http://127.0.0.1:8000/api/health</code> → 返回 JSON</li>
+    <li><code>http://127.0.0.1:8000/docs</code> → <b>可交互的接口文档</b>，能直接在网页上点"Try it out"发请求</li>
+  </ul>
+
+  <div class="cmp"><b>对照你的项目：</b>Express 里 <code>app.get('/api/health', ...)</code> 的写法是一样的；差别是 FastAPI 会从函数签名 + 类型自动推导出接口文档，而 Express 需要额外写 OpenAPI 描述。</div>
+
+  <div class="warn"><b>--reload 只用于开发：</b>它监听文件变化自动重启，生产环境必须去掉，否则每次请求都可能触发重载。</div>
+
+  <label class="done"><input type="checkbox" data-k="s3"> 本章已学</label>
+</section>
+
+<section id="s4">
+  <h2><em>04</em>路由与参数 · 路径 / 查询 / 请求体</h2>
+  <p class="lead">FastAPI 用函数签名声明参数，框架按类型自动从 URL 或 body 取值。</p>
+
+  <pre><span class="lang">python</span><code><span class="k">from</span> typing <span class="k">import</span> Optional
+<span class="k">from</span> fastapi <span class="k">import</span> FastAPI, Path, Query
+
+app = FastAPI()
+
+
+<span class="c"># 路径参数：/api/comics/12</span>
+<span class="d">@app.get</span>(<span class="s">"/api/comics/{comic_id}"</span>)
+<span class="k">def</span> get_comic(comic_id: <span class="k">int</span> = Path(ge=<span class="n">1</span>)):
+    <span class="k">return</span> {<span class="s">"id"</span>: comic_id}
+
+
+<span class="c"># 查询参数：/api/comics?page=2&amp;tag=热血</span>
+<span class="d">@app.get</span>(<span class="s">"/api/comics"</span>)
+<span class="k">def</span> list_comics(page: <span class="k">int</span> = Query(<span class="n">1</span>, ge=<span class="n">1</span>, le=<span class="n">999</span>),
+                tag: Optional[<span class="k">str</span>] = <span class="k">None</span>):
+    <span class="k">return</span> {<span class="s">"page"</span>: page, <span class="s">"tag"</span>: tag}</code><button class="copy">复制</button></pre>
+
+  <div class="tip"><b>类型就是校验：</b><code>comic_id: int</code> 意味着传 <code>abc</code> 会直接返回 422，不需要你手写 <code>isNaN</code>。这条在 Express 里要自己写。</div>
+
+  <label class="done"><input type="checkbox" data-k="s4"> 本章已学</label>
+</section>
+
+<section id="s5">
+  <h2><em>05</em>Pydantic 校验 · 替掉手写正则</h2>
+  <p class="lead">这是你 <code>server.js</code> 里最值得替换的部分：现在是 <code>USERNAME_RE</code> + 多个 if，改成模型声明。</p>
+
+  <div class="grid2">
+    <div>
+      <h3>现在的写法（Express）</h3>
+      <pre><span class="lang">js</span><code><span class="k">const</span> USERNAME_RE = /^[\w\u4e00-\u9fa5]{3,20}$/;
+
+<span class="k">if</span> (!USERNAME_RE.test(username)) {
+  <span class="k">return</span> bad(res, 400, <span class="s">'用户名需为 3-20 位'</span>);
+}
+<span class="k">if</span> (password.length &lt; 6 || password.length &gt; 64) {
+  <span class="k">return</span> bad(res, 400, <span class="s">'密码长度需为 6-64 位'</span>);
+}</code><button class="copy">复制</button></pre>
+    </div>
+    <div>
+      <h3>FastAPI 写法</h3>
+      <pre><span class="lang">python</span><code><span class="k">from</span> pydantic <span class="k">import</span> BaseModel, Field
+
+<span class="k">class</span> RegisterIn(BaseModel):
+    username: <span class="k">str</span> = Field(
+        min_length=<span class="n">3</span>, max_length=<span class="n">20</span>,
+        pattern=<span class="s">r"^[\w\u4e00-\u9fa5]{3,20}$"</span>)
+    password: <span class="k">str</span> = Field(
+        min_length=<span class="n">6</span>, max_length=<span class="n">64</span>)
+
+<span class="d">@app.post</span>(<span class="s">"/api/register"</span>)
+<span class="k">def</span> register(body: RegisterIn):
+    <span class="k">return</span> {<span class="s">"username"</span>: body.username}</code><button class="copy">复制</button></pre>
+    </div>
+  </div>
+
+  <div class="cmp"><b>收益：</b>校验规则集中在一处、可复用、能自动生成文档里的字段说明。不合法时框架返回 422 并指出哪个字段错，前端可以直接展示。</div>
+
+  <div class="warn"><b>注意：</b>Pydantic 的错误结构是 <code>{"detail":[{...}]}</code>，和你现有前端的 <code>{success,message}</code> 不同。若真要迁移，需在异常处理器里统一成原来的格式，否则前端要改。</div>
+
+  <label class="done"><input type="checkbox" data-k="s5"> 本章已学</label>
+</section>
+
+<section id="s6">
+  <h2><em>06</em>依赖注入 Depends · 一次编写，全站复用</h2>
+  <p class="lead">你 <code>server.js</code> 里的 <code>auth</code> 中间件，在 FastAPI 里对应 <code>Depends</code>。</p>
+
+  <pre><span class="lang">python</span><code><span class="k">import</span> os, jwt
+<span class="k">from</span> fastapi <span class="k">import</span> Depends, Header, HTTPException
+
+SECRET = os.environ[<span class="s">"JWT_SECRET"</span>]
+
+
+<span class="k">def</span> current_user(authorization: <span class="k">str</span> = Header(default=<span class="s">""</span>)):
+    <span class="k">if</span> <span class="k">not</span> authorization.startswith(<span class="s">"Bearer "</span>):
+        <span class="k">raise</span> HTTPException(status_code=<span class="n">401</span>, detail=<span class="s">"缺少登录凭证"</span>)
+    <span class="k">try</span>:
+        payload = jwt.decode(authorization[<span class="n">7</span>:], SECRET, algorithms=[<span class="s">"HS256"</span>])
+    <span class="k">except</span> jwt.PyJWTError:
+        <span class="k">raise</span> HTTPException(status_code=<span class="n">403</span>, detail=<span class="s">"登录已失效"</span>)
+    <span class="k">return</span> payload
+
+
+<span class="d">@app.get</span>(<span class="s">"/api/me"</span>)
+<span class="k">def</span> me(user = Depends(current_user)):
+    <span class="k">return</span> {<span class="s">"success"</span>: <span class="k">True</span>, <span class="s">"user"</span>: user}</code><button class="copy">复制</button></pre>
+
+  <div class="tip"><b>三个要点：</b>① 依赖是普通函数，可以再依赖别的函数（比如"取用户"依赖"取数据库连接"）；② 加 <code>Depends</code> 的接口会被自动标记为需要认证，文档里出现小锁图标；③ 抛 <code>HTTPException</code> 即刻中断，等价于 Express 里 <code>return bad(res, 403, ...)</code>。</div>
+
+  <label class="done"><input type="checkbox" data-k="s6"> 本章已学</label>
+</section>
+
+<section id="s7">
+  <h2><em>07</em>连接 MySQL · SQLAlchemy 与"该不该用 async"</h2>
+  <p class="lead">两种写法，选一种即可。你的场景（单机、低并发）同步版完全够用，且调试更简单。</p>
+
+  <h3>方案 A：同步（推荐入门）</h3>
+  <pre><span class="lang">python</span><code><span class="c"># pip install sqlalchemy pymysql</span>
+<span class="k">from</span> sqlalchemy <span class="k">import</span> create_engine, text
+
+engine = create_engine(
+    <span class="s">"mysql+pymysql://comic:密码@127.0.0.1:3306/yuyin_comic?charset=utf8mb4"</span>,
+    pool_size=<span class="n">10</span>,
+    pool_recycle=<span class="n">3600</span>,   <span class="c"># 避免 MySQL 8 小时断连</span>
+    pool_pre_ping=<span class="k">True</span>,
+)
+
+<span class="k">def</span> list_favs(user_id: <span class="k">int</span>):
+    <span class="k">with</span> engine.connect() <span class="k">as</span> conn:
+        rows = conn.execute(
+            text(<span class="s">"SELECT comic_id FROM favorites WHERE user_id=:uid ORDER BY created_at DESC"</span>),
+            {<span class="s">"uid"</span>: user_id},
+        )
+        <span class="k">return</span> [r[<span class="n">0</span>] <span class="k">for</span> r <span class="k">in</span> rows]</code><button class="copy">复制</button></pre>
+
+  <h3>方案 B：异步（进阶）</h3>
+  <pre><span class="lang">python</span><code><span class="c"># pip install sqlalchemy asyncmy</span>
+<span class="k">from</span> sqlalchemy.ext.asyncio <span class="k">import</span> create_async_engine
+
+engine = create_async_engine(
+    <span class="s">"mysql+asyncmy://comic:密码@127.0.0.1:3306/yuyin_comic?charset=utf8mb4"</span>,
+    pool_size=<span class="n">5</span>,
+)</code><button class="copy">复制</button></pre>
+
+  <div class="warn"><b>最常见的坑：</b>在 <code>async def</code> 里调用同步驱动会阻塞整个事件循环（等于失去并发能力）；反过来在同步函数里 <code>await</code> 会直接报错。**选一种，全站统一**。入门阶段用同步更稳。</div>
+
+  <div class="cmp"><b>对照：</b>你 Node 版用 <code>mysql2/promise</code> 连接池 + 参数化查询；SQLAlchemy 的 <code>text()</code> + 字典参数是同一思路，同样防注入，但不要用 f-string 拼 SQL。</div>
+
+  <label class="done"><input type="checkbox" data-k="s7"> 本章已学</label>
+</section>
+
+<section id="s8">
+  <h2><em>08</em>JWT 登录实战 · 和现有哈希完全兼容</h2>
+  <p class="lead">这是迁移最关键的一节：Python 的 bcrypt 能直接校验你数据库里已有的 <code>$2a$10$...</code> 哈希，用户不需要重新注册。</p>
+
+  <pre><span class="lang">python</span><code><span class="c"># pip install bcrypt pyjwt</span>
+<span class="k">import</span> os, bcrypt, jwt
+<span class="k">from</span> datetime <span class="k">import</span> datetime, timedelta, timezone
+<span class="k">from</span> fastapi <span class="k">import</span> HTTPException, Depends
+<span class="k">from</span> pydantic <span class="k">import</span> BaseModel
+
+SECRET = os.environ[<span class="s">"JWT_SECRET"</span>]
+ALGO = <span class="s">"HS256"</span>
+
+
+<span class="k">class</span> LoginIn(BaseModel):
+    username: <span class="k">str</span>
+    password: <span class="k">str</span>
+
+
+<span class="d">@app.post</span>(<span class="s">"/api/login"</span>)
+<span class="k">def</span> login(body: LoginIn):
+    <span class="k">with</span> engine.connect() <span class="k">as</span> conn:
+        row = conn.execute(
+            text(<span class="s">"SELECT id, username, password FROM users WHERE username=:u LIMIT 1"</span>),
+            {<span class="s">"u"</span>: body.username},
+        ).first()
+
+    <span class="c"># 统一文案，避免账号枚举（和 Node 版保持一致）</span>
+    <span class="k">if</span> <span class="k">not</span> row <span class="k">or</span> <span class="k">not</span> bcrypt.checkpw(body.password.encode(), row[<span class="n">2</span>].encode()):
+        <span class="k">raise</span> HTTPException(<span class="n">401</span>, <span class="s">"用户名或密码错误"</span>)
+
+    token = jwt.encode(
+        {
+            <span class="s">"id"</span>: row[<span class="n">0</span>],
+            <span class="s">"username"</span>: row[<span class="n">1</span>],
+            <span class="s">"exp"</span>: datetime.now(timezone.utc) + timedelta(days=<span class="n">7</span>),
+        },
+        SECRET, algorithm=ALGO,
+    )
+    <span class="k">return</span> {<span class="s">"success"</span>: <span class="k">True</span>, <span class="s">"token"</span>: token,
+            <span class="s">"user"</span>: {<span class="s">"id"</span>: row[<span class="n">0</span>], <span class="s">"username"</span>: row[<span class="n">1</span>]}}</code><button class="copy">复制</button></pre>
+
+  <div class="tip"><b>兼容性结论：</b>① <b>哈希</b>：<code>bcryptjs</code> 与 Python <code>bcrypt</code> 都遵循 <code>$2a$/$2b$</code> 格式，可互相校验，<b>无需重置密码</b>；② <b>token</b>：只要密钥与算法相同（HS256），Node 签发的 token Python 也能验，反之亦然。</div>
+
+  <div class="warn"><b>bcrypt 的 72 字节上限：</b>超过 72 字节的密码会被静默截断（老版本），新版本直接报错。你现有校验限制 64 位，安全。</div>
+
+  <label class="done"><input type="checkbox" data-k="s8"> 本章已学</label>
+</section>
+
+<section id="s9">
+  <h2><em>09</em>收藏接口实战 · 复刻 /api/favs</h2>
+  <p class="lead">把你线上运行的两个接口用 Python 重写一遍，是最有效的练习。</p>
+
+  <pre><span class="lang">python</span><code><span class="k">import</span> re
+<span class="k">from</span> typing <span class="k">import</span> List
+<span class="k">from</span> sqlalchemy <span class="k">import</span> bindparam
+<span class="k">from</span> pydantic <span class="k">import</span> BaseModel
+
+ID_RE = re.compile(<span class="s">r"^[A-Za-z0-9_-]{1,32}$"</span>)
+
+
+<span class="k">class</span> SyncIn(BaseModel):
+    add: List[<span class="k">str</span>] = []
+    remove: List[<span class="k">str</span>] = []
+
+
+<span class="k">def</span> clean(ids: List[<span class="k">str</span>]) -&gt; List[<span class="k">str</span>]:
+    <span class="k">return</span> [i <span class="k">for</span> i <span class="k">in</span> ids <span class="k">if</span> ID_RE.match(i)][:<span class="n">2000</span>]
+
+
+<span class="d">@app.get</span>(<span class="s">"/api/favs"</span>)
+<span class="k">def</span> get_favs(user=Depends(current_user)):
+    <span class="k">return</span> {<span class="s">"success"</span>: <span class="k">True</span>, <span class="s">"list"</span>: list_favs(user[<span class="s">"id"</span>])}
+
+
+<span class="d">@app.post</span>(<span class="s">"/api/favs/sync"</span>)
+<span class="k">def</span> sync_favs(body: SyncIn, user=Depends(current_user)):
+    add, rm = clean(body.add), clean(body.remove)
+    <span class="k">with</span> engine.begin() <span class="k">as</span> conn:
+        <span class="k">for</span> cid <span class="k">in</span> add:
+            conn.execute(
+                text(<span class="s">"INSERT IGNORE INTO favorites (user_id, comic_id) VALUES (:u, :c)"</span>),
+                {<span class="s">"u"</span>: user[<span class="s">"id"</span>], <span class="s">"c"</span>: cid},
+            )
+        <span class="k">if</span> rm:
+            conn.execute(
+                text(<span class="s">"DELETE FROM favorites WHERE user_id=:u AND comic_id IN :ids"</span>).bindparams(
+                    bindparam(<span class="s">"ids"</span>, expanding=<span class="k">True</span>)),
+                {<span class="s">"u"</span>: user[<span class="s">"id"</span>], <span class="s">"ids"</span>: rm},
+            )
+    <span class="k">return</span> {<span class="s">"success"</span>: <span class="k">True</span>, <span class="s">"list"</span>: list_favs(user[<span class="s">"id"</span>])}</code><button class="copy">复制</button></pre>
+
+  <div class="tip"><b>练习建议：</b>先用同一个数据库跑这两个接口（只读测试），在 <code>/docs</code> 里点"Try it out"验证返回与线上一致。**不要**让两套服务同时写同一张表做压测，容易互相干扰判断。</div>
+
+  <label class="done"><input type="checkbox" data-k="s9"> 本章已学</label>
+</section>
+
+<section id="s10">
+  <h2><em>10</em>中间件与限流 · 补齐生产必需的两件</h2>
+  <p class="lead">你的 Node 版有安全响应头和登录限流，FastAPI 同样要有。</p>
+
+  <pre><span class="lang">python</span><code><span class="k">from</span> fastapi.middleware.cors <span class="k">import</span> CORSMiddleware
+<span class="k">from</span> starlette.middleware.base <span class="k">import</span> BaseHTTPMiddleware
+
+<span class="c"># CORS：同站部署可留空</span>
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[<span class="s">"http://103.236.89.123:46974"</span>],
+    allow_methods=[<span class="s">"GET"</span>, <span class="s">"POST"</span>],
+    allow_headers=[<span class="s">"*"</span>],
+)
+
+
+<span class="c"># 安全响应头</span>
+<span class="d">@app.middleware</span>(<span class="s">"http"</span>)
+<span class="k">async def</span> security_headers(request, call_next):
+    resp = <span class="k">await</span> call_next(request)
+    resp.headers[<span class="s">"X-Content-Type-Options"</span>] = <span class="s">"nosniff"</span>
+    resp.headers[<span class="s">"X-Frame-Options"</span>] = <span class="s">"SAMEORIGIN"</span>
+    resp.headers[<span class="s">"Referrer-Policy"</span>] = <span class="s">"strict-origin-when-cross-origin"</span>
+    <span class="k">return</span> resp</code><button class="copy">复制</button></pre>
+
+  <pre><span class="lang">python</span><code><span class="c"># pip install slowapi —— 按 IP 限流</span>
+<span class="k">from</span> slowapi <span class="k">import</span> Limiter
+<span class="k">from</span> slowapi.util <span class="k">import</span> get_remote_address
+
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+
+
+<span class="d">@app.post</span>(<span class="s">"/api/login"</span>)
+<span class="d">@limiter.limit</span>(<span class="s">"10/minute"</span>)
+<span class="k">def</span> login(request: Request, body: LoginIn):
+    ...</code><button class="copy">复制</button></pre>
+
+  <div class="warn"><b>注意顺序：</b><code>@limiter.limit</code> 必须放在 <code>@app.post</code> 下面（装饰器自下而上生效），且函数第一个参数需要是 <code>request: Request</code>，否则会报错。</div>
+
+  <label class="done"><input type="checkbox" data-k="s10"> 本章已学</label>
+</section>
+
+<section id="s11">
+  <h2><em>11</em>部署 · 与现有 pm2 流程共存</h2>
+  <p class="lead">不要动现有的 3000 端口服务。FastAPI 跑 8000，需要对外时再加一条 NAT 转发即可。</p>
+
+  <pre><span class="lang">bash</span><code><span class="c"># 服务器上（示例，不要覆盖现有服务）</span>
+cd /opt/fastapi-lab
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt
+
+<span class="c"># 用 pm2 托管，进程名与现有 comic 区分</span>
+pm2 start <span class="s">".venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000 --workers 1"</span> \
+  --name fastapi-lab --cwd /opt/fastapi-lab
+pm2 save</code><button class="copy">复制</button></pre>
+
+  <table>
+    <tr><th>项目</th><th>Node（现状）</th><th>FastAPI</th></tr>
+    <tr><td>监听端口</td><td>3000</td><td>8000</td></tr>
+    <tr><td>NAT 外部端口</td><td>46974</td><td>需要时新加一条（如 50000+）</td></tr>
+    <tr><td>进程名</td><td>comic</td><td>fastapi-lab</td></tr>
+    <tr><td>内存（单 worker）</td><td>约 50MB</td><td>约 70～100MB</td></tr>
+    <tr><td>日志</td><td>pm2 logs comic</td><td>pm2 logs fastapi-lab</td></tr>
+  </table>
+
+  <div class="warn"><b>2G 内存的现实：</b>同时跑 Node（50MB）+ FastAPI（90MB）+ MySQL（约 400MB）+ 系统，余量仍够，但<b>不要给 FastAPI 开多 worker</b>。`--workers 2` 会翻倍占用，收益在你这个流量规模下几乎为零。</div>
+
+  <label class="done"><input type="checkbox" data-k="s11"> 本章已学</label>
+</section>
+
+<section id="s12">
+  <h2><em>12</em>迁移清单与练习任务</h2>
+  <p class="lead">如果将来要整体替换 Node，照这张表走；现在只做练习，不动线上。</p>
+
+  <h3>迁移对照清单</h3>
+  <table class="kv">
+    <tr><th>现有文件/功能</th><th>FastAPI 侧对应</th><th>难度</th></tr>
+    <tr><td><code>server.js</code> 静态托管 + 404 兜底</td><td><code>app.mount("/", StaticFiles(directory="public", html=True))</code> + 自定义 404</td><td>低</td></tr>
+    <tr><td><code>/api/register</code></td><td>Pydantic 模型 + bcrypt.hashpw</td><td>低</td></tr>
+    <tr><td><code>/api/login</code></td><td>PyJWT + bcrypt.checkpw</td><td>低</td></tr>
+    <tr><td><code>/api/me</code>、<code>/api/protected</code></td><td>Depends(current_user)</td><td>低</td></tr>
+    <tr><td><code>/api/health</code></td><td>同步 ping 数据库</td><td>低</td></tr>
+    <tr><td><code>/api/favs</code>、<code>/api/favs/sync</code></td><td>SQLAlchemy text() + 事务</td><td>中</td></tr>
+    <tr><td>限流与安全头</td><td>slowapi + 中间件</td><td>低</td></tr>
+    <tr><td>pm2 + deploy</td><td>pm2 托管 uvicorn；部署脚本加 <code>pip install</code></td><td>中</td></tr>
+    <tr><td>前端 <code>API_BASE</code></td><td>只需改端口（8000）或反代，前端代码不改</td><td>低</td></tr>
+  </table>
+
+  <h3>七个练习（由易到难）</h3>
+  <ol>
+    <li>跑通 <code>/api/health</code>，在 <code>/docs</code> 里发一次请求</li>
+    <li>给 <code>GET /api/comics</code> 加 <code>page</code>/<code>tag</code> 参数，接上你的 <code>public/js/data.js</code>（用 Python 读 JSON 即可）</li>
+    <li>用 Pydantic 复刻注册校验，故意传错参数看 422 的结构</li>
+    <li>实现 <code>/api/login</code>，用 DBeaver 里已有的用户验证登录成功</li>
+    <li>实现 <code>GET /api/favs</code>（只读），确认返回与线上一致</li>
+    <li>给登录接口加 <code>@limiter.limit("10/minute")</code>，连续请求 11 次观察 429</li>
+    <li>把 <code>tools/build_data.py</code> 包装成 <code>POST /admin/build-data</code>，用 <code>BackgroundTasks</code> 异步执行并返回任务号</li>
+  </ol>
+
+  <div class="tip"><b>学习节奏建议：</b>每天 1～2 章，边看边敲。第 4 天前不要碰数据库迁移，先把"路由 + 校验 + 文档"练熟；第 5 天再连真库（只读）；第 7 天做第 7 个练习，你会立刻明白为什么 FastAPI 值得学。</div>
+
+  <div class="cmp"><b>最终判断（复盘）：</b>FastAPI 对你这个站点是"可选升级"而非"必须替换"。真正的收益点是<b>把 Python 数据管线接成管理接口</b>——这是 Node 难以做到的。建议保持 Node 对外服务、FastAPI 作为内部工具与学习项目并存。</div>
+
+  <label class="done"><input type="checkbox" data-k="s12"> 本章已学</label>
+</section>
+
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- 代码高亮（轻量，无外部依赖） ---------- */
+  var TOKEN = /(#[^\n]*|\/\/[^\n]*)|("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|(@[\w.]+)|\b(def|class|import|from|return|async|await|if|elif|else|for|while|in|not|and|or|None|True|False|try|except|finally|with|as|pass|raise|yield|lambda|self|const|let|var|function|new|typeof|export|default)\b|\b(\d+(?:\.\d+)?)\b/g;
+
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlight(text) {
+    var out = '';
+    var last = 0;
+    var m;
+    TOKEN.lastIndex = 0;
+    while ((m = TOKEN.exec(text)) !== null) {
+      out += esc(text.slice(last, m.index));
+      var cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'd' : m[4] ? 'k' : 'n';
+      out += '<span class="' + cls + '">' + esc(m[0]) + '</span>';
+      last = m.index + m[0].length;
+    }
+    out += esc(text.slice(last));
+    return out;
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('pre code'), function (block) {
+    block.innerHTML = highlight(block.textContent);
+  });
+
+  /* ---------- 复制按钮 ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('pre .copy'), function (btn) {
+    btn.addEventListener('click', function () {
+      var code = btn.parentNode.querySelector('code');
+      var text = code.textContent;
+      var done = function () {
+        btn.textContent = '已复制';
+        setTimeout(function () { btn.textContent = '复制'; }, 1200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else {
+        fallback();
+      }
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = '复制失败'; }
+        document.body.removeChild(ta);
+      }
+    });
+  });
+
+  /* ---------- 目录高亮 ---------- */
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+  var sections = links.map(function (a) {
+    return document.querySelector(a.getAttribute('href'));
+  });
+
+  function syncToc() {
+    var pos = window.scrollY + 120;
+    var idx = 0;
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i] && sections[i].offsetTop <= pos) idx = i;
+    }
+    links.forEach(function (a, i) { a.classList.toggle('on', i === idx); });
+  }
+  window.addEventListener('scroll', syncToc, { passive: true });
+  syncToc();
+
+  /* ---------- 学习进度（localStorage） ---------- */
+  var KEY = 'fastapi-progress';
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
+
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.done input'));
+  var text = document.getElementById('progText');
+  var bar = document.getElementById('progBar');
+
+  function refresh() {
+    var n = boxes.filter(function (b) { return b.checked; }).length;
+    text.textContent = n + ' / ' + boxes.length + ' 章';
+    bar.style.width = Math.round((n / boxes.length) * 100) + '%';
+  }
+
+  boxes.forEach(function (box) {
+    var key = box.getAttribute('data-k');
+    box.checked = !!saved[key];
+    box.parentNode.classList.toggle('on', box.checked);
+    box.addEventListener('change', function () {
+      saved[key] = box.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+      box.parentNode.classList.toggle('on', box.checked);
+      refresh();
+    });
+  });
+  refresh();
+})();
+</script>
+</body>
+</html>

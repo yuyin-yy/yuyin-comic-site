@@ -45,6 +45,10 @@
       <!-- 光尘：天空的浮尘、门缝的暖光、水面的碎光。画在最上层，
            和底图共用一套坐标，推镜时一起放大 -->
       <canvas class="gate-fx" id="gateFx" aria-hidden="true"></canvas>
+
+      <!-- 黑洞（three.js）：门顶的视界、绕它转的吸积环、往下往外散的喷流。
+           和光尘层同坐标，推镜时一起放大 -->
+      <canvas class="gate-particles" id="gateParticles" aria-hidden="true"></canvas>
     </div>
 
     <!-- 没有站内导航：只留一个回得去的出口和站点标识 -->
@@ -86,6 +90,9 @@
   <script src="gate-fx.js"></script>
   <!-- 活背景（云 / 水面流动）自己读 .gate-art 的底图，不依赖 gate.js -->
   <script src="gate-flow.js"></script>
+  <!-- 门顶的黑洞：three.js 粒子喷流，同样由 gate.js 传门的位置 -->
+  <script src="vendor/three.min.js"></script>
+  <script src="gate-particles.js"></script>
   <script src="gate.js"></script>
 </body>
 

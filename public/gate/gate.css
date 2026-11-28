@@ -201,6 +201,23 @@ body[data-page="gate"] {
 
 .gate.is-ready .gate-fx { opacity: 1; }
 
+/* ---------- 门顶的黑洞（gate-particles.js / three.js） ----------
+   和光尘层同一套坐标、同一个推镜容器。黑球本身是画布里的贴图，
+   不是 DOM 元素：推镜放大时它跟着一起走。 */
+.gate-particles {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.1s var(--ease) 0.45s;
+}
+
+.gate-particles.is-on { opacity: 1; }
+
 /* ---------- 压暗：给顶部工具条和文案留出可读的底 ---------- */
 .gate::before {
   content: "";
@@ -519,4 +536,5 @@ body[data-page="gate"] {
   .gate-card-bar::after { animation: none; transform: scaleX(1); }
   /* 光尘是纯装饰的动效，整个拿掉：脚本那边也不会启动 */
   .gate-fx { display: none; }
+  .gate-particles { display: none; }
 }

@@ -13,16 +13,32 @@ window.YY = (function () {
   /* ------------------------------ 常量 ------------------------------ */
   var FAV_KEY = 'yy-favs';       // 追漫清单（localStorage，存作品 id 数组）
   var TOKEN_KEY = 'yy-token';    // 登录令牌（JWT，仅存前端用于展示用户名）
-  // 后端地址：本地开发（file:// 或 localhost）连 http://localhost:3000，
-  // 部署到服务器后自动走同源 /api/*（否则会把请求发到访客自己的电脑上）。
-  var API_BASE = /^(localhost|127\.0\.0\.1|)$/.test(location.hostname)
-    ? 'http://localhost:3000'
-    : '';
+  // 后端地址：只要是通过 http(s) 打开（本地 3000 / 本地 8000 / 线上 IP:端口），
+  // 一律走同源相对路径 /api/*；只有直接双击 HTML（file://）预览时才回落到本地 3000。
+  // 这样同一份代码在 Node 与 FastAPI 两种后端下都能直接工作。
+  var API_BASE = location.protocol === 'file:' ? 'http://localhost:3000' : '';
 
   var data = window.COMICS || [];
   // 简介与章节目录单独打包（data-detail.js），只有详情页会引：
   // 列表页拿到的 YY.data 里没有 desc / chs，别在别处读这两个字段。
   var detailMap = window.COMIC_DETAIL || {};
+
+  /**
+   * 整体替换数据（供 store.js 在接口数据到达后调用）。
+   * 原地清空再填充，保证 YY.data 的数组引用不变——已经渲染过的模块
+   * 不需要重新绑定，byId/tagStats 等读取函数也会立刻看到新数据。
+   */
+  function replaceData(list, details) {
+    if (Array.isArray(list)) {
+      data.length = 0;
+      for (var i = 0; i < list.length; i++) data.push(list[i]);
+      window.COMICS = data;
+    }
+    if (details && typeof details === 'object') {
+      detailMap = details;
+      window.COMIC_DETAIL = detailMap;
+    }
+  }
 
   /** 1x1 透明 GIF：懒加载图片先占位，有 src 才不会渲染 alt 文字与破图图标 */
   var BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -296,6 +312,7 @@ window.YY = (function () {
 
   return {
     data: data,
+    setData: replaceData,
     blank: BLANK,
     api: API_BASE,
     $: $, $$: $$, esc: esc,

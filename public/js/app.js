@@ -21,7 +21,7 @@
     my: { page: 'my', nav: 'mine' }
   };
 
-  function boot() {
+  function start() {
     var key = document.body.getAttribute('data-page') || '';
     var route = ROUTES[key];
 
@@ -46,6 +46,18 @@
     // 首屏背景动态层：只首页有，内部自己判断 WebGL / 减少动效 / ?fx=0
     if (key === 'home' && YY.heroFx) {
       YY.heroFx.init();
+    }
+  }
+
+  /**
+   * 启动：先让 store 取接口数据（失败自动回退静态 data.js），
+   * 数据就绪后再初始化页面，避免页面渲染到空列表。
+   */
+  function boot() {
+    if (YY.store && YY.store.load) {
+      YY.store.load().then(start, start);
+    } else {
+      start();
     }
   }
 

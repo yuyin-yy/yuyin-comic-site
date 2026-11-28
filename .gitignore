@@ -28,3 +28,11 @@ Thumbs.db
 
 # 本机工具脚本（含本机路径，不入库）
 数据库隧道.vbs
+
+# api 学习项目：虚拟环境、密钥与上传文件
+api/.venv/
+api/.env
+api/storage/uploads/*
+!api/storage/uploads/.gitkeep
+__pycache__/
+*.pyc

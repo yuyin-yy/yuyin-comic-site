@@ -1,0 +1,2604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>嵌入式面试八股 · MCU / RTOS 速查手册</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --text:#171a1f; --body:#2b3138; --muted:#5c6672;
+  --line:#e4e8ee; --line-strong:#d3dae4;
+  --accent:#1d4ed8; --accent-soft:#eef2ff;
+  --hot:#c2410c; --hot-bg:#fff2ea;
+  --warn:#b45309; --warn-bg:#fef6ec;
+  --green:#15803d; --green-bg:#eefaf2;
+  --code-bg:#f4f6f9;
+  --radius:10px;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth; scroll-padding-top:24px;}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  font-size:15px; line-height:1.7; -webkit-font-smoothing:antialiased;
+  display:grid; grid-template-columns:276px minmax(0,1fr);
+}
+
+/* ---------- 侧栏 ---------- */
+.sidebar{
+  position:sticky; top:0; height:100vh; overflow-y:auto;
+  background:#fbfcfd; border-right:1px solid var(--line);
+  padding:22px 16px 28px; display:flex; flex-direction:column; gap:16px;
+}
+.brand{display:flex; flex-direction:column; gap:4px; padding:0 4px 2px;}
+.brand h1{font-size:15px; margin:0; letter-spacing:.2px;}
+.brand span{font-size:11.5px; color:var(--muted); letter-spacing:.6px; text-transform:uppercase;}
+.search{position:relative;}
+.search input{
+  width:100%; padding:8px 10px 8px 30px; font-size:13px; color:var(--text);
+  border:1px solid var(--line-strong); border-radius:8px; background:#fff;
+  font-family:inherit;
+}
+.search input:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft);}
+.search svg{position:absolute; left:9px; top:50%; transform:translateY(-50%); opacity:.45;}
+.search kbd{
+  position:absolute; right:8px; top:50%; transform:translateY(-50%);
+  font-size:10px; color:var(--muted); border:1px solid var(--line-strong);
+  border-radius:4px; padding:0 4px; background:#f8fafc; font-family:inherit;
+}
+.progress-box{padding:0 4px;}
+.progress-label{display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted); margin-bottom:5px;}
+.bar{height:4px; background:#e8ecf2; border-radius:2px; overflow:hidden;}
+.bar i{display:block; height:100%; width:0; background:var(--green); transition:width .3s ease;}
+nav{display:flex; flex-direction:column; gap:1px;}
+nav a{
+  display:flex; align-items:center; gap:8px; justify-content:space-between;
+  padding:7px 9px; border-radius:7px; text-decoration:none;
+  color:var(--body); font-size:13px; line-height:1.4;
+}
+nav a .n{color:#9aa4b2; font-variant-numeric:tabular-nums; font-size:11.5px; min-width:14px;}
+nav a .t{flex:1;}
+nav a .c{font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums;}
+nav a:hover{background:#f0f3f8;}
+nav a.active{background:var(--accent-soft); color:var(--accent); font-weight:600;}
+nav a.active .n, nav a.active .c{color:var(--accent); opacity:.75;}
+.side-actions{margin-top:auto; display:flex; flex-wrap:wrap; gap:6px; padding:8px 4px 0; border-top:1px solid var(--line);}
+.side-actions button{
+  font-family:inherit; font-size:11.5px; color:var(--muted); background:#fff;
+  border:1px solid var(--line-strong); border-radius:6px; padding:5px 8px; cursor:pointer;
+}
+.side-actions button:hover{color:var(--accent); border-color:#b9c6f5; background:var(--accent-soft);}
+
+/* ---------- 主体 ---------- */
+main{padding:44px 52px 140px; max-width:920px;}
+.hero{margin-bottom:32px;}
+.hero .kicker{font-size:12px; letter-spacing:1.4px; text-transform:uppercase; color:var(--accent); font-weight:600;}
+.hero h2{font-size:30px; line-height:1.3; margin:8px 0 10px; letter-spacing:-.4px;}
+.hero p{margin:0 0 16px; color:var(--muted); font-size:14.5px; max-width:64ch;}
+.chips{display:flex; flex-wrap:wrap; gap:8px;}
+.chip{
+  font-size:12px; padding:4px 10px; border-radius:999px;
+  background:#fff; border:1px solid var(--line-strong); color:var(--body);
+}
+.chip b{color:var(--accent); font-variant-numeric:tabular-nums;}
+
+.priority{
+  margin:26px 0 6px; padding:16px 18px; background:#fff;
+  border:1px solid var(--line); border-left:3px solid var(--accent);
+  border-radius:var(--radius);
+}
+.priority h3{margin:0 0 8px; font-size:13px; letter-spacing:.3px;}
+.priority ol{margin:0; padding-left:20px; columns:2; column-gap:28px; font-size:13.5px; color:var(--body);}
+.priority li{margin:3px 0; break-inside:avoid;}
+
+section{margin:44px 0 0;}
+.sec-head{display:flex; align-items:baseline; gap:10px; padding-bottom:10px; border-bottom:1px solid var(--line-strong); margin-bottom:16px;}
+.sec-head .num{
+  font-size:12px; font-weight:700; color:var(--accent); background:var(--accent-soft);
+  padding:2px 7px; border-radius:5px; letter-spacing:.5px;
+}
+.sec-head h2{font-size:20px; margin:0; letter-spacing:-.2px;}
+.sec-head .desc{font-size:12.5px; color:var(--muted); margin-left:auto;}
+
+details.qa{
+  background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+  margin:10px 0; overflow:hidden;
+}
+details.qa[open]{border-color:var(--line-strong); box-shadow:0 1px 3px rgba(16,24,40,.05);}
+summary{
+  list-style:none; cursor:pointer; padding:13px 15px;
+  display:flex; align-items:flex-start; gap:10px; font-weight:600; font-size:14.5px;
+}
+summary::-webkit-details-marker{display:none;}
+summary:hover{background:#fafbfd;}
+.q-text{flex:1; line-height:1.55;}
+.tag{
+  flex:0 0 auto; font-size:10.5px; font-weight:600; padding:2px 6px; border-radius:4px;
+  letter-spacing:.3px; margin-top:2px; white-space:nowrap;
+}
+.tag.hot{color:var(--hot); background:var(--hot-bg);}
+.tag.deep{color:var(--warn); background:var(--warn-bg);}
+.tag.code{color:var(--green); background:var(--green-bg);}
+.chev{flex:0 0 auto; color:#9aa4b2; font-size:16px; line-height:1.2; width:14px; text-align:center; user-select:none;}
+.chev::before{content:"+";}
+details[open] .chev::before{content:"\2212";}
+details[open] summary{border-bottom:1px solid var(--line); background:#fcfdff;}
+.mark{
+  flex:0 0 auto; width:17px; height:17px; margin-top:3px; border:1.5px solid #c6ceda;
+  border-radius:5px; display:flex; align-items:center; justify-content:center;
+  font-size:11px; color:transparent; background:#fff; cursor:pointer; line-height:1;
+}
+.mark:hover{border-color:var(--green);}
+.qa.done .mark{background:var(--green); border-color:var(--green); color:#fff;}
+.qa.done summary{background:#fbfdfb;}
+.qa.done .q-text{color:#4a5563;}
+.gloss-item .mark{display:none;}
+.gloss-item{background:#fcfdfc;}
+.gloss-item summary{font-size:14px;}
+
+.a{padding:4px 16px 16px 18px; color:var(--body); font-size:14px; line-height:1.85;}
+.a > :first-child{margin-top:8px;}
+.a p{margin:9px 0;}
+.a ul,.a ol{margin:9px 0; padding-left:22px;}
+.a li{margin:4px 0;}
+.a strong{color:#111418;}
+.a .lead{color:#111418; font-weight:600;}
+pre{
+  background:var(--code-bg); border:1px solid var(--line); border-left:3px solid #b9c6f5;
+  padding:12px 14px; border-radius:7px; overflow-x:auto; margin:12px 0;
+  font-size:12.8px; line-height:1.7; color:#23303f;
+}
+pre code{font-family:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;}
+:not(pre) > code{background:#eef1f5; border:1px solid #e3e8ef; padding:0 4px; border-radius:4px; font-size:.9em; color:#243b53;}
+table{border-collapse:collapse; width:100%; margin:12px 0; font-size:13px;}
+th,td{border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top;}
+th{background:#f5f7fa; font-weight:600; color:#20262e;}
+tbody tr:nth-child(even){background:#fafbfc;}
+.note,.pitfall{
+  padding:10px 13px; border-radius:7px; margin:12px 0; font-size:13.5px; line-height:1.75;
+}
+.note{background:#f2f6ff; border-left:3px solid #6b8ff0;}
+.pitfall{background:var(--warn-bg); border-left:3px solid var(--warn);}
+.note b,.pitfall b{color:#111418;}
+
+/* 白话解读块 */
+.plain{
+  background:#f3f8f4; border:1px solid #dde9e1; border-left:3px solid #6f9f82;
+  border-radius:7px; padding:10px 13px; margin:10px 0 14px;
+  font-size:13.8px; line-height:1.85; color:#31403a;
+}
+.plain b{
+  display:inline-block; font-size:10.5px; letter-spacing:.8px; font-weight:700;
+  color:#2f6249; background:#e0eee6; border-radius:4px; padding:1px 6px;
+  margin-right:8px; vertical-align:1px;
+}
+.plain em{font-style:normal; color:#1f5540; font-weight:600;}
+
+/* 术语表 */
+.gloss{font-size:13.2px; table-layout:fixed;}
+.gloss th:first-child, .gloss td:first-child{width:118px;}
+.gloss th:nth-child(2), .gloss td:nth-child(2){width:46%;}
+.gloss td:first-child{white-space:nowrap; font-weight:600; color:#1c2b35;}
+.gloss td:nth-child(2){min-width:200px;}
+.gloss td:nth-child(3){color:#4c5866;}
+.gloss code{font-size:12.4px;}
+.legend{display:flex; flex-wrap:wrap; gap:14px; margin:14px 0 4px; font-size:12.5px; color:var(--muted);}
+.legend span{display:flex; align-items:center; gap:6px;}
+.legend i{width:11px; height:11px; border-radius:3px; display:inline-block;}
+.empty{
+  display:none; padding:28px; text-align:center; color:var(--muted); font-size:13.5px;
+  background:#fff; border:1px dashed var(--line-strong); border-radius:var(--radius);
+}
+footer{margin-top:56px; padding-top:18px; border-top:1px solid var(--line); color:#8b95a3; font-size:12px;}
+
+@media (max-width:980px){
+  body{grid-template-columns:1fr;}
+  .sidebar{position:static; height:auto; border-right:none; border-bottom:1px solid var(--line);}
+  nav{flex-direction:row; flex-wrap:wrap;}
+  nav a .c{display:none;}
+  main{padding:28px 20px 90px;}
+  .hero h2{font-size:24px;}
+  .priority ol{columns:1;}
+}
+@media print{
+  body{display:block; background:#fff; font-size:11.5pt;}
+  .sidebar,.side-actions,.mark,.chev{display:none !important;}
+  main{max-width:none; padding:0;}
+  details.qa{border:1px solid #ddd; break-inside:avoid; page-break-inside:avoid; margin:8px 0;}
+  details.qa summary{background:#fff !important;}
+  details[open] summary{border-bottom:1px solid #eee;}
+  pre{white-space:pre-wrap;}
+}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <h1>嵌入式面试八股</h1>
+    <span>MCU · RTOS · 底层</span>
+  </div>
+
+  <div class="search">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+      <circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/>
+    </svg>
+    <input id="q" type="search" placeholder="搜索题目 / 关键字" autocomplete="off">
+    <kbd>/</kbd>
+  </div>
+
+  <div class="progress-box">
+    <div class="progress-label"><span>掌握进度</span><span id="prog-text">0 / 0</span></div>
+    <div class="bar"><i id="prog-bar"></i></div>
+  </div>
+
+  <nav id="toc"></nav>
+
+  <div class="side-actions">
+    <button id="expand">展开全部</button>
+    <button id="collapse">折叠全部</button>
+    <button id="reset">清空进度</button>
+    <button onclick="window.print()">打印 / 存 PDF</button>
+  </div>
+</aside>
+
+<main>
+  <header class="hero">
+    <div class="kicker">Interview Handbook</div>
+    <h2>嵌入式软件岗面试八股<br>MCU / RTOS 主线</h2>
+    <p>每道题分两层读：先看绿底的「白话」块——用生活类比和具体数字把这道题讲成人话；再看下面的正式答案——术语、机制、取舍与追问，用于面试作答。开头另附 50 多条术语的白话对照表，遇到生词随时回查。</p>
+    <div class="chips">
+      <span class="chip">题目 <b id="total-1">0</b></span>
+      <span class="chip">白话解读 <b id="plain-n">0</b></span>
+      <span class="chip">术语速查 <b id="gloss-n">0</b></span>
+      <span class="chip">🔥 高频 <b id="hot-n">0</b></span>
+    </div>
+    <div class="legend">
+      <span><i style="background:#e0eee6;border:1px solid #6f9f82"></i>白话：先讲人话 + 类比</span>
+      <span><i style="background:#f2f6ff;border:1px solid #6b8ff0"></i>补充：延伸背景</span>
+      <span><i style="background:#fef6ec;border:1px solid #d97706"></i>坑点：易错与追问</span>
+      <span><i style="background:#f4f6f9;border:1px solid #b9c6f5"></i>代码：可直接改</span>
+    </div>
+
+    <div class="priority">
+      <h3>时间不够，先背这 12 题</h3>
+      <ol>
+        <li>volatile 的作用与三条铁律</li>
+        <li>结构体对齐规则与 sizeof 计算</li>
+        <li>内存分区：.data / .bss / 堆 / 栈</li>
+        <li>中断响应全过程与压栈内容</li>
+        <li>临界区：关中断 vs BASEPRI</li>
+        <li>中断里为什么不能调用普通 RTOS API</li>
+        <li>FreeRTOS 上下文切换与 PendSV</li>
+        <li>优先级反转与优先级继承</li>
+        <li>configMAX_SYSCALL_INTERRUPT_PRIORITY 配错的后果</li>
+        <li>阻塞 / 非阻塞、死锁四条件</li>
+        <li>I2C 时序、仲裁与死锁恢复</li>
+        <li>HardFault 定位方法</li>
+      </ol>
+    </div>
+  </header>
+
+  <section id="gloss" data-num="00" data-title="白话术语表">
+    <div class="sec-head">
+      <span class="num">00</span><h2>白话术语表</h2><span class="desc">读正文卡住时，回这里查一行</span>
+    </div>
+
+    <details class="qa gloss-item" id="q0-1" open>
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">C 语言与内存（12 个词）</span>
+        <span class="tag">基础</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>怎么看</b>这三列分别是：术语、<em>一句话人话</em>、<em>类比或例子</em>。不用背，混个眼熟，正文遇到时回来对一眼即可。</div>
+        <table class="gloss">
+          <thead><tr><th>术语</th><th>一句话白话</th><th>类比 / 例子</th></tr></thead>
+          <tbody>
+            <tr><td>宏（预处理）</td><td>编译前先做的「文字替换」，不做类型检查，也不聪明</td><td><code>#define N 10</code> 只是把正文里的 N 换成 10</td></tr>
+            <tr><td>volatile</td><td>告诉编译器「这变量会背着程序变」，每次必须回内存重读</td><td>黑板上写的通知，别抄到小本子上，每次抬头看黑板</td></tr>
+            <tr><td>原子操作</td><td>一步做完、中间不许被打断的操作</td><td><code>i++</code> 是「读—加—写」三步，不是原子</td></tr>
+            <tr><td>可重入</td><td>函数执行到一半被再次进入，也不会算错</td><td>只用自家草稿纸（栈），不碰公共白板（全局变量）</td></tr>
+            <tr><td>栈 Stack</td><td>函数调用和局部变量的临时区，自动分配自动回收</td><td>一摞盘子，用完就从最上面拿走</td></tr>
+            <tr><td>堆 Heap</td><td><code>malloc</code> 要来的内存，手动申请、手动还</td><td>公共仓库，随便找空位，用久了到处是窟窿</td></tr>
+            <tr><td>内存对齐</td><td>变量地址要落在 4/8 的整数倍上，CPU 才能一把取走</td><td>停车按车位停，摩托占一格，汽车就得等下一格</td></tr>
+            <tr><td>大小端</td><td>多字节数字在内存里的字节顺序：低位在前是小端</td><td>0x11223344 小端存成 44 33 22 11</td></tr>
+            <tr><td>段 Section</td><td>链接器给数据分的区，决定放 Flash 还是 RAM</td><td>代码进 .text，有初值的全局进 .data，没初值进 .bss</td></tr>
+            <tr><td>位掩码 Mask</td><td>用一串 0/1 挑出或改掉指定的位</td><td><code>x &amp; 0x0F</code> 只留低 4 位，其余清零</td></tr>
+            <tr><td>静态分配</td><td>编译时就把内存定死，运行时不申请</td><td>先划好固定车位，谁用谁停，绝不会「找不到位」</td></tr>
+            <tr><td>内存碎片</td><td>空闲总量够、但不连续，大块申请仍然失败</td><td>停车场到处是单空位，大巴就是停不进来</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <details class="qa gloss-item" id="q0-2">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">芯片、总线与调试（17 个词）</span>
+        <span class="tag">基础</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <table class="gloss">
+          <thead><tr><th>术语</th><th>一句话白话</th><th>类比 / 例子</th></tr></thead>
+          <tbody>
+            <tr><td>外设寄存器</td><td>芯片里的「开关面板」，写一个值就等于操作了硬件</td><td>写 <code>GPIOA-&gt;ODR</code> 就是让引脚变高变低</td></tr>
+            <tr><td>存储器映射</td><td>外设也被编成地址，像访问内存一样访问硬件</td><td>0x40020014 这个「地址」其实是 GPIO 的输出口</td></tr>
+            <tr><td>位带 Bit-band</td><td>把某一位单独映射成一个地址，写它就是原子改这一位</td><td>给每个抽屉配一把独立钥匙，不用开整排柜子</td></tr>
+            <tr><td>中断 / 异常</td><td>硬件打断 CPU，让它先处理紧急事件，完了再回来</td><td>写报告时电话响，接完电话接着写</td></tr>
+            <tr><td>ISR</td><td>中断服务函数——被打断后自动去执行的那段代码</td><td>急救流程，必须短，几微秒内结束</td></tr>
+            <tr><td>NVIC</td><td>内核里的中断管家，管排队、优先级、开关</td><td>医院分诊台，决定谁先看</td></tr>
+            <tr><td>抢占优先级</td><td>决定「能不能插队打断别人」</td><td>急诊可以打断普通门诊</td></tr>
+            <tr><td>临界区</td><td>一段不能被打断的代码，通常靠关中断保护</td><td>数钱时先锁门，数完再开</td></tr>
+            <tr><td>上下文</td><td>任务被打断时手里的现场：寄存器 + 栈</td><td>游戏存档，换人前存，回来读档</td></tr>
+            <tr><td>栈帧</td><td>一次函数调用在栈上占的那一小块</td><td>每办一件事领一个文件袋，办完还回去</td></tr>
+            <tr><td>MSP / PSP</td><td>两个栈指针：总栈给中断用，任务栈给任务用</td><td>公司两个前台，互不占地方</td></tr>
+            <tr><td>向量表</td><td>一张「异常号 → 处理函数地址」的目录</td><td>紧急电话簿，第 3 条是「硬件故障打给谁」</td></tr>
+            <tr><td>VTOR</td><td>告诉内核「电话簿搬到哪了」</td><td>Bootloader 跳 App 时必须换这本簿子</td></tr>
+            <tr><td>推挽 / 开漏</td><td>推挽能主动输出高和低；开漏只能拉低，高靠上拉</td><td>开漏像共用一根绳子，谁都能往下拽，松手就回高</td></tr>
+            <tr><td>上拉电阻</td><td>把线默认拉到高电平的电阻，开漏电路必需</td><td>没人拽绳子时，靠弹簧把它拉回去</td></tr>
+            <tr><td>差分信号</td><td>用两根线的电压差表示 0/1，干扰会互相抵消</td><td>两人同时被同样推一下，相对距离不变</td></tr>
+            <tr><td>半双工</td><td>同一时刻只能一个方向说话</td><td>对讲机：说完必须松按键才能听</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <details class="qa gloss-item" id="q0-3">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">DMA、故障与升级（8 个词）</span>
+        <span class="tag">基础</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <table class="gloss">
+          <thead><tr><th>术语</th><th>一句话白话</th><th>类比 / 例子</th></tr></thead>
+          <tbody>
+            <tr><td>DMA</td><td>专职搬运工，外设和内存之间搬数据不占 CPU</td><td>你只管下单，搬完他拍你一下（中断）</td></tr>
+            <tr><td>Cache 一致性</td><td>CPU 有缓存、DMA 不看缓存，两边可能看到不同值</td><td>你记的是旧笔记，仓库早就改了货</td></tr>
+            <tr><td>看门狗</td><td>定时炸弹，必须按期「报平安」，否则复位</td><td>保安每小时打卡，漏打就报警</td></tr>
+            <tr><td>非对齐访问</td><td>从不是 4 的倍数地址读 int，轻则变慢重则死机</td><td>让人从半块砖的位置开始搬一整块砖</td></tr>
+            <tr><td>HardFault</td><td>内核兜底的「猝死」异常，多数是野指针或栈溢出</td><td>猝死，但留了验尸报告（CFSR + PC）</td></tr>
+            <tr><td>MPU</td><td>内存保护单元，只管权限（能读/能写/禁入），不做地址翻译</td><td>门口保安：这层楼不让进，踩线就报警</td></tr>
+            <tr><td>Bootloader</td><td>开机先跑的小程序，负责校验、跳转、升级、回滚</td><td>双系统手机：新系统起不来就退回旧的</td></tr>
+            <tr><td>PWM</td><td>用「开多久关多久」的比例模拟平均电压</td><td>灯一闪一闪很快，眼睛看到的是「半亮」</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <details class="qa gloss-item" id="q0-4">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">RTOS（16 个词）</span>
+        <span class="tag">基础</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <table class="gloss">
+          <thead><tr><th>术语</th><th>一句话白话</th><th>类比 / 例子</th></tr></thead>
+          <tbody>
+            <tr><td>任务 Task</td><td>RTOS 里的独立小流程，有自己的栈和优先级</td><td>公司里的员工，各干各的活</td></tr>
+            <tr><td>调度器</td><td>决定「下一个谁上 CPU」的那段代码</td><td>排班经理，谁急谁先上</td></tr>
+            <tr><td>抢占</td><td>高优先级任务一到，立刻顶掉正在跑的低优先级</td><td>老板找你，手头的事先放下</td></tr>
+            <tr><td>时间片</td><td>同优先级的任务轮流各跑一个 tick</td><td>几个人轮流用同一台电脑，一人十分钟</td></tr>
+            <tr><td>tick</td><td>系统心跳，通常 1 ms 一次，延时的最小单位</td><td>节拍器，所有定时都跟着它数</td></tr>
+            <tr><td>阻塞 Blocked</td><td>任务主动让出 CPU 去等事件，等到了再回来</td><td>等快递时先去睡觉，别一直站门口看</td></tr>
+            <tr><td>信号量</td><td>一面旗子，通知「有事件了」或「还剩几个资源」</td><td>停车场显示屏：还有 3 个位</td></tr>
+            <tr><td>互斥量</td><td>一把带主人的钥匙，谁拿谁用，支持优先级继承</td><td>厕所钥匙挂在门口，一次只进一人</td></tr>
+            <tr><td>优先级反转</td><td>低优先级拿着锁被中优先级抢占，高优先级干等</td><td>拿钥匙的人被拉去开会，等厕所的人急死</td></tr>
+            <tr><td>优先级继承</td><td>持锁者被临时提到等待者的优先级，赶紧用完释放</td><td>让拿钥匙的人先别开会，先去开门</td></tr>
+            <tr><td>死锁</td><td>双方各持一半资源互相等待，永远解不开</td><td>两人各拿一半工具，都等对方先松手</td></tr>
+            <tr><td>队列 Queue</td><td>值拷贝的快递柜，可多对多，支持阻塞等待</td><td>把东西放进格子，对方来取，不用见面</td></tr>
+            <tr><td>任务通知</td><td>直接拍某个任务肩膀，最快，但只能一对一</td><td>发微信单聊，比群公告快</td></tr>
+            <tr><td>事件组</td><td>一组开关，可等「全部满足」或「任一满足」</td><td>四个条件都打勾才放行</td></tr>
+            <tr><td>TCB</td><td>任务的档案袋，存栈指针、优先级、状态</td><td>员工档案：岗位、进度、联系方式</td></tr>
+            <tr><td>栈水位</td><td>历史上栈用得最深时的剩余量，用来看栈够不够</td><td>看水箱最低水位，判断会不会见底</td></tr>
+          </tbody>
+        </table>
+        <div class="note"><b>没找到某个词？</b>正文每道题的绿底「白话」块里通常会就地解释，直接在左上角搜索框输入这个词即可。</div>
+      </div>
+    </details>
+  </section>
+
+  <section id="ch1" data-num="01" data-title="C 语言与内存">
+    <div class="sec-head">
+      <span class="num">01</span><h2>C 语言与内存</h2><span class="desc">几乎每场必问，答错直接减分</span>
+    </div>
+
+    <details class="qa" id="q1-1">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">volatile 的作用是什么？哪些场景必须加？它能保证原子性吗？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>编译器很「聪明」：看到你反复读同一个变量，会把它抄进寄存器，之后不再去内存取。可这个变量如果是中断或硬件改的，你读到的一直是旧值。加 volatile 就是告诉编译器「别抄，每次回原地址看」。经典例子：<code>while (!flag);</code> 不加会变成永不退出的死循环。</div>
+        <p><span class="lead">结论：</span><code>volatile</code> 告诉编译器「这个对象的值可能在程序控制流之外被改变」，因此禁止把它缓存到寄存器、禁止删除「看似冗余」的读写、禁止跨访问重排。它 <strong>不保证原子性</strong>，也 <strong>不提供内存屏障语义</strong>。</p>
+        <p><span class="lead">三个必须加的场景：</span></p>
+        <ul>
+          <li><strong>存储器映射的外设寄存器</strong>：<code>#define GPIOA_ODR (*(volatile uint32_t*)0x40020014)</code>。不加则连续两次写可能被合并成一次。</li>
+          <li><strong>中断服务程序与主循环共享的变量</strong>：主循环 <code>while(!flag);</code> 不加 volatile 会被优化成死循环。</li>
+          <li><strong>多任务共享、由其他上下文修改的标志</strong>：RTOS 中的就绪标志、DMA 完成标志。</li>
+        </ul>
+        <p><span class="lead">为什么不能保证原子性：</span><code>i++</code> 编译成「读 → 加 → 写」三条指令，任何时刻都可能被中断打断。Cortex-M 上对齐的 32 位单次读写是原子的，但读改写不是。</p>
+<pre><code>volatile uint32_t cnt;
+cnt++;                       /* 不是原子操作 */
+
+/* 正确做法 1：临界区 */
+taskENTER_CRITICAL();
+cnt++;
+taskEXIT_CRITICAL();
+
+/* 正确做法 2：GCC 内建原子操作 */
+__atomic_add_fetch(&amp;cnt, 1, __ATOMIC_SEQ_CST);</code></pre>
+        <div class="pitfall"><b>常见追问：</b>「volatile 变量在多核之间同步够不够？」不够。弱内存序架构（Cortex-A）需要 <code>DMB</code>/<code>DSB</code> 或 <code>__atomic</code> 系列保证可见性与顺序，volatile 只约束编译器，不约束 CPU 与 Cache。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q1-2">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">static 关键字有哪三种含义？分别用在什么场景？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>像给变量办居住证：函数里加 static，函数退出它也不消失，值留到下次调用；给全局变量或函数加 static，办的是门禁卡——只允许本文件的人用。注意它<em>不</em>等于线程安全，多任务同时改仍会打架。</div>
+        <p><span class="lead">三种含义，本质是「改变链接属性」与「改变存储期」：</span></p>
+        <table>
+          <thead><tr><th>位置</th><th>作用</th><th>典型用途</th></tr></thead>
+          <tbody>
+            <tr><td>函数内 <code>static</code> 局部变量</td><td>存储期变为整个程序运行期，只初始化一次，值跨调用保持；仍在 <code>.data</code>/<code>.bss</code> 而非栈上</td><td>状态机当前状态、计数器、懒初始化缓存</td></tr>
+            <tr><td>文件作用域 <code>static</code> 全局变量</td><td>内部链接，仅本编译单元可见</td><td>模块私有状态，避免命名污染</td></tr>
+            <tr><td>文件作用域 <code>static</code> 函数</td><td>内部链接，仅本文件可调用</td><td>驱动内部辅助函数</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">两个易错点：</span>① <code>static</code> 局部变量<strong>不是线程安全的</strong>，多任务下会互相踩；② 在头文件里写 <code>static</code> 变量，每个包含它的 .c 都会生成独立副本，看似共享实则各一份。</p>
+        <div class="note"><b>加分回答：</b>嵌入式里更推荐「模块 + 访问函数」封装私有状态，而不是暴露 <code>static</code> 全局；这样便于加锁和单元测试打桩。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q1-3">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">const 修饰指针的四种组合怎么区分？const 变量放在哪个段？</span>
+        <span class="tag">基础</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>读法像读句子：const 在星号<em>左边</em>，修饰「里面的东西不能改」；在星号<em>右边</em>，修饰「这个指针不能改指向」。<code>const char *p</code> 是「指着一间不能装修的房子」；<code>char * const p</code> 是「房子能装修，但地址写死了搬不走」。</div>
+        <p><span class="lead">读法：从变量名往外读，const 在 * 左边修饰「指向的内容」，在 * 右边修饰「指针本身」。</span></p>
+<pre><code>const char *p;         /* 指向常量的指针：*p 不可改，p 可改 */
+char const *p;         /* 同上，写法等价 */
+char * const p;        /* 常量指针：p 不可改，*p 可改 */
+const char * const p;  /* 两者都不可改 */</code></pre>
+        <p><span class="lead">放在哪个段：</span>文件作用域且带初值的 <code>const</code> 通常进 <code>.rodata</code>（Flash），不占 RAM；但 <strong>函数内的局部 const 仍可能在栈上</strong>，除非被优化成常量。指针本身是否为常量，取决于 const 的位置。</p>
+        <div class="pitfall"><b>陷阱：</b><code>const</code> 修饰的局部数组在 C 中不保证进 Flash；要确保放 Flash，用 <code>static const</code> 文件作用域，或编译器扩展（如 <code>__attribute__((section(".rodata")))</code>）。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q1-4">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">结构体内存对齐规则是什么？sizeof 怎么算？#pragma pack(1) 有什么代价？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>CPU 取数不是按字节抠，而是习惯 4 字节一把抓，所以变量地址最好落在 4 的倍数上。char 占 1 字节，后面得垫 3 个空字节，int 才能对齐。于是 <code>{char; int; short;}</code> 实际占 12 字节而不是 7 字节——垫出来的 5 个字节就是「停车位空着也不能停摩托」的代价。</div>
+        <p><span class="lead">三条规则：</span></p>
+        <ol>
+          <li>每个成员的偏移量必须是 <code>min(成员自身对齐, pack 值)</code> 的整数倍，不足则填充。</li>
+          <li>结构体总大小必须是<strong>最大成员对齐数</strong>（受 pack 限制）的整数倍，末尾补 padding。</li>
+          <li>嵌套结构体按其内部最大对齐数对齐。</li>
+        </ol>
+<pre><code>struct A { char a; int b; short c; };
+/* a@0, pad 1~3, b@4~7, c@8~9, pad 10~11  → sizeof = 12, align = 4 */
+
+struct B { char a; short b; char c; };
+/* a@0, pad@1, b@2~3, c@4, pad@5          → sizeof = 6,  align = 2 */
+
+#pragma pack(1)
+struct C { char a; int b; short c; };      /* sizeof = 7，无填充 */</code></pre>
+        <p><span class="lead">pack(1) 的代价：</span>成员地址不再对齐，Cortex-M0/M0+ 上非对齐访问直接 HardFault；M3/M4 上普通 <code>LDR</code>/<code>STR</code> 可容忍但 <code>LDM</code>/<code>STM</code>、浮点、独占访问不行，且总线可能拆成两次访问，性能下降、丧失原子性。</p>
+        <div class="note"><b>工程做法：</b>协议报文用 <code>pack(1)</code> 时，访问字段用 <code>memcpy</code> 到对齐的局部变量，不要直接取成员地址；或按对齐规则手工排布成员（大类型在前）以消除填充。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q1-5">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">如何判断大小端？为什么嵌入式必须关心它？</span>
+        <span class="tag">基础</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>数字 0x11223344 在内存里像一串珠子：小端把尾巴 44 放最前，大端把头 11 放最前。两台设备各按自己习惯读，同一个数就会变成 0x44332211。所以跨设备通信必须约定顺序，不能直接强转指针「读过来」。</div>
+<pre><code>/* 方法 1：联合体，最常用 */
+int is_little_endian(void) {
+    union { uint32_t i; uint8_t c[4]; } u = { .i = 0x11223344 };
+    return u.c[0] == 0x44;          /* 小端：低字节在低地址 */
+}
+
+/* 方法 2：取首字节地址 */
+int is_le2(void) {
+    uint32_t v = 0x11223344;
+    return *(uint8_t *)&amp;v == 0x44;
+}</code></pre>
+        <p><span class="lead">为什么关心：</span>① 跨设备/跨平台通信要约定字节序——网络字节序、Modbus、CAN 报文多为<strong>大端</strong>，而 x86/ARM 通常是<strong>小端</strong>；② 用联合体或指针强转解析协议会因字节序出错，必须显式 <code>htons</code>/<code>ntohl</code> 或按字节组装；③ Flash 中的多字节参数、Bootloader 与 App 共享的结构体、DMA 搬运的帧头都要统一。</p>
+        <p><span class="lead">追问「ARM 能配成大端吗」：</span>经典 ARM 支持 BE32/BE8 两种大端模式，但 Cortex-M 固定小端（M7 可选 BE8），实际项目中几乎不切换。</p>
+      </div>
+    </details>
+
+    <details class="qa" id="q1-6">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">.text / .data / .bss / heap / stack 分别放什么？启动时谁负责初始化？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>把 Flash 想成印刷厂（断电内容还在），RAM 想成草稿纸（断电就清空）。有初值的全局变量，初值印在厂里，开机时搬到草稿纸（.data）；没初值的，直接把草稿纸擦干净就行（.bss）。所以 .bss 不占 Flash——这也是嵌入式省 Flash 的关键。</div>
+        <table>
+          <thead><tr><th>段</th><th>内容</th><th>位置</th><th>初始化责任</th></tr></thead>
+          <tbody>
+            <tr><td><code>.text</code></td><td>机器码、中断向量表、字符串常量</td><td>Flash</td><td>烧录时写入</td></tr>
+            <tr><td><code>.rodata</code></td><td>const 全局数据、查找表</td><td>Flash</td><td>烧录时写入</td></tr>
+            <tr><td><code>.data</code></td><td>已初始化的非零全局/静态变量</td><td>Flash 存初值，运行时在 RAM</td><td><strong>启动代码从 Flash 拷贝到 RAM</strong></td></tr>
+            <tr><td><code>.bss</code></td><td>未初始化或初值为 0 的全局/静态变量</td><td>RAM</td><td><strong>启动代码清零</strong></td></tr>
+            <tr><td>heap</td><td><code>malloc</code> 动态分配</td><td>RAM</td><td>由 C 库/RTOS 管理</td></tr>
+            <tr><td>stack</td><td>局部变量、函数调用帧、中断压栈</td><td>RAM（Cortex-M 向下增长）</td><td>复位时由向量表第 0 项设定 MSP</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">为什么 .bss 不占 Flash：</span>初值全为 0，无需存储，只需记录「起始地址 + 长度」，启动时 <code>memset</code> 即可，这是嵌入式节省 Flash 的关键设计。</p>
+        <div class="pitfall"><b>常见追问：</b>「局部变量一定在栈上吗？」不一定。被 <code>static</code> 修饰、被编译器提升为常量、或寄存器分配后可能不在栈上。「栈溢出会怎样？」覆盖相邻 RAM，可能改写全局变量或堆，表现为随机死机，需靠水位监测/MPU/哨兵字检测。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q1-7">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">宏定义有哪些典型陷阱？为什么常用 do { } while(0) 包裹？</span>
+        <span class="tag">基础</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>宏是「文字替换」，不是函数。写 <code>#define SQR(x) x*x</code>，调用 <code>SQR(1+2)</code> 会被拼成 <code>1+2*1+2</code>，结果是 5 而不是 9。多语句宏用 <code>do{...}while(0)</code> 包起来，是为了让它在 if/else 里算「一条语句」，不多出一个分号把 else 顶掉。</div>
+        <p><span class="lead">三类陷阱：</span>① 缺括号导致优先级错误；② 参数被多次求值；③ 多语句宏在 <code>if/else</code> 中被拆散。</p>
+<pre><code>#define SQR(x)   x * x           /* 错：SQR(1+2) → 1+2*1+2 = 5 */
+#define SQR2(x)  ((x) * (x))     /* 对，但 SQR2(i++) 仍会自增两次 */
+#define MAX(a,b) ((a) > (b) ? (a) : (b))   /* 仍有重复求值 */
+
+/* 多语句宏：do{}while(0) 保证是单条语句 */
+#define LOG(fmt, ...) do {          \
+        printf("[%s] " fmt, __func__, ##__VA_ARGS__); \
+        fflush(stdout);             \
+    } while (0)</code></pre>
+        <p><span class="lead">为什么不用 <code>{ }</code> 直接包：</span><code>if (x) LOG(); else ...</code> 中花括号结尾的分号会断开 if/else，编译报错；<code>do{}while(0)</code> 结尾天然带分号，语义完整。</p>
+        <p><span class="lead">替代方案：</span>带类型检查与调试信息的场景用 <code>static inline</code> 函数，可设断点、可传参求值一次；需要「泛型」时才用宏。</p>
+      </div>
+    </details>
+
+    <details class="qa" id="q1-8">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">有符号与无符号混合运算有哪些坑？sizeof 比较的经典错误是什么？</span>
+        <span class="tag">基础</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>有符号和无符号一起运算时，C 会把负数当成「巨大的正数」。所以 <code>-1 &lt; sizeof(x)</code> 永远不成立——比较时 -1 被转成了 4294967295。写循环时用无符号变量做 <code>i &gt;= 0</code> 也会变成死循环。</div>
+        <p><span class="lead">整型提升规则：</span>当有符号与无符号同宽度混合时，有符号数被转换为无符号，负数变成极大正数。</p>
+<pre><code>int a = -1;
+if (a &lt; sizeof(int)) { }     /* 恒假：-1 被转成 SIZE_MAX */
+
+for (unsigned i = 10; i &gt;= 0; i--) { }   /* 死循环 */
+
+uint8_t x = 200, y = 100;
+if ((uint8_t)(x + y) &gt; 255) { }          /* 整型提升到 int，加法不溢出，判断无效 */</code></pre>
+        <p><span class="lead">工程规避：</span>① 循环计数器用 <code>int</code> 或明确边界；② 比较前显式强转同一类型；③ 编译开 <code>-Wsign-compare</code> / <code>-Wconversion</code>；④ 涉及位运算和协议字段一律用 <code>uint32_t</code> 等定宽类型（<code>stdint.h</code>），避免 <code>int</code> 宽度随平台变化。</p>
+      </div>
+    </details>
+
+    <details class="qa" id="q1-9">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">malloc 在嵌入式里有什么问题？替代方案有哪些？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>malloc 像「去公共仓库随便找空位」：找多久不确定，用久了到处是窟窿，大件就塞不进去。嵌入式更爱「提前划格子」——静态分配或固定大小内存池，要哪格拿哪格，一步到位，永远不会碎片化。</div>
+        <p><span class="lead">四个问题：</span></p>
+        <ul>
+          <li><strong>不确定性</strong>：分配时间取决于空闲链表形态，最坏情况不可预测，破坏实时性。</li>
+          <li><strong>碎片</strong>：反复分配释放后，总空闲够但连续块不足，分配失败。</li>
+          <li><strong>线程不安全</strong>：多数嵌入式 libc 的 <code>malloc</code> 未加锁，多任务并发会破坏堆。</li>
+          <li><strong>失败处理缺失</strong>：返回 NULL 后若未判空即解引用，直接 HardFault。</li>
+        </ul>
+        <p><span class="lead">替代方案（按推荐度）：</span></p>
+        <table>
+          <thead><tr><th>方案</th><th>适用</th><th>特点</th></tr></thead>
+          <tbody>
+            <tr><td>静态分配 / 编译期确定</td><td>绝大多数嵌入式场景</td><td>零碎片、零不确定性，最安全</td></tr>
+            <tr><td>固定大小内存池（free list）</td><td>同构对象频繁申请释放</td><td>O(1) 分配，无外部碎片，浪费可控</td></tr>
+            <tr><td>FreeRTOS <code>heap_4</code></td><td>需要动态创建任务/队列</td><td>首次适配 + 相邻合并，仍有碎片</td></tr>
+            <tr><td>TLSF / 分级分配器</td><td>较大 RAM、需通用分配</td><td>近似 O(1)，碎片优于 malloc</td></tr>
+          </tbody>
+        </table>
+        <div class="note"><b>加分点：</b>FreeRTOS 提供 <code>xTaskCreateStatic</code>、<code>xQueueCreateStatic</code> 等静态创建接口，配合 <code>configSUPPORT_STATIC_ALLOCATION</code> 可完全去掉堆，适合安全认证（ISO 26262 / IEC 61508）项目。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q1-10">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">什么是可重入函数？哪些标准库函数不可重入？递归为什么在 MCU 上危险？</span>
+        <span class="tag">进阶</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>函数算到一半被中断打断，中断里又调了一次同一个函数，两次互相踩对方的数据——这就是「不可重入」。典型如 <code>printf</code>，内部有共享缓冲。类比：你正在填表，别人抢走笔改了数字，你接着填就全乱了。</div>
+        <p><span class="lead">可重入 = 函数在执行过程中被再次进入（中断或多任务）仍能得到正确结果。条件：</span>不使用静态/全局可变数据、不返回指向静态区的指针、不调用不可重入函数、所有状态在栈上。</p>
+        <p><span class="lead">典型不可重入：</span><code>printf</code>（内部有 stdout 缓冲与锁）、<code>malloc/free</code>、<code>strtok</code>（用静态指针，改用 <code>strtok_r</code>）、<code>localtime</code>（改 <code>localtime_r</code>）、<code>rand</code>。</p>
+        <p><span class="lead">递归的危险：</span>① 栈大小按静态估算，递归深度随输入变化，深递归直接栈溢出；② 栈溢出常无声覆盖相邻数据；③ 每次调用开销固定，实时性差。工程上用迭代 + 显式栈替代，并限制最大深度。</p>
+<pre><code>/* 反例：中断与主循环同时调用，输出交错 */
+void log_val(int v) { printf("v=%d\n", v); }
+
+/* 正解：环形缓冲 + 单消费者任务，或 SEGGER RTT */
+void log_val_isr(int v) { ring_put(&amp;log_rb, v); }   /* ISR 只入队 */</code></pre>
+      </div>
+    </details>
+
+    <details class="qa" id="q1-11">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">如何原子地置位/清零寄存器某一位？为什么直接 |= 会有竞态？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b><code>REG |= (1&lt;&lt;5)</code> 实际是「读出来—改一下—写回去」三步，中途被中断打断，中断改的位会在你写回时被抹掉。BSRR 是硬件给的「直接置位开关」：写一下就生效，不用先读，所以没有竞态。</div>
+        <p><span class="lead">原因：</span><code>REG |= (1&lt;&lt;n)</code> 是「读 → 或 → 写」三步，若在读写之间发生中断且中断也修改同一寄存器，中断的修改会被覆盖丢失。</p>
+        <p><span class="lead">四种解法：</span></p>
+        <ol>
+          <li><strong>硬件原子寄存器</strong>：STM32 的 <code>GPIOx-&gt;BSRR</code>（低 16 位置位、高 16 位复位）、<code>USART-&gt;ICR</code> 写 1 清零，天然无竞态。</li>
+          <li><strong>位带（bit-band）</strong>：Cortex-M3/M4 把每个 bit 映射为一个 32 位字，读写即原子。</li>
+          <li><strong>关中断临界区</strong>：<code>__disable_irq()</code> / <code>taskENTER_CRITICAL()</code>，简单但增加中断延迟。</li>
+          <li><strong>互斥访问指令</strong>：<code>LDREX/STREX</code>（M3+）或 <code>__atomic_fetch_or</code>。</li>
+        </ol>
+<pre><code>/* 有竞态 */
+GPIOA-&gt;ODR |= (1 &lt;&lt; 5);
+
+/* 无竞态：BSRR 写 1 生效，写 0 无影响 */
+GPIOA-&gt;BSRR = (1U &lt;&lt; 5);        /* 置位 */
+GPIOA-&gt;BSRR = (1U &lt;&lt; (5 + 16)); /* 复位 */</code></pre>
+        <div class="pitfall"><b>追问：</b>「BSRR 能做到读改写之外的原子性吗？」它只解决单 bit 置位/复位；多字段配置（如同时改时钟源和分频）仍需关中断或确保仅在初始化阶段单线程访问。</div>
+      </div>
+    </details>
+  </section>
+
+  <section id="ch2" data-num="02" data-title="体系结构与启动">
+    <div class="sec-head">
+      <span class="num">02</span><h2>体系结构与启动</h2><span class="desc">区分「会用库」与「懂芯片」</span>
+    </div>
+
+    <details class="qa" id="q2-1">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">Cortex-M 的寄存器组有哪些？MSP / PSP 双堆栈有什么用？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>像公司设两个前台：中断永远走 MSP（总前台），任务走 PSP（各部门前台）。任务把自己的前台堆满了，也淹不到总前台。RTOS 切换任务时，只需把 PSP 换成另一个任务的栈顶，不用搬东西。</div>
+        <p><span class="lead">寄存器组（R0–R15）：</span></p>
+        <table>
+          <thead><tr><th>寄存器</th><th>别名 / 作用</th></tr></thead>
+          <tbody>
+            <tr><td>R0–R12</td><td>通用寄存器，R0–R3 用于传参与返回值</td></tr>
+            <tr><td>R13</td><td>SP 栈指针，<strong>物理上有两个</strong>：MSP（主栈）、PSP（进程栈）</td></tr>
+            <tr><td>R14</td><td>LR 链接寄存器，保存返回地址；异常中保存 EXC_RETURN</td></tr>
+            <tr><td>R15</td><td>PC 程序计数器</td></tr>
+            <tr><td>xPSR</td><td>组合状态：APSR（N/Z/C/V/Q）+ IPSR（当前异常号）+ EPSR（T 位等）</td></tr>
+            <tr><td>PRIMASK / BASEPRI / FAULTMASK</td><td>中断屏蔽控制</td></tr>
+            <tr><td>CONTROL</td><td>bit0 特权级、bit1 选择 SP（0=MSP，1=PSP）、bit2 FPCA</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">双堆栈的价值：</span>异常/中断固定使用 MSP，任务使用 PSP。这样<strong>任务栈溢出不会立刻破坏异常处理栈</strong>，且 RTOS 切换任务只需换一个 PSP 值，不必搬栈。上下文切换的本质就是「把 PSP 指向新任务的栈帧」。</p>
+        <div class="pitfall"><b>易错：</b>裸机程序从不切换 CONTROL，全程用 MSP；一旦引入 RTOS，第一个任务启动时通过 SVC 把 CONTROL 的 bit1 置 1，此后任务态用 PSP。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q2-2">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">从上电复位到 main() 之间，芯片做了什么？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>上电那一瞬间 CPU 还没有「脑子」，它只会做两件事：从地址 0x0 读出栈顶放哪，从 0x4 读出第一条指令在哪。就像开机先看门牌号（栈），再看第一张任务单（Reset 函数），然后才进 main。</div>
+        <ol>
+          <li><strong>取向量表前两项</strong>：地址 <code>0x0000_0000</code> 读出 MSP 初值写入 SP；<code>0x0000_0004</code> 读出 <code>Reset_Handler</code> 地址写入 PC。这就是为什么链接脚本要把向量表放在 Flash 起始。</li>
+          <li><strong>Reset_Handler</strong>：先调用 <code>SystemInit()</code>（配置时钟源、PLL、Flash 等待周期、向量表偏移），再进入 C 运行时初始化。</li>
+          <li><strong>分散加载（scatter load）</strong>：把 <code>.data</code> 初值从 Flash 拷到 RAM；把 <code>.bss</code> 清零。这一步由启动文件或链接器生成的表驱动。</li>
+          <li><strong>C 库初始化</strong>：<code>__libc_init_array</code> 调用 C++ 全局对象构造函数与 <code>__attribute__((constructor))</code> 函数。</li>
+          <li><strong>跳转 main</strong>：此时栈、堆、静态区均已就绪。</li>
+        </ol>
+<pre><code>/* 启动文件片段（GCC 风格） */
+void Reset_Handler(void) {
+    SystemInit();                       /* 时钟/Flash 等待周期 */
+    memcpy(&amp;_sdata, &amp;_sidata, (size_t)&amp;_edata - (size_t)&amp;_sdata);
+    memset(&amp;_sbss, 0, (size_t)&amp;_ebss - (size_t)&amp;_sbss);
+    __libc_init_array();
+    main();
+    for (;;) { }                        /* main 不应返回 */
+}</code></pre>
+        <div class="note"><b>追问「为什么 main 返回要死循环」：</b>返回地址无意义，若 <code>main</code> 真的 return，会跳到未定义地址触发 HardFault。工业代码通常在 <code>for(;;)</code> 里放看门狗喂狗与故障处理。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q2-3">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">中断向量表的结构是什么？Bootloader 跳转时如何重定位？</span>
+        <span class="tag deep">进阶</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>向量表就是一张「紧急电话簿」：第 3 条写着「硬件故障打给谁」，第 16 条之后是各外设的号码。Bootloader 跳到 App 时要换一本新簿子（改 VTOR），否则出了事还在打老号码，直接跑飞。</div>
+        <p><span class="lead">结构：</span>一张 4 字节对齐的函数地址数组。前 16 项为系统异常（第 0 项是 MSP 初值，第 1 项 Reset，第 2 项 NMI，第 3 项 HardFault，……第 14 项 PendSV，第 15 项 SysTick），第 16 项起为外设中断，顺序由芯片厂商固定。</p>
+        <p><span class="lead">重定位方法：</span>写 <code>SCB-&gt;VTOR</code>（向量表偏移寄存器），要求地址按 128 字节（部分实现 32 字节）对齐。</p>
+<pre><code>#define APP_ADDR  0x08010000U
+
+typedef void (*app_entry_t)(void);
+
+void jump_to_app(void) {
+    uint32_t sp = *(volatile uint32_t *)APP_ADDR;
+    uint32_t pc = *(volatile uint32_t *)(APP_ADDR + 4);
+
+    if ((sp &amp; 0x2FFE0000U) != 0x20000000U) return;  /* 栈顶合法性检查 */
+
+    __disable_irq();
+    SCB-&gt;VTOR = APP_ADDR;              /* 关键：重定位向量表 */
+    __set_MSP(sp);
+    ((app_entry_t)pc)();
+}</code></pre>
+        <div class="pitfall"><b>三个必做检查：</b>① 跳转前关闭所有外设中断并清除挂起位，否则旧中断会跳进 App 的向量表；② 校验栈顶落在 RAM 范围、复位向量落在 Flash 范围，防止跳转到空片；③ App 的链接地址必须与 <code>APP_ADDR</code> 一致，并在 App 的 <code>SystemInit</code> 里再次设置 VTOR。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q2-4">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">位带（bit-band）是什么？解决什么问题？哪些内核支持？</span>
+        <span class="tag deep">进阶</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>平常改一位要「读整字节—改—写回」，位带把这一个 bit 单独映射成一个地址，写这个地址就等于原子地改那一位。像给每个抽屉配一把独立钥匙，不用先开整排柜子再翻。</div>
+        <p><span class="lead">原理：</span>把某段内存的每个 bit 映射到别名区的一个 32 位字。对别名区地址做普通读写，硬件转换为对原始位的原子「读改写」。</p>
+        <ul>
+          <li>SRAM 位带区 <code>0x2000_0000–0x200F_FFFF</code> → 别名区 <code>0x2200_0000</code> 起</li>
+          <li>外设位带区 <code>0x4000_0000–0x400F_FFFF</code> → 别名区 <code>0x4200_0000</code> 起</li>
+          <li>换算：<code>alias = base + (addr - origin)*32 + bit*4</code></li>
+        </ul>
+<pre><code>#define BITBAND(addr, bit) \
+  ((volatile uint32_t *)(0x42000000U + (((uint32_t)(addr) - 0x40000000U) &lt;&lt; 5) + ((bit) &lt;&lt; 2)))
+
+*BITBAND(&amp;GPIOA-&gt;ODR, 5) = 1;   /* 原子置位，无需临界区 */</code></pre>
+        <p><span class="lead">支持情况：</span>Cortex-M3/M4 支持；<strong>M0/M0+ 不支持</strong>（可用 <code>LDREX/STREX</code> 也没有，只能关中断或用厂商提供的置位寄存器）；M7 可选支持。实际项目中优先用 <code>BSRR</code> 这类硬件置位寄存器，位带更多用于历史代码与 SRAM 标志位。</p>
+      </div>
+    </details>
+
+    <details class="qa" id="q2-5">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">MPU 和 MMU 的区别？MCU 上的 MPU 实际用来做什么？</span>
+        <span class="tag deep">进阶</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>MMU 是「把虚拟门牌翻译成真实门牌」，MPU 不翻译，只在门口放保安：这块区域只读、那块禁止进入。踩线立刻报警（MemManage 异常），而不是悄悄把数据改坏。MCU 上它主要用来抓栈溢出和野指针。</div>
+        <table>
+          <thead><tr><th></th><th>MMU</th><th>MPU</th></tr></thead>
+          <tbody>
+            <tr><td>地址转换</td><td>有（虚拟 → 物理页表）</td><td><strong>无</strong>，只做权限与属性检查</td></tr>
+            <tr><td>粒度</td><td>页（4KB 起）</td><td>区域（32 字节起，数量有限，如 8/16 个）</td></tr>
+            <tr><td>典型平台</td><td>Cortex-A + Linux</td><td>Cortex-M / R（FreeRTOS-MPU）</td></tr>
+            <tr><td>开销</td><td>TLB、页表遍历</td><td>几乎零开销，仅总线检查</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">MCU 上的四个实用场景：</span></p>
+        <ol>
+          <li><strong>栈溢出检测</strong>：任务栈底部放一个不可访问区域，溢出立即 MemManage Fault 而不是静默破坏数据。</li>
+          <li><strong>任务隔离</strong>：FreeRTOS-MPU 让任务只能访问自己的区域，防止野指针跨任务破坏。</li>
+          <li><strong>只读保护</strong>：把 <code>.rodata</code> 与 Flash 配为只读，捕获写常量区的 Bug。</li>
+          <li><strong>空指针捕获</strong>：把地址 0 附近配为不可访问，解引用空指针立即异常。</li>
+        </ol>
+        <div class="note"><b>面试话术：</b>「MPU 不带来地址空间扩展，只带来故障早发现。它的价值在安全认证项目里特别明显——把随机死机变成可定位的异常。」</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q2-6">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">非对齐访问在 Cortex-M 上会怎样？为什么结构体要避免踩这个坑？</span>
+        <span class="tag">进阶</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>int 要求从 4 的倍数地址开始。你让它从 0x20000001 这种「半格」位置读 4 字节：M0 直接 HardFault 死机，M4 会拆成两次读——变慢，而且被中断打断时可能读到「半新半旧」的值。</div>
+        <p><span class="lead">分内核：</span>Cortex-M0/M0+ <strong>完全不支持</strong>非对齐访问，触发 HardFault（UNALIGNED）；M3/M4 对单次 <code>LDR</code>/<code>STR</code> 支持（硬件拆成两次总线访问），但 <code>LDM/STM</code>、浮点访问、<code>LDREX/STREX</code> 不支持；M7 默认允许但可通过 CCR.UNALIGN_TRP 配置为陷阱。</p>
+        <p><span class="lead">真实踩坑路径：</span>协议结构体用 <code>pack(1)</code> 后直接 <code>uint32_t *p = &amp;frame.len;</code> 解引用，在 M0 上必然 HardFault；在 M4 上偶发数据错误（因为丧失了原子性，被中断打断后读到半新半旧的值）。</p>
+        <p><span class="lead">工程规范：</span>① 结构体成员按大小降序排列，自然对齐；② 必须紧凑时用 <code>memcpy</code> 取值而非取地址；③ 用 <code>__attribute__((aligned(4)))</code> 约束关键缓冲区；④ 用 <code>offsetof</code> 静态断言检查布局。</p>
+<pre><code>_Static_assert(offsetof(frame_t, len) % 4 == 0, "len must be 4-byte aligned");
+
+uint32_t len;
+memcpy(&amp;len, &amp;frame-&gt;len, sizeof(len));   /* 对齐安全 */</code></pre>
+      </div>
+    </details>
+
+    <details class="qa" id="q2-7">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">看门狗怎么用才真正有效？为什么喂狗不能放在定时器中断里？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>看门狗是一只定时炸弹，程序必须按期「报平安」，否则复位。关键是：报平安必须代表「所有任务都活着」。如果把喂狗放在定时器中断里，等于在炸弹旁边装了个自动按键——主程序早死机了，它还在按。</div>
+        <p><span class="lead">两类看门狗：</span><strong>独立看门狗（IWDG）</strong>用内部 LSI，主时钟挂了也能工作，只能防「程序跑飞」；<strong>窗口看门狗（WWDG）</strong>由 APB 时钟驱动，且要求在规定窗口内喂——喂太早也复位，能额外检测「程序跑得过快/跳转错乱」。</p>
+        <p><span class="lead">有效喂狗的三条原则：</span></p>
+        <ol>
+          <li><strong>喂狗条件由「所有关键任务健康」共同决定</strong>：每个任务置自己的标志位，主循环检查全部置位后才喂狗并清标志。</li>
+          <li><strong>喂狗放在最低优先级任务或主循环</strong>，不要放中断——否则主循环死锁、中断仍在跑，看门狗形同虚设。</li>
+          <li><strong>长耗时操作要分段喂</strong>：Flash 擦除、大批量计算时，把操作切成小块，每块结束喂一次，并保持状态机可恢复。</li>
+        </ol>
+<pre><code>/* 多任务健康检查式喂狗 */
+if (atomic_load(&amp;task_a_alive) &amp;&amp; atomic_load(&amp;task_b_alive) &amp;&amp;
+    atomic_load(&amp;task_c_alive)) {
+    atomic_store(&amp;task_a_alive, 0);
+    atomic_store(&amp;task_b_alive, 0);
+    atomic_store(&amp;task_c_alive, 0);
+    HAL_IWDG_Refresh(&amp;hiwdg);
+}</code></pre>
+        <div class="pitfall"><b>追问「调试时看门狗一直复位怎么办」：</b>用调试器冻结看门狗（DBGMCU 的 DBG_IWDG_STOP 位），或在调试构建里用宏关闭，绝不要在正式固件里留关闭开关。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q2-8">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">MCU 的低功耗模式有哪几级？唤醒后需要注意什么？</span>
+        <span class="tag">进阶</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>睡觉分三档：打盹（Sleep，CPU 停、外设还醒）、深睡（Stop，时钟全停但记忆还在）、冬眠（Standby，除了闹钟全断电）。醒来第一件事是重新对表——睡的时候时钟停了，不重配 PLL 就跑不动。</div>
+        <p><span class="lead">以 STM32 为例，由浅到深：</span></p>
+        <table>
+          <thead><tr><th>模式</th><th>停什么</th><th>保留什么</th><th>唤醒</th><th>典型电流</th></tr></thead>
+          <tbody>
+            <tr><td>Sleep</td><td>CPU 时钟</td><td>所有外设与 RAM</td><td>任意中断</td><td>mA 级</td></tr>
+            <tr><td>Stop</td><td>所有时钟（含 PLL）</td><td>RAM、寄存器</td><td>EXTI 线</td><td>µA 级</td></tr>
+            <tr><td>Standby</td><td>1.8V 域断电</td><td>备份域、RTC、备份寄存器</td><td>WKUP 引脚、RTC、IWDG</td><td>~1 µA</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">唤醒后的四件事：</span>① <strong>时钟恢复</strong>——Stop/Standby 唤醒后系统默认回到 HSI，必须重新配置 PLL 与外设时钟；② <strong>外设重初始化</strong>——Stop 模式下部分外设寄存器丢失，需重新配置 UART/SPI/DMA；③ <strong>区分复位与唤醒</strong>——读 <code>RCC-&gt;CSR</code> 的 SBF/WUF 标志，Standby 唤醒等价于一次复位，全局变量会被重新初始化；④ <strong>清除唤醒标志</strong>，否则下次进入会立即被唤醒。</p>
+        <div class="note"><b>功耗优化清单：</b>未用 GPIO 配为模拟输入（避免浮空漏电）、关闭未用外设时钟、降低主频与内核电压、用 DMA 代替 CPU 搬运、缩短唤醒后活跃时间（占空比优化）、注意调试器连接会阻止进入低功耗。</div>
+      </div>
+    </details>
+  </section>
+
+  <section id="ch3" data-num="03" data-title="中断与异常">
+    <div class="sec-head">
+      <span class="num">03</span><h2>中断与异常</h2><span class="desc">实时系统的核心，必考</span>
+    </div>
+
+    <details class="qa" id="q3-1">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">中断响应的全过程是什么？硬件自动压栈了哪些寄存器？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>进中断前，硬件自动把 8 个寄存器塞进栈——相当于「一键存档」；出中断再读档。所以中断函数里可以放心用 R0-R3，不怕弄脏原程序的现场。这也是为什么中断能几微秒内进出。</div>
+        <p><span class="lead">六个阶段（Cortex-M）：</span></p>
+        <ol>
+          <li><strong>采样与裁决</strong>：外设置位中断挂起位，NVIC 按抢占优先级选出最高者。</li>
+          <li><strong>压栈（硬件自动）</strong>：把 <code>xPSR, PC, LR, R12, R3, R2, R1, R0</code> 共 8 个字压入<strong>当前使用的栈</strong>（任务态用 PSP，异常态用 MSP）。若使能 FPU 且 CONTEXT 使用浮点，追加 <code>S0–S15, FPSCR</code>（lazy stacking 延迟到首次浮点指令）。</li>
+          <li><strong>取向量</strong>：从向量表读 ISR 入口地址。</li>
+          <li><strong>更新状态</strong>：IPSR 写入异常号，LR 写入 <code>EXC_RETURN</code>（如 <code>0xFFFFFFFD</code> 表示返回任务态用 PSP）。</li>
+          <li><strong>执行 ISR</strong>：此时处于 Handler 模式，特权级，可访问全部资源。</li>
+          <li><strong>异常返回</strong>：向 PC 写 <code>EXC_RETURN</code> 触发出栈，恢复现场。</li>
+        </ol>
+        <div class="note"><b>为什么只压 8 个寄存器：</b>C 调用约定中 R0–R3、R12 是易失的（caller-saved），硬件压栈后 ISR 可自由使用；R4–R11 由被调用者保存，若 ISR 要用则由编译器自己压栈。这让中断延迟固定且极小（12 周期左右）。</div>
+        <div class="pitfall"><b>常见追问「中断延迟怎么算」：</b>= 最长不可屏蔽区（临界区）+ 当前 ISR 执行时间 + 压栈时间（12 周期）+ 取向量。要在设计阶段用 GPIO 翻转 + 示波器实测，而不是估算。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q3-2">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">抢占优先级与子优先级的区别？优先级分组怎么理解？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>抢占优先级决定「能不能插队打断别人」，子优先级只决定「两个人同时排队时谁先」。类比：抢占是「能不能闯进会议室」，子优先级是「门口排队顺序」——后者永远不能把人从会议室里赶出来。</div>
+        <p><span class="lead">结论：</span>只有<strong>抢占优先级</strong>能决定「能否打断正在执行的中断」；<strong>子优先级</strong>只在多个中断同时挂起时决定谁先执行，不参与嵌套。</p>
+        <p><span class="lead">分组机制：</span>优先级寄存器宽度固定（如 4 位），通过 <code>NVIC_SetPriorityGrouping()</code> 把这几位切成「抢占位 + 子优先级位」。例如分组 2 表示 2 位抢占（4 级）+ 2 位子优先级（4 级）。</p>
+<pre><code>/* CMSIS：数值越小，优先级越高 */
+NVIC_SetPriorityGrouping(3);                 /* 3 位抢占 + 1 位子优先级 */
+NVIC_SetPriority(USART1_IRQn, 5);            /* 抢占 2，子优先级 1 */
+NVIC_EnableIRQ(USART1_IRQn);</code></pre>
+        <p><span class="lead">工程建议：</span>项目初期就确定分组并写进文档，全项目统一；不要在不同模块里各自改分组（分组是全局的，改一次会影响所有已配置的中断）。</p>
+        <div class="pitfall"><b>典型事故：</b>某中断配了最高抢占优先级却在里面做长耗时处理，导致其他中断全部被延迟；或 <code>configASSERT</code> 未开，把优先级配成 0（最高）还调用 FreeRTOS API，直接击穿内核临界区。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q3-3">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">尾链（tail-chaining）和迟到（late arrival）是什么？对实时性有什么意义？</span>
+        <span class="tag deep">进阶</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>一个中断刚处理完，下一个已经在门口等着——硬件不做出栈再压栈的重复动作，直接接着干，省下约 12 个周期。像接力赛交棒不停步。迟到则是「还在存档时来了更急的电话」，先接急的，回头再办原来的。</div>
+        <p><span class="lead">尾链：</span>一个 ISR 返回时若已有其他中断挂起，处理器跳过「出栈 + 压栈」的完整恢复流程，直接进入下一个 ISR，节省约 12 个时钟周期。这让背靠背中断的吞吐显著提升。</p>
+        <p><span class="lead">迟到：</span>在压栈阶段（尚未进入 ISR 主体）来了更高优先级中断，处理器先改取该更高优先级中断的向量，等它执行完再回到原中断——<strong>不会重复压栈</strong>，因此高优先级中断的响应延迟几乎不受影响。</p>
+        <p><span class="lead">面试意义：</span>这两点说明「中断嵌套的额外开销比想象中小」，但不能成为在 ISR 里写长逻辑的理由。ISR 依然要短——因为长 ISR 会推迟同优先级和低优先级中断，且增加栈峰值。</p>
+      </div>
+    </details>
+
+    <details class="qa" id="q3-4">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">临界区保护的两种方式：关中断与 BASEPRI 有什么区别？各自代价是什么？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>关中断（PRIMASK）是「整栋楼锁门，谁也别进」；BASEPRI 是「只拦级别不够的人」，老板（高优先级中断）照进。RTOS 用后者，因为不能让电机控制这类中断被延迟。代价是临界区越长，被推迟的中断越多。</div>
+        <table>
+          <thead><tr><th></th><th>PRIMASK（<code>__disable_irq</code>）</th><th>BASEPRI（<code>__set_BASEPRI</code>）</th></tr></thead>
+          <tbody>
+            <tr><td>屏蔽范围</td><td>所有可屏蔽中断（除 NMI、HardFault）</td><td>只屏蔽优先级数值 <strong>≥</strong> 阈值的中断（即逻辑优先级更低者）</td></tr>
+            <tr><td>是否影响高实时性中断</td><td>影响，全部延迟</td><td>不影响，高优先级中断照常响应</td></tr>
+            <tr><td>典型使用</td><td>裸机短临界区、启动早期</td><td>RTOS 内核（FreeRTOS 的 <code>taskENTER_CRITICAL</code>）</td></tr>
+            <tr><td>嵌套</td><td>需自己计数或保存/恢复 PRIMASK</td><td>同样需保存原值</td></tr>
+          </tbody>
+        </table>
+<pre><code>/* 可嵌套的临界区（FreeRTOS 内部简化示意） */
+uint32_t base = __get_BASEPRI();
+__set_BASEPRI(configMAX_SYSCALL_INTERRUPT_PRIORITY);
+/* --- 临界区 --- */
+__set_BASEPRI(base);</code></pre>
+        <p><span class="lead">代价与原则：</span>临界区越长，中断延迟越大。三条纪律：① 临界区内不做耗时运算、不调用可能阻塞的函数；② 能用原子指令/无锁结构就不用临界区；③ 临界区只保护「共享数据的读改写」，把数据准备搬到区外。</p>
+        <div class="note"><b>区分：</b><code>taskENTER_CRITICAL</code> 关的是「FreeRTOS 可管理的中断」；<code>vTaskSuspendAll</code> 只挂起调度器、<strong>不关中断</strong>，适合较长的临界区，但区内不能调用任何会阻塞的 API。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q3-5">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">中断服务函数里绝对不能做什么？为什么？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>中断是「插播广告」，必须几微秒讲完。你在广告里煲电话粥（延时、printf、等 I2C），正片（其他中断和任务）全被卡住；printf 还不可重入，可能直接死锁在内部锁上。</div>
+        <table>
+          <thead><tr><th>禁止事项</th><th>原因</th></tr></thead>
+          <tbody>
+            <tr><td>阻塞 / 延时（<code>vTaskDelay</code>、<code>HAL_Delay</code>）</td><td>ISR 不是任务，没有自己的栈上下文可供切换；阻塞会导致系统挂起或断言失败</td></tr>
+            <tr><td>调用非 <code>FromISR</code> 版本的 RTOS API</td><td>内部会关调度器/进入临界区并可能阻塞，破坏内核状态</td></tr>
+            <tr><td><code>malloc/free</code></td><td>不可重入、耗时不确定，且多数实现非线程安全</td></tr>
+            <tr><td><code>printf</code> / 浮点格式化</td><td>不可重入、耗时长（115200 波特率下 1 字节约 87 µs），可能死锁在 stdio 锁上</td></tr>
+            <tr><td>长循环、大量计算、阻塞式 I2C/SPI 读写</td><td>推迟同/低优先级中断，增加系统抖动</td></tr>
+            <tr><td>喂看门狗</td><td>主循环已死时仍会喂，失去保护意义</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">正确写法：</span>ISR 只做「清标志 + 取数据 + 通知任务」，把处理放到任务里。用信号量/任务通知唤醒，配合 <code>FromISR</code> 与 <code>portYIELD_FROM_ISR</code>。</p>
+<pre><code>void USART1_IRQHandler(void) {
+    BaseType_t woken = pdFALSE;
+    uint8_t b = (uint8_t)(USART1-&gt;DR);        /* 读数据即清标志 */
+    ring_put(&amp;rx_rb, b);                       /* 只入环形缓冲 */
+    vTaskNotifyGiveFromISR(rx_task, &amp;woken);   /* 唤醒处理任务 */
+    portYIELD_FROM_ISR(woken);
+}</code></pre>
+      </div>
+    </details>
+
+    <details class="qa" id="q3-6">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">中断与主循环共享变量，只加 volatile 够吗？如何保证一致性？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>volatile 只保证「每次都去内存看」，但你看的时候别人可能正改到一半。64 位变量会被拆成两次读，读到「上半截新、下半截旧」。就像抄一页正在被人修改的账本——必须让对方停手（临界区），或用双缓冲 + 序号核对。</div>
+        <p><span class="lead">不够。volatile 只解决「编译器优化」，不解决「原子性与顺序」。</span></p>
+        <p><span class="lead">按数据宽度分情况：</span></p>
+        <ul>
+          <li><strong>单字节 / 对齐的 32 位标志</strong>：Cortex-M 上单次读写是原子的，<code>volatile</code> 足够（但读改写仍不安全）。</li>
+          <li><strong>64 位或多字段结构体</strong>：读写可能被中断打断，读到「半新半旧」的数据。用临界区保护，或双缓冲 + 序号（seqlock）。</li>
+          <li><strong>读改写（计数、状态累加）</strong>：必须关中断或用原子指令。</li>
+        </ul>
+<pre><code>/* seqlock：读侧无锁，写侧临界区，适合高频读取 */
+typedef struct { volatile uint32_t seq; int32_t x, y; } shared_t;
+
+void write_shared(shared_t *s, int32_t x, int32_t y) {
+    taskENTER_CRITICAL();
+    s-&gt;seq++;                 /* 奇数 = 正在写 */
+    s-&gt;x = x; s-&gt;y = y;
+    s-&gt;seq++;                 /* 偶数 = 写完 */
+    taskEXIT_CRITICAL();
+}
+
+bool read_shared(shared_t *s, int32_t *x, int32_t *y) {
+    uint32_t s1 = s-&gt;seq;
+    if (s1 &amp; 1U) return false;
+    *x = s-&gt;x; *y = s-&gt;y;
+    return s-&gt;seq == s1;      /* 序号变了说明被打断，重读 */
+}</code></pre>
+        <div class="note"><b>更简单的工程做法：</b>用 RTOS 队列传递数据，天然无共享内存问题；或「ISR 只写、任务只读、单字节标志」的最小耦合设计。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q3-7">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">PendSV 和 SVC 分别是什么？为什么上下文切换要用 PendSV？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>上下文切换不能在中断里硬来，否则会踩到正在嵌套的中断栈。PendSV 被设成最低优先级的「待办事项」：等所有中断都忙完，才安静地换人。SVC 则是主动敲门，用来从普通代码进入特权服务。</div>
+        <p><span class="lead">SVC（Supervisor Call）：</span>同步异常，由指令 <code>SVC #n</code> 主动触发，用于从非特权态进入特权态执行系统服务。RTOS 用它启动第一个任务（此时才把 CONTROL 切到 PSP）。</p>
+        <p><span class="lead">PendSV（Pendable Service Call）：</span>可挂起的异步异常，软件写 <code>ICSR.PENDSVSET</code> 置位，等当前所有更高优先级中断处理完后才执行。FreeRTOS 把它配为<strong>最低优先级</strong>，专门用于上下文切换。</p>
+        <p><span class="lead">为什么必须用 PendSV：</span></p>
+        <ol>
+          <li><strong>不打断中断</strong>：若在 SysTick ISR 里直接切换上下文，会与正在嵌套的中断冲突（中断栈与任务栈混用）。</li>
+          <li><strong>可延迟到安全点</strong>：切换请求可能发生在任何临界区/中断里，置位 PendSV 让它「攒到」所有中断退出后再执行。</li>
+          <li><strong>统一入口</strong>：所有切换路径（tick 到期、任务阻塞、ISR 唤醒高优先级任务）都归一到 PendSV，代码只需维护一份汇编。</li>
+        </ol>
+<pre><code>/* 触发切换（任何上下文都可调用） */
+#define portYIELD()  (*((volatile uint32_t *)0xE000ED04) = (1UL &lt;&lt; 28))
+
+/* PendSV_Handler 核心：保存 R4-R11 + PSP，调用 vTaskSwitchContext，恢复新任务 */
+__asm void PendSV_Handler(void) {
+    MRS   r0, PSP
+    STMDB r0!, {r4-r11}        /* 手工保存被调用者保存寄存器 */
+    /* ... 更新 TCB、选择新任务 ... */
+    LDMIA r0!, {r4-r11}
+    MSR   PSP, r0
+    BX    LR                   /* EXC_RETURN，硬件出栈剩余的 8 个 */
+}</code></pre>
+      </div>
+    </details>
+
+    <details class="qa" id="q3-8">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">中断优先级配置错误会导致什么现象？为什么最终表现为 HardFault？</span>
+        <span class="tag deep">进阶</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>你把一个「老板级」中断配成能调用 RTOS 接口，内核锁门时锁不住他，他闯进去改了内核的链表；几天后某次遍历取到野地址，就 HardFault 了。所以现象是「偶发死机、改几行代码又好了」——根因在更早的并发错误。</div>
+        <p><span class="lead">三类典型错误与现象：</span></p>
+        <table>
+          <thead><tr><th>错误</th><th>现象</th></tr></thead>
+          <tbody>
+            <tr><td>中断优先级数值小于 <code>configMAX_SYSCALL_INTERRUPT_PRIORITY</code>，却调用 <code>FromISR</code> API</td><td>该中断不受 BASEPRI 屏蔽，内核临界区失效 → 就绪链表被破坏、断言触发或随机 HardFault</td></tr>
+            <tr><td>优先级分组未设置（默认全为抢占位），把「子优先级」当抢占用</td><td>预期不嵌套的中断发生了嵌套，共享数据被破坏</td></tr>
+            <tr><td>同一抢占优先级的中断互相等待对方释放资源</td><td>死锁（同级不能抢占，谁都不让）</td></tr>
+            <tr><td>在中断里调用 <code>vTaskDelay</code> 等阻塞 API</td><td><code>configASSERT</code> 失败，或 <code>xPortSysTickHandler</code> 异常</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">为什么落到 HardFault：</span>内核数据结构（就绪链表、队列、TCB）被并发破坏后，某次链表遍历会取到非法指针，<code>LDR</code> 访问未映射地址 → BusFault；若 BusFault 未使能，升级为 HardFault。所以 <strong>HardFault 往往只是「最终现场」，根因在更早的并发错误</strong>。</p>
+        <div class="pitfall"><b>必做防护：</b>开发阶段打开 <code>configASSERT</code> 并定义 <code>vAssertCalled</code> 打印文件名与行号；开启 <code>configCHECK_FOR_STACK_OVERFLOW=2</code>；把 UsageFault/BusFault/MemManage 单独使能并写独立 handler，定位速度提升一个数量级。</div>
+      </div>
+    </details>
+  </section>
+
+  <section id="ch4" data-num="04" data-title="通信总线">
+    <div class="sec-head">
+      <span class="num">04</span><h2>通信总线</h2><span class="desc">UART / I2C / SPI / CAN / 485</span>
+    </div>
+
+    <details class="qa" id="q4-1">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">UART 的帧格式是什么？波特率误差能容忍多少？不定长数据怎么接收？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>串口没有时钟线，全靠双方「数拍子」，拍子差 2% 以上，收到第 8 位就采错点。不定长数据像听人说话，靠「停顿」判断一句说完——IDLE 空闲中断就是听这个停顿；再配合 DMA，CPU 全程不用管。</div>
+        <p><span class="lead">帧格式：</span>空闲高电平 → 起始位（1 位低）→ 数据位（5–9 位，通常 8 位，LSB 先发）→ 可选校验位（奇/偶）→ 停止位（1/1.5/2 位高）。异步，无时钟线，靠双方约定的波特率采样。</p>
+        <p><span class="lead">误差容忍：</span>接收端在每位中点采样。累计 10 位帧内误差超过约半位就会错位，工程上要求<strong>总误差 &lt; 2%</strong>，高可靠场景控制在 1% 以内。误差来源：MCU 时钟源精度（内部 RC 常 ±1~2%，外部晶振 ±20 ppm）、分频取整误差。</p>
+<pre><code>/* 误差计算 */
+baud_error = (actual_baud - expected_baud) / expected_baud * 100%;</code></pre>
+        <p><span class="lead">不定长接收的三种方案：</span></p>
+        <table>
+          <thead><tr><th>方案</th><th>原理</th><th>适用</th></tr></thead>
+          <tbody>
+            <tr><td>逐字节中断 + 环形缓冲</td><td>每字节进 ISR 入队，任务侧解析</td><td>低速、简单、CPU 开销可接受</td></tr>
+            <tr><td><strong>DMA + IDLE 空闲中断</strong></td><td>DMA 循环搬运，总线空闲触发 IDLE 中断，读 NDTR 算本次长度</td><td>高速、变长帧，最常用</td></tr>
+            <tr><td>DMA + 超时定时器</td><td>用定时器模拟 3.5 字符间隔判帧</td><td>无 IDLE 标志的芯片 / Modbus</td></tr>
+          </tbody>
+        </table>
+<pre><code>/* STM32 HAL：DMA + IDLE 收不定长帧 */
+void USART1_IRQHandler(void) {
+    if (__HAL_UART_GET_FLAG(&amp;huart1, UART_FLAG_IDLE)) {
+        __HAL_UART_CLEAR_IDLEFLAG(&amp;huart1);
+        uint16_t total = RX_BUF_SIZE;
+        uint16_t remain = __HAL_DMA_GET_COUNTER(huart1.hdmarx);
+        uint16_t len = total - remain;
+        frame_push(rx_buf, len);          /* 交给解析任务 */
+    }
+}</code></pre>
+        <div class="pitfall"><b>易错：</b>DMA 循环模式下 <code>remain</code> 会在过半/回绕时跳变；重启 DMA 前必须先 <code>HAL_UART_DMAStop</code> 再重新 <code>HAL_UART_Receive_DMA</code>，否则 IDLE 只触发一次。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q4-2">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">I2C 的完整时序是什么？时钟拉伸、总线仲裁、死锁恢复怎么处理？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>I2C 两根线都接上拉，设备只能「往下拽」，不能主动推高——像一群人共用一根绳子，谁都能拽低，松手就回高。这样多人同时开口（仲裁）时，拽得狠的赢，而且不会打架烧器件。死锁就是某个从机一直拽着不放，主机得手动敲 9 下时钟让它松手。</div>
+        <p><span class="lead">基本时序：</span>空闲（SCL/SDA 均高，开漏 + 上拉）→ <strong>起始</strong>（SCL 高时 SDA 下降）→ 7 位地址 + R/W 位 → 从机 <strong>ACK</strong>（第 9 个时钟拉低 SDA）→ 数据传输（每字节 8 位 + 1 位 ACK）→ <strong>停止</strong>（SCL 高时 SDA 上升）。读操作需要<strong>重复起始</strong>切换方向。</p>
+        <p><span class="lead">时钟拉伸（clock stretching）：</span>从机来不及处理时拉低 SCL，主机必须检测并等待。软件模拟 I2C 若不做拉伸检测，会在从机忙时读到错误数据；硬件 I2C 一般自动支持，但要确认从机支持且主机时钟配置允许。</p>
+        <p><span class="lead">仲裁：</span>多主机同时发起时靠「线与」逐位仲裁——发 1 却读到 0 的主机立即退出（转从机或重试），<strong>不破坏已发送的数据</strong>。这也是为什么 I2C 必须开漏，不能推挽。</p>
+        <p><span class="lead">死锁成因与恢复：</span>主机复位/掉电时若从机正输出 0，会一直拉低 SDA，主机无法产生起始条件。恢复序列：</p>
+<pre><code>/* 手动发 9 个 SCL 时钟，让从机把剩余位吐完，再发 STOP */
+for (int i = 0; i &lt; 9; i++) {
+    SCL_LOW();  delay_us(5);
+    SCL_HIGH(); delay_us(5);
+}
+SDA_LOW();  delay_us(5);   /* 制造 STOP 条件 */
+SCL_HIGH(); delay_us(5);
+SDA_HIGH(); delay_us(5);</code></pre>
+        <div class="note"><b>硬件设计要点：</b>上拉电阻由总线电容与速率决定（100 kHz 常用 4.7 kΩ，400 kHz 常用 2.2 kΩ，1 MHz 用 1 kΩ 以下）；长距离或多设备要算总线电容（&lt;400 pF）；不同电压域器件需电平转换。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q4-3">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">SPI 的四种模式怎么确定？为什么 Mode 0 和 Mode 3 最常用？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>SPI 四根线，主设备发时钟，数据在时钟的某个边沿被「拍照」。CPOL/CPHA 就是约定：空闲时时钟是高还是低、用上升沿还是下降沿拍。Mode0 和 Mode3 最常见，因为都在上升沿采样，符合大多数芯片的习惯。</div>
+        <p><span class="lead">两个参数：</span><code>CPOL</code> 决定空闲电平（0 = 低，1 = 高）；<code>CPHA</code> 决定采样边沿（0 = 第一个边沿，1 = 第二个边沿）。组合成 4 种模式：</p>
+        <table>
+          <thead><tr><th>Mode</th><th>CPOL</th><th>CPHA</th><th>空闲电平</th><th>采样沿 / 移出沿</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>0</td><td>0</td><td>低</td><td>上升沿采样，下降沿移出</td></tr>
+            <tr><td>1</td><td>0</td><td>1</td><td>低</td><td>下降沿采样，上升沿移出</td></tr>
+            <tr><td>2</td><td>1</td><td>0</td><td>高</td><td>下降沿采样，上升沿移出</td></tr>
+            <tr><td>3</td><td>1</td><td>1</td><td>高</td><td>上升沿采样，下降沿移出</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">为什么 0/3 流行：</span>两者都在<strong>时钟上升沿采样</strong>，符合大多数 Flash、传感器、显示驱动内部触发器的设计习惯；且空闲电平明确，片选无效期间时钟稳定，不易误触发。Mode 0 更常见于 SPI Flash 与 SD 卡。</p>
+        <p><span class="lead">相比 I2C 的优势与代价：</span>全双工、速率高（几十 MHz）、无地址开销、无仲裁 → 简单快；代价是每增加一个从机就要多一根片选（或用菊花链/译码器），且<strong>没有 ACK 机制</strong>，可靠性靠上层 CRC。</p>
+        <div class="pitfall"><b>调试经验：</b>读到的数据整体右移一位或全 0/全 FF，九成是模式或片选时序问题；用逻辑分析仪抓 CLK/MOSI/MISO/CS 四线，比反复改代码快得多。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q4-4">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">CAN 为什么可靠？仲裁机制是怎样的？错误处理状态机怎么走？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>CAN 总线像一根公共喇叭线，谁都能喊。两个同时喊时，ID 小的先出 0（显性）把对方压住，输的立刻闭嘴改听——数据不会损坏。这就是汽车上宁愿用 CAN 不用以太网的原因：冲突不丢帧，延迟可预测。</div>
+        <p><span class="lead">物理层：</span>差分 <code>CAN_H/CAN_L</code>，显性位（逻辑 0）由两线压差产生，隐性位（逻辑 1）无压差。总线是「线与」：任一节点发显性即覆盖隐性。终端电阻 120 Ω × 2。</p>
+        <p><span class="lead">仲裁：</span>多节点同时发送时逐位比较 ID，<strong>ID 数值越小优先级越高</strong>（前导显性位多者胜），失败方立即转为接收，<strong>不破坏总线数据</strong>——这是 CAN 相对以太网的核心优势（非破坏性仲裁，实时性可预测）。</p>
+        <p><span class="lead">可靠性四道防线：</span></p>
+        <ul>
+          <li><strong>位填充</strong>：连续 5 个相同位后插入 1 个反相位，便于接收方恢复时钟。</li>
+          <li><strong>CRC 15 位 + ACK</strong>：任一接收节点校验通过即在 ACK 槽发显性。</li>
+          <li><strong>错误计数</strong>：发送错误计数 TEC、接收错误计数 REC。</li>
+          <li><strong>错误状态机</strong>：主动错误（正常，发主动错误帧）→ 被动错误（TEC 或 REC &gt; 127，只发被动错误帧）→ 总线关闭（TEC &gt; 255，自动退出总线，需恢复流程）。</li>
+        </ul>
+        <p><span class="lead">位定时与采样点：</span>一个位时间分为 SYNC_SEG + PROP_SEG + PHASE_SEG1 + PHASE_SEG2。采样点建议 <strong>75%–87.5%</strong>；同一总线所有节点必须一致。波特率 = 时钟 / 分频 / 位时间。CAN FD 的数据段可提速（如仲裁段 500 kbps、数据段 2 Mbps），但采样点需分别配置。</p>
+        <div class="note"><b>实战提醒：</b>总线关闭后不能只靠断电恢复；固件应检测 <code>CAN_ESR.BOFF</code>，延时后执行恢复序列，并记录故障码供诊断。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q4-5">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">RS485、RS232、UART 是什么关系？半双工方向切换要注意什么？</span>
+        <span class="tag">基础</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>UART 管「内容怎么排」，485 管「电线怎么拉」。485 用两根线传差分信号，抗干扰、能拉 1200 米；但它是半双工，像对讲机——说完必须松按键（切回接收）。松早了，最后一个字节就丢了，所以要等 TC 标志而不是 TXE。</div>
+        <p><span class="lead">层次不同：</span>UART 是<strong>逻辑层/协议</strong>（帧格式、波特率）；RS232 与 RS485 是<strong>物理层电气标准</strong>。UART 的 TTL 电平经 MAX3232 变 RS232（单端、±12 V、点对点、全双工、约 15 m），经 MAX485 变 RS485（差分、半双工、多点、1200 m）。</p>
+        <p><span class="lead">方向切换的三个关键点：</span></p>
+        <ol>
+          <li><strong>必须等最后一个字节发送完成</strong>：判断 <code>TC</code>（Transmission Complete）标志，而不是 <code>TXE</code>（发送寄存器空）。用 TXE 切换会截断最后一位，表现为偶发丢字节。</li>
+          <li><strong>切换后留保持时间</strong>：收发器由发送转接收有纳秒级延迟，长线缆需几微秒余量，否则丢失从机的立即应答。</li>
+          <li><strong>空闲时确保 RE 有效</strong>：否则总线被自己拉死，其他节点无法通信。</li>
+        </ol>
+<pre><code>void rs485_send(const uint8_t *buf, uint16_t len) {
+    DE_HIGH();                              /* 切发送 */
+    HAL_UART_Transmit_DMA(&amp;huart2, buf, len);
+    while (!(USART2-&gt;SR &amp; USART_SR_TC)) { }  /* 等 TC，不是 TXE */
+    DE_LOW();                               /* 切回接收 */
+}</code></pre>
+        <p><span class="lead">拓扑要点：</span>手拉手菊花链，禁止星形分支；两端各 120 Ω 终端电阻；必要时加偏置电阻确定空闲电平；共模电压范围 −7~+12 V，长线建议加隔离（ADM2483 等）。</p>
+      </div>
+    </details>
+
+    <details class="qa" id="q4-6">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">Modbus RTU 的帧结构是什么？如何分帧？CRC 怎么算？</span>
+        <span class="tag">进阶</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>Modbus 是工业界的「普通话」：地址 + 干什么 + 数据 + 校验码。报文里没有长度字段，靠「沉默 3.5 个字符时间」来断句——像电报里用停顿分隔句子。所以接收端必须用定时器判帧，不能靠长度。</div>
+        <p><span class="lead">帧结构：</span><code>从站地址(1) + 功能码(1) + 数据(N) + CRC16(2)</code>，CRC <strong>低字节在前</strong>。常见功能码：03 读保持寄存器、04 读输入寄存器、06 写单寄存器、16(0x10) 写多寄存器。</p>
+        <p><span class="lead">分帧：</span>RTU 用<strong>静默间隔</strong>分帧——帧内字符间隔不超过 1.5 个字符时间，帧间至少 3.5 个字符时间。波特率高于 19200 时固定用 1.75 ms / 750 µs。这意味着接收端需要一个定时器做「超时判帧」，而不是靠长度字段。</p>
+<pre><code>/* CRC16/MODBUS：初值 0xFFFF，多项式 0xA001（反向），不取反 */
+uint16_t crc16_modbus(const uint8_t *p, uint16_t n) {
+    uint16_t crc = 0xFFFF;
+    while (n--) {
+        crc ^= *p++;
+        for (int i = 0; i &lt; 8; i++)
+            crc = (crc &amp; 1) ? (crc &gt;&gt; 1) ^ 0xA001 : (crc &gt;&gt; 1);
+    }
+    return crc;
+}</code></pre>
+        <p><span class="lead">从站实现要点：</span>地址不匹配直接丢弃（0 为广播，仅写操作且不应答）；功能码不支持返回「异常码 0x01」；寄存器越界返回 0x02；CRC 错误静默丢弃（不要回应答，避免总线风暴）；响应超时通常设 100–1000 ms，由主站决定重试。</p>
+      </div>
+    </details>
+
+    <details class="qa" id="q4-7">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">单生产者单消费者的环形缓冲区如何做到无锁？多生产者为什么不行？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>环形缓冲是一个固定圆圈：写的人只动写指针，读的人只动读指针，各改各的变量，所以不用加锁。像回转寿司——厨师只管往上放，你只管拿，两人不用打招呼。多一个厨师（多生产者）就会抢同一个位置，必须加锁。</div>
+        <p><span class="lead">核心条件：</span>只有一个写者（生产者，通常是 ISR）、一个读者（消费者，通常是任务），且索引更新顺序正确。</p>
+        <ul>
+          <li><strong>写者只改 head，读者只改 tail</strong>——两个变量从不被双方同时写，所以不需要互斥。</li>
+          <li><strong>先写数据，再更新 head</strong>；读者先读数据，再更新 tail。编译器屏障（<code>volatile</code> 或 <code>__DMB()</code>）防止重排。</li>
+          <li><strong>用无符号回绕</strong>做差值计算，省掉取模，<code>size</code> 取 2 的幂，用 <code>&amp; (size-1)</code> 代替 <code>%</code>。</li>
+        </ul>
+<pre><code>typedef struct {
+    uint8_t *buf;
+    uint16_t size;              /* 必须 2 的幂且 &lt; 65536 */
+    volatile uint16_t head;     /* 仅生产者写 */
+    volatile uint16_t tail;     /* 仅消费者写 */
+} ring_t;
+
+static inline uint16_t rb_used(ring_t *r) { return (uint16_t)(r->head - r->tail); }
+
+bool rb_put(ring_t *r, uint8_t v) {          /* 生产者上下文 */
+    if (rb_used(r) &gt;= r->size) return false;
+    r->buf[r->head &amp; (r->size - 1)] = v;     /* 先写数据 */
+    r->head++;                               /* 再发布索引 */
+    return true;
+}
+
+bool rb_get(ring_t *r, uint8_t *v) {         /* 消费者上下文 */
+    if (rb_used(r) == 0) return false;
+    *v = r->buf[r->tail &amp; (r->size - 1)];
+    r->tail++;
+    return true;
+}</code></pre>
+        <p><span class="lead">多生产者为什么不行：</span>两个生产者可能同时算出同一个 head 位置并覆盖；即使各自「读取-加一-写回」，读改写不是原子操作。解决：关中断保护 head 更新、用 <code>LDREX/STREX</code> 循环重试，或改用每个生产者独立队列 + 消费者轮询。</p>
+      </div>
+    </details>
+
+    <details class="qa" id="q4-8">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">通信协议的可靠性该怎么做？CRC、超时重传、序列号分别解决什么问题？</span>
+        <span class="tag deep">进阶</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>三件事各管一段：CRC 管「字有没有抄错」，序列号管「这页有没有重复或漏掉」，超时重传管「没收到就再发一次」。只加 CRC，丢了帧照样不知道；只重传，重复帧又会把业务搞乱。</div>
+        <p><span class="lead">分层看待，不要指望单一手段：</span></p>
+        <table>
+          <thead><tr><th>手段</th><th>解决的问题</th><th>不能解决</th></tr></thead>
+          <tbody>
+            <tr><td>CRC16 / CRC32</td><td>比特翻转、突发错误检测</td><td>帧丢失、重复、乱序</td></tr>
+            <tr><td>帧头 + 长度 + 帧尾</td><td>分帧、粘包、错位后重同步</td><td>内容错误</td></tr>
+            <tr><td>序列号</td><td>丢失检测、重复丢弃、乱序重排</td><td>内容被篡改</td></tr>
+            <tr><td>ACK + 超时重传</td><td>丢包恢复</td><td>重复帧（需序列号配合）</td></tr>
+            <tr><td>心跳 / 看门狗</td><td>对端假死、链路断开</td><td>数据错误</td></tr>
+            <tr><td>双份冗余 / 多数表决</td><td>单点硬件故障</td><td>成本与体积</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">工程参数建议：</span>超时 = 3 × 典型往返时间，且不小于 1 个完整帧的传输时间；重传 3 次仍失败则上报故障并降级；序列号 8 位足够（窗口内去重）；CRC 用查表法降低 CPU 开销（256 项表占 512 字节 Flash，速度提升 4–8 倍）。</p>
+        <div class="pitfall"><b>常见设计缺陷：</b>只加 CRC 不加长度字段 → 一旦丢字节就永久错位；只在应用层做重传但底层无缓冲 → 重传时新旧数据交错；ACK 与业务数据共用一个通道且无优先级 → ACK 被大包阻塞。</div>
+      </div>
+    </details>
+  </section>
+
+  <section id="ch5" data-num="05" data-title="RTOS 内核">
+    <div class="sec-head">
+      <span class="num">05</span><h2>RTOS 内核</h2><span class="desc">FreeRTOS 为主线，机制通用</span>
+    </div>
+
+    <details class="qa" id="q5-1">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">为什么要用 RTOS？裸机前后台架构的极限在哪里？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>裸机是在 main 里放一个大循环，任何一步卡住，整个系统就卡住；RTOS 把功能拆成几个人（任务），谁急谁先干，等数据时主动让出 CPU 去睡。代价是每个任务要独立栈（RAM）和切换开销，RAM 小于 8 KB 的项目往往不值得。</div>
+        <p><span class="lead">裸机（超级循环 + 中断）的三个极限：</span></p>
+        <ol>
+          <li><strong>响应时间不可控</strong>：主循环里任一函数耗时都会推迟其他逻辑，最坏响应时间等于整个循环耗时。</li>
+          <li><strong>难以表达并发</strong>：多个有状态的流程（通信协议栈 + 人机界面 + 控制算法）混在一个循环里，状态机爆炸、耦合严重。</li>
+          <li><strong>无法阻塞等待</strong>：只能轮询或延时，CPU 空转，功耗与效率都差。</li>
+        </ol>
+        <p><span class="lead">RTOS 带来的四件事：</span>① 按优先级抢占，高优先级任务响应时间可分析；② 阻塞式 API 让任务「等事件」而不占 CPU；③ 任务间标准同步原语（队列/信号量），降低耦合；④ 每个任务独立栈，故障隔离性好。</p>
+        <p><span class="lead">代价也要说清楚：</span>RAM 开销（每任务栈 512 B–4 KB）、上下文切换开销（几微秒）、优先级反转/死锁等并发 Bug、调试复杂度上升、需评估认证资质（FreeRTOS 有 SAFERTOS 商业认证版）。</p>
+        <div class="note"><b>判断标准：</b>功能单一、时序简单、RAM &lt; 8 KB 的 8 位机项目，裸机 + 状态机往往更合适；一旦出现「三个以上并发流程 + 明确实时性要求」，就该上 RTOS。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q5-2">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">FreeRTOS 任务有哪几种状态？状态之间如何迁移？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>像员工状态：正在干活（Running）、在工位等活（Ready）、在等审批（Blocked，超时会自己回来）、被停职（Suspended，不叫不回来）、已离职（Deleted）。关键区别是「停职」期间连超时都不算，叫醒后要重新排队。</div>
+        <table>
+          <thead><tr><th>状态</th><th>含义</th><th>进入方式</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Running</strong></td><td>正在占用 CPU（单核同时只有一个）</td><td>调度器选中</td></tr>
+            <tr><td><strong>Ready</strong></td><td>就绪，等待调度</td><td>创建完成、被唤醒、被抢占</td></tr>
+            <tr><td><strong>Blocked</strong></td><td>等待事件或延时，带超时</td><td><code>vTaskDelay</code>、队列/信号量阻塞等待、事件组等待</td></tr>
+            <tr><td><strong>Suspended</strong></td><td>被显式挂起，<strong>不参与调度、不超时</strong></td><td><code>vTaskSuspend</code></td></tr>
+            <tr><td><strong>Deleted</strong></td><td>已删除，等待空闲任务回收 TCB 与栈</td><td><code>vTaskDelete</code></td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">迁移要点：</span>Blocked 与 Suspended 的区别是<strong>超时是否生效</strong>——挂起一个正在阻塞等待的任务，超时到了也不会唤醒；恢复后需重新等待。<code>vTaskDelay</code> 从调用时刻算起，实际唤醒可能晚于设定值（取决于更高优先级任务）。</p>
+        <div class="pitfall"><b>易错：</b>在中断里删除任务必须用 <code>vTaskDeleteFromISR</code> 的等价方式（实际是置 pend 由空闲任务处理）；删除自身后，该任务的栈要等空闲任务运行才释放，若空闲任务被饿死则内存不回收。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q5-3">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">FreeRTOS 调度器如何选择下一个任务？时间复杂度是多少？</span>
+        <span class="tag deep">进阶</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>每个优先级一条排队队列，再用一个 32 位位图标记「哪些队列有人」。选人时用一条 CLZ 指令找到最高的非空位，O(1)——不管你建了 10 个任务还是 30 个，选人耗时都一样。</div>
+        <p><span class="lead">策略：</span>固定优先级<strong>抢占式</strong>调度 + 同优先级<strong>时间片轮转</strong>（<code>configUSE_TIME_SLICING=1</code>，默认开启）。</p>
+        <p><span class="lead">数据结构：</span>每个优先级一条就绪链表（<code>pxReadyTasksLists[configMAX_PRIORITIES]</code>），另有一个位图 <code>uxTopReadyPriority</code> 记录「哪些优先级非空」。</p>
+        <p><span class="lead">选任务算法：</span>对位图做 <code>CLZ</code>（Count Leading Zeros）指令求最高有效位，再取该优先级链表头，<strong>O(1)</strong>，与任务数量无关。这就是「32 个优先级只需一条指令」的来源。</p>
+<pre><code>/* 通用方法（portGET_HIGHEST_PRIORITY 的等价实现） */
+#define HIGHEST(x)  (31UL - (uint32_t)__builtin_clz(x))
+uxPriority = HIGHEST(uxTopReadyPriority);</code></pre>
+        <p><span class="lead">时间片：</span>同优先级任务在每次 tick 中断时轮转（<code>configTICK_RATE_HZ</code> 决定片长）。若 <code>configUSE_TIME_SLICING=0</code>，同优先级任务只在主动让出时切换，实时性更可预测但需自己保证公平。</p>
+        <div class="note"><b>追问「优先级数量怎么定」：</b><code>configMAX_PRIORITIES</code> 每增加一级多一条链表（约 20 字节），且位图受 32 位限制（可用多字扩展）。工程上 5–8 级足够，过多会导致优先级设计混乱。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q5-4">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">上下文切换到底保存了什么？为什么硬件压栈和软件保存要分工？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>换人时要存档：硬件自动存 8 个寄存器（R0-R3、R12、LR、PC、状态），软件再存 8 个（R4-R11），把栈指针记进这个任务的档案（TCB），然后读下一个人的档案、恢复他的寄存器。整个过程 1–3 微秒。</div>
+        <p><span class="lead">分工依据是 AAPCS 调用约定：</span></p>
+        <table>
+          <thead><tr><th>保存者</th><th>寄存器</th><th>原因</th></tr></thead>
+          <tbody>
+            <tr><td>硬件自动（异常入栈）</td><td>R0–R3, R12, LR, PC, xPSR</td><td>caller-saved，异常入口必须保护</td></tr>
+            <tr><td>软件手工（PendSV 汇编）</td><td>R4–R11</td><td>callee-saved，编译器假定函数调用会保留</td></tr>
+            <tr><td>软件手工（若用 FPU）</td><td>S16–S31（+ S0–S15 由硬件 lazy stacking）</td><td>浮点上下文</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">切换流程：</span>① 触发 PendSV；② 硬件把 8 个寄存器压到<strong>当前任务的 PSP</strong>；③ PendSV 里读 PSP，手工压 R4–R11，把新 PSP 存入 TCB；④ 调用 <code>vTaskSwitchContext()</code> 选出新任务；⑤ 从新 TCB 取 PSP，弹出 R4–R11；⑥ 写 PSP，<code>BX LR</code>（EXC_RETURN）让硬件弹出剩余 8 个寄存器并返回。</p>
+        <p><span class="lead">开销量级：</span>Cortex-M4 @ 168 MHz，一次切换约 1–3 µs（含 PendSV 进出与链表操作）。高频率切换（&gt; 10 kHz）会显著吃 CPU，此时应考虑合并任务或改用状态机。</p>
+      </div>
+    </details>
+
+    <details class="qa" id="q5-5">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">任务栈大小怎么确定？栈溢出如何检测？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>每个任务有自己的草稿纸，写满会溢出到别人的纸上，而且往往不报错、只是数据莫名被改。FreeRTOS 的单位是「字」不是字节，写 128 其实是 512 字节。做法：先给大纸，用高水位看实际用了多少，再逐步收紧。</div>
+        <p><span class="lead">单位陷阱：</span>FreeRTOS 的 <code>usStackDepth</code> 单位是 <strong>word（4 字节）</strong>，不是字节。<code>xTaskCreate(..., 128, ...)</code> = 512 字节。</p>
+        <p><span class="lead">估算方法（四步）：</span></p>
+        <ol>
+          <li>基线：上下文保存约 60–100 字节（含 FPU 更多）。</li>
+          <li>加局部变量总和 + 最大调用深度 × 每层开销（约 32–64 字节）。</li>
+          <li>加库函数开销：<code>printf</code> 家族可能独占 1–2 KB，<code>snprintf</code> 也不小。</li>
+          <li>加安全余量 30%–50%，然后<strong>实测水位再收紧</strong>。</li>
+        </ol>
+<pre><code>UBaseType_t words = uxTaskGetStackHighWaterMark(NULL);  /* 历史最小剩余，单位 word */
+printf("stack left: %u bytes\n", (unsigned)(words * sizeof(StackType_t)));</code></pre>
+        <p><span class="lead">三种检测手段：</span></p>
+        <table>
+          <thead><tr><th>手段</th><th>原理</th><th>优缺点</th></tr></thead>
+          <tbody>
+            <tr><td><code>configCHECK_FOR_STACK_OVERFLOW = 2</code></td><td>方法 1 检查栈顶哨兵值；方法 2 检查栈指针是否越界</td><td>免费、够用，只在下文切换时检查</td></tr>
+            <tr><td>高水位标记</td><td>初始化时填 <code>0xA5</code>，统计未被覆盖的最深处</td><td>能给出实际用量，适合开发期调参</td></tr>
+            <tr><td>MPU 保护区</td><td>栈底设不可访问区域，溢出立即 MemManage Fault</td><td>最可靠，需内核支持与区域规划</td></tr>
+          </tbody>
+        </table>
+        <div class="pitfall"><b>注意：</b>高水位法看不到「曾经溢出后又被覆盖回来」的情况；中断嵌套使用当前任务栈（MSP 除外），所以<strong>中断越深，任务栈需求越大</strong>。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q5-6">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">taskENTER_CRITICAL 与 vTaskSuspendAll 有什么区别？各自适用场景？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>关中断是「整栋楼锁门」，谁都别进；挂起调度器是「只暂停换班，工人照干」——中断还能进来。所以前者适合几微秒的短保护，后者适合较长但不怕中断的操作。两者都不能在里面对着信号量干等。</div>
+        <table>
+          <thead><tr><th></th><th><code>taskENTER_CRITICAL</code></th><th><code>vTaskSuspendAll</code></th></tr></thead>
+          <tbody>
+            <tr><td>中断状态</td><td><strong>屏蔽</strong>优先级低于阈值的所有中断（写 BASEPRI）</td><td>中断<strong>照常响应</strong>，只禁止任务切换</td></tr>
+            <tr><td>能否在 ISR 中使用</td><td>可以（<code>..._FROM_ISR</code>）</td><td><strong>不可以</strong></td></tr>
+            <tr><td>是否可嵌套</td><td>是（内部计数）</td><td>是（<code>uxSchedulerSuspended</code> 计数）</td></tr>
+            <tr><td>区内能否调用阻塞 API</td><td>不能</td><td>不能</td></tr>
+            <tr><td>典型时长</td><td>极短（几微秒）</td><td>可以较长（几十微秒到毫秒）</td></tr>
+            <tr><td>典型用途</td><td>保护共享数据读改写、内核链表操作</td><td>保护多步操作的一致性、遍历任务列表</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">选择原则：</span>能用前者就用前者（更严格、更安全）；当临界区较长且<strong>必须让高优先级中断继续响应</strong>时，才用后者，并确保区内没有任何 ISR 会修改你正在保护的数据——否则挂起调度器并不能阻止 ISR 并发。</p>
+        <div class="note"><b>补充：</b>还有 <code>taskENTER_CRITICAL_FROM_ISR</code> 用于 ISR 内保护，返回原 BASEPRI 值；退出必须配对使用 <code>taskEXIT_CRITICAL_FROM_ISR(uxSavedStatusValue)</code>，不能混用普通版本。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q5-7">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">队列、信号量、互斥量、事件组、任务通知，怎么选？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>按用途记：队列=快递柜（要放东西）；信号量=举旗（只通知）；互斥量=厕所钥匙（有主人、会继承优先级）；事件组=多个开关同时满足才开灯；任务通知=拍肩膀（一对一，最快最省）。</div>
+        <table>
+          <thead><tr><th>机制</th><th>语义</th><th>典型场景</th><th>开销</th></tr></thead>
+          <tbody>
+            <tr><td><strong>队列 Queue</strong></td><td>值拷贝、定长、可多对多、FIFO</td><td>任务间传数据/命令；ISR→任务传帧</td><td>中（拷贝 + 链表）</td></tr>
+            <tr><td><strong>二值信号量</strong></td><td>事件通知，无数据、无所有权</td><td>ISR 唤醒任务（「有新数据了」）</td><td>低</td></tr>
+            <tr><td><strong>计数信号量</strong></td><td>资源计数 / 事件累计</td><td>缓冲池管理、允许多个并发</td><td>低</td></tr>
+            <tr><td><strong>互斥量 Mutex</strong></td><td>有所有权、支持优先级继承、可递归</td><td>保护共享外设/共享内存</td><td>中（含继承逻辑）</td></tr>
+            <tr><td><strong>事件组 EventGroup</strong></td><td>多个位，支持 AND/OR 等待、广播</td><td>等待「网络就绪 且 配置完成」</td><td>低</td></tr>
+            <tr><td><strong>任务通知</strong></td><td>每任务 32 位值 + 状态，一对一</td><td>替代二值信号量/邮箱，追求极致性能</td><td><strong>最低</strong>（省队列对象）</td></tr>
+            <tr><td><strong>流缓冲 / 消息缓冲</strong></td><td>字节流 / 变长消息</td><td>串口数据流、不定长协议帧</td><td>低</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">决策顺序（实用）：</span>① 传数据 → 队列；② 只是通知 → 任务通知（一对一）或二值信号量（一对多）；③ 保护资源 → 互斥量（<strong>不要用二值信号量代替</strong>，没有优先级继承）；④ 多条件等待 → 事件组；⑤ 高频小数据且要求极低延迟 → 任务通知直传值。</p>
+        <div class="pitfall"><b>常见错误：</b>用二值信号量做互斥 → 无法解决优先级反转，且没有所有者概念，任何任务都能 give；队列传大结构体 → 每次拷贝开销大，应传指针 + 内存池；在 ISR 里用 <code>xQueueSend</code>（非 FromISR）→ 断言失败或随机崩溃。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q5-8">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">什么是优先级反转？FreeRTOS 如何解决？为什么二值信号量不能解决？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>低优先级的任务拿着钥匙去上厕所，高优先级在门口等；这时中优先级任务来抢走了 CPU，高优先级就只能干等——被「夹心」了。互斥量会把持锁者临时提到高优先级，让他赶紧出来；二值信号量没有「主人」概念，想提也不知道提谁。</div>
+        <p><span class="lead">场景（三任务）：</span>低优先级 L 持有互斥量 → 高优先级 H 请求该锁被阻塞 → 中优先级 M 就绪并抢占 L → <strong>H 被 M 间接阻塞</strong>，优先级形同虚设。若 M 是长任务，H 的响应时间可能超标（著名的火星探路者事故即此问题）。</p>
+        <p><span class="lead">三种解法：</span></p>
+        <table>
+          <thead><tr><th>方案</th><th>做法</th><th>代价</th></tr></thead>
+          <tbody>
+            <tr><td><strong>优先级继承</strong></td><td>持锁者临时提升到等待者中的最高优先级，释放后恢复</td><td>实现简单，只解决单锁；链式多锁仍可能反转</td></tr>
+            <tr><td><strong>优先级天花板</strong></td><td>任务一进临界区就提升到该资源可能被访问的最高优先级</td><td>需静态分析所有访问者，可能过度提升</td></tr>
+            <tr><td><strong>关中断 / 禁止切换</strong></td><td>临界区直接屏蔽</td><td>最粗暴，影响实时性，仅适合极短区</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">FreeRTOS 的做法：</span><code>xSemaphoreCreateMutex()</code> 创建的互斥量内置优先级继承；<code>xSemaphoreCreateBinary()</code> 只是队列实现的计数信号量，<strong>没有所有者概念</strong>，内核不知道「谁该被提升」，因此无法继承。</p>
+<pre><code>SemaphoreHandle_t mtx = xSemaphoreCreateMutex();      /* 有继承 */
+SemaphoreHandle_t bin = xSemaphoreCreateBinary();      /* 无继承 */
+
+xSemaphoreTake(mtx, portMAX_DELAY);
+/* 访问共享资源 */
+xSemaphoreGive(mtx);</code></pre>
+        <div class="note"><b>加分点：</b>优先级继承不能解决死锁，也不能解决「持锁时间过长」；根治手段是缩小临界区、减少共享、避免嵌套加锁。递归互斥量（<code>xSemaphoreCreateRecursiveMutex</code>）用于同一任务可重入获取，但同样不支持 ISR 使用。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q5-9">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">死锁的四个必要条件是什么？工程上如何避免？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>两个人各拿一半工具，都等对方先松手。四个条件同时成立才会死锁：独占、拿着还等、不能抢、互相等。工程上最好用的是两条：所有锁按统一顺序获取（破循环等待），所有等待都带超时（拿到一半就回滚）。</div>
+        <p><span class="lead">四个条件（同时满足才死锁）：</span>① 互斥（资源独占）；② 占有且等待（持有一个再申请另一个）；③ 不可剥夺（不能强抢）；④ 循环等待（A 等 B、B 等 A）。</p>
+        <p><span class="lead">嵌入式里的三种常见形态：</span></p>
+        <ul>
+          <li><strong>两锁交叉</strong>：任务 A 先取 m1 再取 m2，任务 B 先取 m2 再取 m1。</li>
+          <li><strong>信号量互等</strong>：两个任务互相等待对方的完成信号。</li>
+          <li><strong>队列满阻塞</strong>：生产者向满队列发送并无限等待，消费者却在等生产者的另一个信号。</li>
+        </ul>
+        <p><span class="lead">五条工程纪律：</span></p>
+        <ol>
+          <li><strong>统一加锁顺序</strong>：全局定义资源编号，永远按编号升序获取（破坏循环等待）。</li>
+          <li><strong>所有等待都带超时</strong>：<code>xSemaphoreTake(m, pdMS_TO_TICKS(100))</code>，失败则回滚已持有的锁并记录错误。</li>
+          <li><strong>一次只持一把锁</strong>：需要多资源时，先复制数据、释放锁、再处理。</li>
+          <li><strong>不在持锁时调用可能阻塞的 API</strong>（队列发送、延时、打印）。</li>
+          <li><strong>锁粒度最小化</strong>：只保护真正共享的变量，不做「整个函数加锁」。</li>
+        </ol>
+<pre><code>/* 带超时 + 回滚的安全加锁 */
+if (xSemaphoreTake(m1, pdMS_TO_TICKS(50)) != pdTRUE) return ERR_BUSY;
+if (xSemaphoreTake(m2, pdMS_TO_TICKS(50)) != pdTRUE) {
+    xSemaphoreGive(m1);                 /* 回滚，避免占有且等待 */
+    return ERR_BUSY;
+}</code></pre>
+      </div>
+    </details>
+
+    <details class="qa" id="q5-10">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">为什么中断里必须用 FromISR 版本？xHigherPriorityTaskWoken 是什么？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>中断里不能「睡着等」（阻塞），所以 RTOS 提供不排队的 FromISR 版本。那个 woken 参数是一面旗子：唤醒了更高优先级的任务就置位，中断出口调 <code>portYIELD_FROM_ISR</code> 立刻换人。不调的话，任务要等到下一个 tick（默认 1 ms）才跑。</div>
+        <p><span class="lead">根本原因：</span>ISR 不是一个任务，<strong>不能阻塞，也不能切换上下文</strong>。普通版本 API 在资源不可用时会把自己挂到等待链表并触发调度——这在 ISR 里是非法操作。FromISR 版本的语义是「不等待，立即返回成功/失败」。</p>
+        <p><span class="lead">xHigherPriorityTaskWoken 的作用：</span>它是一个输出参数。当 <code>vTaskNotifyGiveFromISR</code> / <code>xQueueSendFromISR</code> 唤醒了比当前被打断任务优先级更高的任务时，内核把它置为 <code>pdTRUE</code>，表示「退出中断后应立即切换」。</p>
+<pre><code>void TIM2_IRQHandler(void) {
+    BaseType_t woken = pdFALSE;
+    TIM2-&gt;SR = 0;
+
+    vTaskNotifyGiveFromISR(ctrl_task, &amp;woken);
+
+    /* 关键：在 ISR 末尾请求切换，而不是在 API 里直接切 */
+    portYIELD_FROM_ISR(woken);
+}</code></pre>
+        <p><span class="lead">不调用 <code>portYIELD_FROM_ISR</code> 会怎样：</span>任务仍会被唤醒并进入就绪态，但要等到下一个 tick 中断（默认 1 ms）才可能被调度——表现为「偶发多等 1 ms」，在高实时场景是明显缺陷。</p>
+        <div class="pitfall"><b>注意：</b><code>woken</code> 必须初始化为 <code>pdFALSE</code>；多次调用 FromISR API 时复用同一个变量即可（内部用「或」累积）；FreeRTOS 新版用 <code>xTaskGenericNotifyFromISR</code> 的返回值也可判断，但传变量更通用。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q5-11">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">configMAX_SYSCALL_INTERRUPT_PRIORITY 配错会怎样？这是最经典的坑，请讲清楚。</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>这个宏是「RTOS 能管到的最高的中断级别」。比它更高级的中断，内核锁门时锁不住，所以绝不许在里面调用 RTOS 接口。配错的典型现象：跑几小时偶发死机，改几行代码又「好了」——本质是内核链表被并发改坏。</div>
+        <p><span class="lead">三个宏的关系（Cortex-M，CMSIS 数值越小优先级越高）：</span></p>
+        <table>
+          <thead><tr><th>宏</th><th>典型值</th><th>作用</th></tr></thead>
+          <tbody>
+            <tr><td><code>configPRIO_BITS</code></td><td>4</td><td>芯片实现的优先级位数</td></tr>
+            <tr><td><code>configKERNEL_INTERRUPT_PRIORITY</code></td><td><code>0xFF</code>（最低）</td><td>SysTick 与 PendSV 的优先级</td></tr>
+            <tr><td><code>configMAX_SYSCALL_INTERRUPT_PRIORITY</code></td><td><code>0x50</code>（即逻辑优先级 5）</td><td>允许调用 FreeRTOS API 的<strong>最低</strong>逻辑优先级阈值；内核临界区写 BASEPRI 屏蔽到这一级</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">铁律：</span>任何调用 <code>...FromISR</code> API 的中断，其<strong>优先级数值必须 ≥ 该宏</strong>（即逻辑优先级不高于它）。数值更小（优先级更高）的中断<strong>不允许</strong>调用任何 FreeRTOS API。</p>
+        <p><span class="lead">配错的后果链：</span>高优先级中断（如 0）调用 <code>xQueueSendFromISR</code> → 内核进入临界区时 BASEPRI 屏蔽不住它 → 该中断在临界区内打断内核 → 就绪链表/队列指针被并发修改 → 某次遍历取到野指针 → BusFault → HardFault。表现为「偶发死机，复现困难，改几行代码就消失」。</p>
+<pre><code>/* 正确配置（STM32F4，4 位优先级，NVIC 分组 4 = 全抢占位） */
+#define configPRIO_BITS                        4
+#define configKERNEL_INTERRUPT_PRIORITY        (15 &lt;&lt; (8 - configPRIO_BITS))
+#define configMAX_SYSCALL_INTERRUPT_PRIORITY   (5  &lt;&lt; (8 - configPRIO_BITS))
+
+/* 外设中断：逻辑优先级 5~15 之间才可调用 FromISR API */
+HAL_NVIC_SetPriority(USART1_IRQn, 6, 0);   /* 合法 */
+HAL_NVIC_SetPriority(TIM1_IRQn,  2, 0);   /* 优先级过高！只能做纯硬件操作 */</code></pre>
+        <div class="pitfall"><b>必开防护：</b><code>configASSERT</code> 定义为 <code>if ((x) == 0) { taskDISABLE_INTERRUPTS(); for(;;); }</code>，FreeRTOS 会在 <code>vPortValidateInterruptPriority()</code> 里检查优先级配置，把「偶发死机」变成「可复现的断言」。这是排查此类问题最快的手段。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q5-12">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">FreeRTOS 五种内存管理方案怎么选？各自的问题是什么？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>五种分配器就是五种仓库管理法：heap_1 只发不收（最安全）；heap_2 会收但不合并，越用越碎；heap_4 会把相邻空位拼起来（最常用）；heap_5 还支持多块不连续的内存。最好的方案仍是静态创建，干脆不要堆。</div>
+        <table>
+          <thead><tr><th>方案</th><th>算法</th><th>能否 free</th><th>碎片</th><th>适用</th></tr></thead>
+          <tbody>
+            <tr><td><code>heap_1</code></td><td>只分配不释放，指针线性后移</td><td>否</td><td>无</td><td>任务/队列只在启动时创建，安全认证项目</td></tr>
+            <tr><td><code>heap_2</code></td><td>最佳适配，<strong>不合并</strong>相邻空闲块</td><td>是</td><td>严重</td><td>已不推荐（历史方案）</td></tr>
+            <tr><td><code>heap_3</code></td><td>包装标准 <code>malloc/free</code>，用挂起调度器保证线程安全</td><td>是</td><td>取决于 libc</td><td>RAM 充足、已有成熟 malloc</td></tr>
+            <tr><td><code>heap_4</code></td><td>首次适配 + <strong>相邻空闲块合并</strong></td><td>是</td><td>可控，最常用</td><td>通用场景，默认选择</td></tr>
+            <tr><td><code>heap_5</code></td><td>heap_4 + 支持<strong>多块不连续内存</strong></td><td>是</td><td>同 heap_4</td><td>内部 SRAM + 外部 SDRAM 混用</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">共同限制：</span>都不支持「把内存还给系统」，也不做碎片整理；分配时间不确定（heap_1 除外）。</p>
+        <p><span class="lead">工程建议：</span>① 优先静态创建（<code>xTaskCreateStatic</code>、<code>xQueueCreateStatic</code>），彻底规避堆；② 必须动态时用 <code>heap_4</code>，并在启动阶段一次性创建所有对象；③ 运行期禁止频繁 <code>pvPortMalloc/vPortFree</code>；④ 用 <code>xPortGetFreeHeapSize()</code> 与 <code>xPortGetMinimumEverFreeHeapSize()</code> 监控最低水位。</p>
+<pre><code>/* 静态创建：编译期确定，零碎片、零失败 */
+static StaticTask_t tcb;
+static StackType_t  stack[256];
+xTaskCreateStatic(task_fn, "t", 256, NULL, 3, stack, &amp;tcb);</code></pre>
+      </div>
+    </details>
+
+    <details class="qa" id="q5-13">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">vTaskDelay 和 vTaskDelayUntil 有什么区别？tickless 如何省电？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b><code>vTaskDelay</code> 是「再睡 10 分钟」——你干活花了 2 分钟，周期就变成 12 分钟，误差会累积；<code>vTaskDelayUntil</code> 是「每天 7 点起床」——不管上次干了多久，周期恒定。采样、控制周期必须用后者。</div>
+        <p><span class="lead">区别：</span><code>vTaskDelay</code> 是<strong>相对延时</strong>——从调用时刻起算，实际周期 = 延时 + 任务执行时间 + 调度延迟，<strong>误差会累积</strong>；<code>vTaskDelayUntil</code> 是<strong>绝对周期</strong>——传入上次唤醒时刻，内核算出下次唤醒点，周期恒定，适合固定采样率控制。</p>
+<pre><code>/* 错误：周期漂移 */
+for (;;) {
+    sample();
+    vTaskDelay(pdMS_TO_TICKS(10));      /* 实际 10ms + sample 耗时 */
+}
+
+/* 正确：严格 10ms 周期 */
+TickType_t last = xTaskGetTickCount();
+for (;;) {
+    vTaskDelayUntil(&amp;last, pdMS_TO_TICKS(10));
+    sample();
+}</code></pre>
+        <p><span class="lead">注意：</span>若任务执行时间超过周期，<code>vTaskDelayUntil</code> 会立即返回（不补课），表现为「连续几次不延时」，需监控超时次数。</p>
+        <p><span class="lead">tickless 低功耗：</span>开启 <code>configUSE_TICKLESS_IDLE</code> 后，空闲任务在「下一个任务到期时间」与「最大可睡眠时间」之间取小值，关闭 SysTick 进入低功耗；到期前用低功耗定时器唤醒并<strong>补偿 tick 计数</strong>。</p>
+        <p><span class="lead">代价与限制：</span>唤醒延迟增加（低功耗定时器精度差、时钟恢复耗时）、<code>vTaskDelay</code> 精度下降、调试器可能阻止进入低功耗。高实时任务（周期 &lt; 1 ms）不适合 tickless，应改用更高 tick 频率或硬件定时器触发。</p>
+      </div>
+    </details>
+
+    <details class="qa" id="q5-14">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">软件定时器的实现原理是什么？回调函数里为什么不能阻塞？</span>
+        <span class="tag">进阶</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>所有软件定时器共用一个「打铃的人」（守护任务），到点了他挨个通知。你如果在回调里睡着不走，后面所有人的铃都打不了。所以回调只做「置标志、发通知」这类微秒级动作，重活交给任务。</div>
+        <p><span class="lead">实现：</span>所有软件定时器由<strong>一个守护任务</strong>（Timer Service Task，<code>prvTimerTask</code>）统一管理，内部维护按到期时间排序的链表。tick 中断只更新计数并唤醒守护任务，真正的回调在该任务上下文执行。</p>
+        <p><span class="lead">因此三条限制：</span>① 回调<strong>不能阻塞</strong>（不能 <code>vTaskDelay</code>、不能无限等待信号量）——会卡死所有定时器；② 回调<strong>不能删除自身</strong>（需先停止）；③ 精度受 tick 周期与守护任务优先级影响，不适合微秒级精确定时。</p>
+<pre><code>TimerHandle_t t = xTimerCreate("blink", pdMS_TO_TICKS(500),
+                               pdTRUE,      /* 自动重载 */
+                               NULL, blink_cb);
+xTimerStart(t, 0);
+
+void blink_cb(TimerHandle_t xTimer) {
+    HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);   /* 只做极短动作 */
+}</code></pre>
+        <p><span class="lead">配置要点：</span><code>configTIMER_TASK_PRIORITY</code> 要足够高（否则回调被其他任务延迟）、<code>configTIMER_QUEUE_LENGTH</code> 要容纳突发命令、<code>configTIMER_TASK_STACK_DEPTH</code> 要够回调使用。</p>
+        <div class="note"><b>选择建议：</b>需要严格周期/微秒级 → 硬件定时器 + 中断；只需「大约每隔 N ms 做件事」→ 软件定时器；周期任务有状态、可能超时 → 独立任务 + <code>vTaskDelayUntil</code>。</div>
+      </div>
+    </details>
+  </section>
+
+  <section id="ch6" data-num="06" data-title="外设与驱动设计">
+    <div class="sec-head">
+      <span class="num">06</span><h2>外设与驱动设计</h2><span class="desc">从「会调库」到「会设计」</span>
+    </div>
+
+    <details class="qa" id="q6-1">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">推挽与开漏输出的区别？什么场景必须用开漏？</span>
+        <span class="tag">基础</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>推挽是「能推能拉」的力气活，能主动输出高和低；开漏是「只能往下拽，松手靠上拉电阻」。I2C 必须开漏，因为多个设备共用一根线——都用推挽的话，一个推高一个拉低就直接短路烧引脚。</div>
+        <table>
+          <thead><tr><th></th><th>推挽 Push-Pull</th><th>开漏 Open-Drain</th></tr></thead>
+          <tbody>
+            <tr><td>输出能力</td><td>主动输出高、低电平</td><td>只能主动拉低，「高」靠外部上拉</td></tr>
+            <tr><td>驱动能力</td><td>强（可灌/拉电流）</td><td>弱（上升沿由 RC 决定）</td></tr>
+            <tr><td>能否线与</td><td>不能（两路同时输出会短路）</td><td>可以（任一拉低即低）</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">必须用开漏的四个场景：</span></p>
+        <ol>
+          <li><strong>I2C 的 SDA/SCL</strong>——多主机仲裁与 ACK 都依赖线与。</li>
+          <li><strong>多设备共享中断线/总线</strong>——任一设备拉低即触发。</li>
+          <li><strong>电平转换</strong>——3.3 V 器件驱动 5 V 负载，开漏 + 上拉到 5 V。</li>
+          <li><strong>驱动 LED/继电器等大电流负载</strong>——开漏（或外接 MOS）避免灌入超过 GPIO 极限的电流。</li>
+        </ol>
+        <div class="pitfall"><b>常见故障：</b>I2C 配成推挽 → 通信偶尔失败甚至烧引脚；开漏未加上拉 → 读到恒低或浮空乱码；上拉电阻过大 → 上升沿过慢，400 kHz 下波形变形。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q6-2">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">ADC 采样精度怎么保证？过采样为什么能提高分辨率？</span>
+        <span class="tag deep">进阶</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>ADC 是「拿尺子量电压」：尺子刻度（参考电压）不稳、量得太快（采样时间不够电容没充满）、旁边在电焊（数字噪声），都会量不准。过采样就是连量 16 次取平均，噪声互相抵消，相当于把刻度分得更细。</div>
+        <p><span class="lead">误差来源与对策：</span></p>
+        <table>
+          <thead><tr><th>来源</th><th>影响</th><th>对策</th></tr></thead>
+          <tbody>
+            <tr><td>参考电压波动</td><td>成比例误差</td><td>用外部基准（如 REF5025），远离数字电源</td></tr>
+            <tr><td>源阻抗过大</td><td>采样电容未充满，读数偏低</td><td>延长采样时间、加电压跟随器</td></tr>
+            <tr><td>输入超范围</td><td>钳位二极管导通、串扰</td><td>分压 + 限流 + 肖特基钳位</td></tr>
+            <tr><td>数字噪声</td><td>随机跳变</td><td>模拟地单点接地、RC 滤波、远离 PWM 走线</td></tr>
+            <tr><td>偏移/增益误差</td><td>系统性偏差</td><td>两点校准（零点 + 满量程）</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">过采样原理：</span>对同一信号采样 N 次求平均，若噪声近似白噪声且幅度大于 1 LSB，则有效位数提升 <code>log2(√N)</code> 位；工程上常按「<strong>每 4 倍过采样提升 1 位</strong>」估算。16 次过采样理论上从 12 位到 14 位，但要求信号在采样期间基本不变。</p>
+<pre><code>/* 过采样 + 滑动平均 */
+#define OS 16
+uint32_t adc_oversample(void) {
+    uint32_t sum = 0;
+    for (int i = 0; i &lt; OS; i++) sum += adc_read_raw();
+    return sum;                       /* 结果需除以 OS，或直接当 16 倍增益用 */
+}</code></pre>
+        <p><span class="lead">其他手段：</span>中值滤波去脉冲干扰、限幅滤波去野值、一阶低通平滑（<code>y += α(x−y)</code>，α 越小越平滑但滞后越大）、DMA 批量搬运降低 CPU 抖动。</p>
+      </div>
+    </details>
+
+    <details class="qa" id="q6-3">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">DMA 的工作机制是什么？双缓冲有什么用？和 Cache 冲突怎么解决？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>DMA 是专职搬运工：CPU 只下单（告诉它从哪搬到哪、多少字节），然后去干别的，搬完它拍你一下（中断）。双缓冲是「两个箱子轮换」——一个在装货，另一个同时在处理，谁也不等谁。</div>
+        <p><span class="lead">机制：</span>DMA 控制器接管总线，在外设与内存之间直接搬运数据，CPU 只在「传输完成/半传输/错误」时被中断。配置要素：源/目的地址、传输宽度（8/16/32 位）、传输数量、地址自增模式、触发源、循环模式。</p>
+        <p><span class="lead">双缓冲（Double Buffering）解决两个问题：</span>① <strong>CPU 与 DMA 抢同一块内存</strong>——一半在传输、一半在处理，用「半传输中断」切换；② <strong>数据撕裂</strong>——处理期间 DMA 不会改写正在读的区域。</p>
+<pre><code>/* 半传输 + 传输完成，交替处理两个半区 */
+void DMA1_Stream0_IRQHandler(void) {
+    if (DMA1-&gt;LISR &amp; DMA_LISR_HTIF0) {         /* 前半满 */
+        DMA1-&gt;LIFCR = DMA_LIFCR_CHTIF0;
+        process(buf, HALF);
+    }
+    if (DMA1-&gt;LISR &amp; DMA_LISR_TCIF0) {         /* 后半满 */
+        DMA1-&gt;LIFCR = DMA_LIFCR_CTCIF0;
+        process(buf + HALF, HALF);
+    }
+}</code></pre>
+        <p><span class="lead">与 Cache 的冲突（Cortex-M7/A）：</span>DMA 直接访问内存，不经过 Cache。两种错误：</p>
+        <ul>
+          <li><strong>DMA 写、CPU 读</strong>：Cache 里是旧值 → 读前 <code>SCB_InvalidateDCache_by_Addr()</code>。</li>
+          <li><strong>CPU 写、DMA 读</strong>：数据还在 Cache 未落内存 → 传输前 <code>SCB_CleanDCache_by_Addr()</code>。</li>
+        </ul>
+        <div class="pitfall"><b>要点：</b>操作地址与长度必须按 Cache Line（通常 32 字节）对齐，否则 invalidation 会波及相邻数据；最简单可靠的方案是把 DMA 缓冲区放到<strong>非缓存区</strong>（MPU 配为 Write-Through/Non-cacheable）。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q6-4">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">用 Flash 存参数如何保证掉电不丢？磨损怎么处理？</span>
+        <span class="tag deep">进阶</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>Flash 只能「整页擦、整页写」，写到一半断电就废了。所以存两份、各带序号和 CRC，并且<em>最后</em>才写「有效」标志——像合同最后才签字，签完才算数；没签的那份启动时直接忽略。</div>
+        <p><span class="lead">三个必须解决的问题：</span>擦写粒度（按扇区擦）、擦写寿命（约 1 万次）、掉电原子性（写到一半断电）。</p>
+        <p><span class="lead">推荐方案：双备份 + 序号 + CRC</span></p>
+        <ol>
+          <li>同一参数存两份（A/B 区），每条记录带<strong>递增序号</strong>与 <strong>CRC32</strong>。</li>
+          <li>写入时先擦旧的那份，写新数据，最后写入「有效标志」——<strong>标志位放最后写</strong>，保证掉电时该记录不被认为有效。</li>
+          <li>启动时读两份，CRC 通过且序号更大者为最新；若都无效则用默认值。</li>
+        </ol>
+<pre><code>typedef struct {
+    uint32_t magic;      /* 0x50415241 'PARA' */
+    uint32_t seq;        /* 单调递增，回绕时取差值比较 */
+    uint16_t len;
+    uint8_t  data[64];
+    uint32_t crc;        /* 覆盖 magic..data */
+    uint32_t valid;      /* 最后写入，0xA5A5A5A5 表示有效 */
+} param_rec_t;</code></pre>
+        <p><span class="lead">磨损均衡：</span>把参数区划分为 N 个槽，每次写下一个槽，写满后擦除最旧的整块——写入次数被摊薄 N 倍。若参数变化频繁（如里程、运行小时），用「日志式追加 + 定期压缩」而非每次整块擦写。</p>
+        <div class="note"><b>更省心的选择：</b>外挂 FRAM（几乎无限次擦写）或 EEPROM（100 万次）；量产设备建议评估 BOM 成本与失效率，而不是纯靠软件补。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q6-5">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">状态机该怎么写？switch、表驱动、层次状态机分别适用于什么规模？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>状态机就是一张「现在处于什么阶段 + 遇到什么事 → 下一步干什么」的表。三五个状态用 switch 就够；状态多了用二维表，加一个状态只加一行，不用在一堆 if 里翻找，也方便穷举测试。</div>
+        <table>
+          <thead><tr><th>写法</th><th>结构</th><th>优点</th><th>缺点</th><th>适用</th></tr></thead>
+          <tbody>
+            <tr><td>switch-case</td><td>按当前状态分支，内嵌事件判断</td><td>直观、易上手</td><td>状态多了分支爆炸、难测试</td><td>≤ 5 个状态</td></tr>
+            <tr><td><strong>表驱动</strong></td><td><code>table[state][event] = {next, action}</code></td><td>数据与逻辑分离、易扩展、可穷举测试</td><td>表占 ROM、需要设计事件归一化</td><td>5–30 个状态</td></tr>
+            <tr><td>层次状态机 HSM</td><td>状态可嵌套，子状态未处理的事件上抛父状态</td><td>消除重复处理、表达复杂协议</td><td>实现复杂、调试门槛高</td><td>协议栈、UI 流程</td></tr>
+            <tr><td>状态表 + 函数指针数组</td><td>每个状态一个 <code>handle()</code>，返回次态</td><td>每个状态独立文件、便于团队协作</td><td>跳转关系不直观</td><td>大型模块</td></tr>
+          </tbody>
+        </table>
+<pre><code>typedef enum { ST_IDLE, ST_RUN, ST_ERR, ST_MAX } state_t;
+typedef enum { EV_START, EV_TIMEOUT, EV_DONE, EV_MAX } event_t;
+typedef struct { state_t next; void (*action)(void); } trans_t;
+
+static const trans_t table[ST_MAX][EV_MAX] = {
+    [ST_IDLE][EV_START]   = { ST_RUN,  on_start   },
+    [ST_RUN ][EV_DONE]    = { ST_IDLE, on_done    },
+    [ST_RUN ][EV_TIMEOUT] = { ST_ERR,  on_timeout },
+    [ST_ERR ][EV_START]   = { ST_IDLE, on_reset   },
+};
+
+void fsm_dispatch(state_t *st, event_t ev) {
+    const trans_t *t = &amp;table[*st][ev];
+    if (t-&gt;action) t-&gt;action();      /* 先执行动作，再迁移 */
+    *st = t-&gt;next;
+}</code></pre>
+        <p><span class="lead">三条设计纪律：</span>① <strong>动作不阻塞</strong>——耗时操作交给任务/定时器，状态机只做决策；② <strong>事件归一化</strong>——把物理事件（按键、超时、报文）压成有限枚举，避免组合爆炸；③ <strong>非法迁移要显式处理</strong>——表里未定义的格子应有默认动作（记录日志 + 保持原态），而不是静默。 </p>
+      </div>
+    </details>
+
+    <details class="qa" id="q6-6">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">按键消抖和软件滤波有哪些常用做法？各自适用什么信号？</span>
+        <span class="tag">基础</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>按键会「抖」，因为金属片接触瞬间要弹跳几下，所以要等 20 ms 再确认。模拟量会「跳」：中值滤波去尖峰、滑动平均去毛刺、一阶低通让曲线平滑但会慢半拍——工程上常用「中值 + 低通」组合。</div>
+        <p><span class="lead">按键消抖三层：</span></p>
+        <ul>
+          <li><strong>硬件</strong>：RC 低通（10 kΩ + 100 nF）+ 施密特触发，或专用消抖芯片。</li>
+          <li><strong>定时扫描</strong>：每 10–20 ms 采样一次，连续 N 次一致才确认（简单可靠，最常用）。</li>
+          <li><strong>状态机</strong>：区分「按下消抖 / 按住 / 长按 / 释放消抖」，支持单击、双击、长按，且不阻塞。</li>
+        </ul>
+<pre><code>/* 非阻塞按键状态机（20ms 调用一次） */
+typedef enum { K_IDLE, K_DEBOUNCE, K_PRESSED, K_LONG } kst_t;
+kst_t ks; uint8_t cnt; uint16_t hold;
+
+void key_scan_20ms(uint8_t raw) {
+    switch (ks) {
+    case K_IDLE:     if (!raw) { ks = K_DEBOUNCE; cnt = 0; } break;
+    case K_DEBOUNCE: if (!raw &amp;&amp; ++cnt &gt;= 3) { ks = K_PRESSED; hold = 0; on_press(); }
+                     else if (raw) ks = K_IDLE; break;
+    case K_PRESSED:  if (raw) { ks = K_IDLE; on_release(); }
+                     else if (++hold &gt; 100) { ks = K_LONG; on_long(); } break;
+    case K_LONG:     if (raw) ks = K_IDLE; break;
+    }
+}</code></pre>
+        <p><span class="lead">模拟量滤波四选一：</span></p>
+        <table>
+          <thead><tr><th>方法</th><th>作用</th><th>代价</th></tr></thead>
+          <tbody>
+            <tr><td>中值滤波（取 N 次中位数）</td><td>去脉冲型野值（尖峰）</td><td>需排序，N 取 3/5</td></tr>
+            <tr><td>滑动平均（N 点）</td><td>平滑随机噪声</td><td>滞后约 N/2 个采样</td></tr>
+            <tr><td>一阶低通 <code>y+=α(x−y)</code></td><td>平滑，内存只需一个变量</td><td>α 小则滞后大，相位失真</td></tr>
+            <tr><td>限幅滤波</td><td>剔除突跳（超阈值丢弃）</td><td>可能漏掉真实快速变化</td></tr>
+          </tbody>
+        </table>
+        <div class="note"><b>组合用法：</b>「中值 + 一阶低通」是工程上性价比最高的组合——先去尖峰再平滑，兼顾抗扰与实时性。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q6-7">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">通用定时器能做哪些事？PWM、输入捕获、编码器模式分别怎么用？</span>
+        <span class="tag">进阶</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>定时器就是一个「会数数的硬件」：数到某个值翻转引脚就是 PWM；记录两次边沿之间数了多少就是测频率；数编码器的脉冲就是测转速。同一个外设，换个模式就是另一件工具。</div>
+        <table>
+          <thead><tr><th>模式</th><th>原理</th><th>典型用途</th></tr></thead>
+          <tbody>
+            <tr><td>PWM 输出</td><td>比较寄存器决定占空比，ARR 决定周期</td><td>电机调速、LED 调光、DAC 模拟（+RC 滤波）</td></tr>
+            <tr><td>输入捕获</td><td>边沿触发锁存计数值，两次差值即时间</td><td>测频率/占空比/脉宽、超声波测距、红外解码</td></tr>
+            <tr><td>编码器接口</td><td>正交解码 A/B 相，硬件计数</td><td>电机位置/速度反馈</td></tr>
+            <tr><td>单脉冲 / 从模式</td><td>一次触发输出固定脉宽</td><td>精确时序控制、触发 ADC</td></tr>
+            <tr><td>定时中断</td><td>更新事件产生中断</td><td>控制周期、软件定时基准</td></tr>
+          </tbody>
+        </table>
+<pre><code>/* PWM：72MHz，20kHz，占空比 25% */
+// PSC = 0 → 72MHz 计数；ARR = 3600-1 → 20kHz
+// CCR = 900 → 25%
+TIM3-&gt;PSC = 0;
+TIM3-&gt;ARR = 3599;
+TIM3-&gt;CCR1 = 900;
+TIM3-&gt;CCMR1 |= TIM_CCMR1_OC1M_2 | TIM_CCMR1_OC1M_1;  /* PWM 模式 1 */
+TIM3-&gt;CCER  |= TIM_CCER_CC1E;
+TIM3-&gt;CR1   |= TIM_CR1_CEN;</code></pre>
+        <p><span class="lead">三个实战要点：</span>① 互补 PWM 必须配<strong>死区时间</strong>（否则上下桥直通炸管）；② 输入捕获测高频时注意计数器溢出，要用「捕获 + 溢出计数」组合算出完整周期；③ 编码器模式要设置输入滤波（<code>IC1F</code>）抑制抖动，否则计数值乱跳。</p>
+      </div>
+    </details>
+  </section>
+
+  <section id="ch7" data-num="07" data-title="工程与调试">
+    <div class="sec-head">
+      <span class="num">07</span><h2>工程与调试</h2><span class="desc">区分初级与高级的分水岭</span>
+    </div>
+
+    <details class="qa" id="q7-1">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">编译链接分哪几个阶段？map 文件该看什么？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>编译是把每份 C 翻译成零件（.o），链接是按图纸（链接脚本）把零件装到 Flash/RAM 的固定位置。map 文件就是装配清单：谁放在哪、占多大、还剩多少地方——「编译通过但一跑就死」多半要回来看它。</div>
+        <p><span class="lead">四个阶段：</span>预处理（展开宏、头文件、条件编译）→ 编译（C → 汇编）→ 汇编（→ 目标文件 .o，含符号表与重定位信息）→ 链接（合并段、解析符号、分配地址，产出 ELF）→ 再经 <code>objcopy</code> 生成 <code>.bin</code>/<code>.hex</code>。</p>
+        <p><span class="lead">map 文件五个必看项：</span></p>
+        <ol>
+          <li><strong>各段地址与大小</strong>：确认 <code>.text</code> 起始正确、<code>.data/.bss</code> 落在 RAM 范围、没有溢出。</li>
+          <li><strong>RAM/Flash 余量</strong>：末尾的 <code>Total</code> 行，余量低于 10% 就该警惕。</li>
+          <li><strong>最大符号排行</strong>：找出占用最多的函数/数组，是优化首选目标（常见元凶：大查找表、<code>printf</code> 格式化、浮点库）。</li>
+          <li><strong>被丢弃的段（<code>/DISCARD/</code>）与 <code>--gc-sections</code> 结果</strong>：确认没误删中断向量或构造函数。</li>
+          <li><strong>栈堆符号</strong>：<code>_estack</code>、<code>_Min_Stack_Size</code>、<code>end</code>，用于判断栈是否与堆相撞。</li>
+        </ol>
+<pre><code>arm-none-eabi-size -A firmware.elf
+arm-none-eabi-nm --size-sort -S firmware.elf | tail -20   /* 最大的 20 个符号 */</code></pre>
+        <div class="pitfall"><b>经典问题：</b>「编译通过但一运行就 HardFault」——先看 map 里 <code>.data</code> 的 LMA/VMA 是否正确、启动文件的拷贝长度是否与链接脚本一致；再看栈顶是否被堆占用。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q7-2">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">HardFault 怎么定位？请给出完整排查流程。</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>HardFault 相当于系统猝死，但留了验尸报告：CFSR 说死因（非法地址 / 非对齐 / 栈溢出），栈帧里的 PC 说死在哪条指令。把 PC 丢给 addr2line，就能定位到具体函数和行号。</div>
+        <p><span class="lead">第一步：判断是从哪个栈压的帧。</span>读 <code>LR</code>（EXC_RETURN）的 bit2：0 表示用的是 MSP，1 表示 PSP（任务态）。</p>
+        <p><span class="lead">第二步：取出异常栈帧。</span>栈帧布局依次为 <code>R0, R1, R2, R3, R12, LR, PC, xPSR</code>，第 7 个字就是<strong>出错时的 PC</strong>。</p>
+        <p><span class="lead">第三步：查故障寄存器。</span></p>
+        <table>
+          <thead><tr><th>寄存器</th><th>关键位</th><th>含义</th></tr></thead>
+          <tbody>
+            <tr><td>CFSR (0xE000ED28)</td><td>IACCVIOL / DACCVIOL</td><td>取指/取数访问违规（MPU 或非法地址）</td></tr>
+            <tr><td></td><td>UNDEFINSTR / INVSTATE</td><td>未定义指令 / 试图进入 ARM 状态（函数指针 LSB=0）</td></tr>
+            <tr><td></td><td>UNALIGNED</td><td>非对齐访问（M0 常见）</td></tr>
+            <tr><td></td><td>PRECISERR / IMPRECISERR</td><td>精确/不精确总线错误；不精确需读 BFAR 或加 DSB 定位</td></tr>
+            <tr><td></td><td>STKERR / UNSTKERR</td><td>入栈/出栈失败——几乎一定是<strong>栈溢出</strong></td></tr>
+            <tr><td>HFSR (0xE000ED2C)</td><td>FORCED</td><td>由其他 fault 升级而来，说明根因在别处</td></tr>
+            <tr><td>MMFAR / BFAR</td><td>VALID</td><td>出错的地址，直接指向野指针</td></tr>
+          </tbody>
+        </table>
+<pre><code>__attribute__((naked)) void HardFault_Handler(void) {
+    __asm volatile(
+        "tst lr, #4        \n"
+        "ite eq            \n"
+        "mrseq r0, msp     \n"
+        "mrsne r0, psp     \n"
+        "b hardfault_c     \n");
+}
+
+void hardfault_c(uint32_t *frame) {
+    uint32_t pc = frame[6], lr = frame[5];
+    uint32_t cfsr = *(volatile uint32_t *)0xE000ED28;
+    uint32_t bfar = *(volatile uint32_t *)0xE000ED38;
+    log_fault(pc, lr, cfsr, bfar);     /* 写入非初始化 RAM 或 Flash 日志区 */
+    for (;;) { }                        /* 等待看门狗复位，保留现场 */
+}</code></pre>
+        <p><span class="lead">第四步：把 PC 映射到代码。</span>用 <code>addr2line -e firmware.elf 0x0800xxxx</code>，或对照 <code>.map</code> 找最近的小于该地址的符号。</p>
+        <p><span class="lead">五类高发根因：</span>栈溢出、函数指针未初始化就调用（跳到 0 或 0xFFFFFFFF）、数组越界写坏返回地址、非对齐访问、中断里调用了非法 API。</p>
+      </div>
+    </details>
+
+    <details class="qa" id="q7-3">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">printf 重定向怎么做？为什么中断里打印是危险操作？</span>
+        <span class="tag">基础</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>printf 一层层往下调用，最后都会落到「输出一个字符」的函数上；你把这个函数改成往串口发，它就打到串口了。但它在中断里又慢又不可重入——115200 波特率下发一个字节要 87 微秒，一行日志就能把实时性毁掉。</div>
+        <p><span class="lead">重定向原理：</span>标准库把 <code>printf</code> 的输出汇聚到一个「写字符」的钩子上，实现该钩子即可改道。</p>
+<pre><code>/* GCC / newlib */
+int _write(int fd, char *ptr, int len) {
+    for (int i = 0; i &lt; len; i++) {
+        while (!(USART1-&gt;SR &amp; USART_SR_TXE)) { }
+        USART1-&gt;DR = (uint8_t)ptr[i];
+    }
+    return len;
+}
+
+/* MDK / ARMCC */
+int fputc(int ch, FILE *f) {
+    while (!(USART1-&gt;SR &amp; USART_SR_TXE)) { }
+    USART1-&gt;DR = (uint8_t)ch;
+    return ch;
+}</code></pre>
+        <p><span class="lead">中断里打印的四个风险：</span>① <strong>阻塞</strong>——115200 波特率下每字节约 87 µs，一行日志 30 字节就是 2.6 ms，直接破坏实时性；② <strong>不可重入</strong>——主循环正在打印时被中断打断，输出交错甚至死锁在 stdio 锁上；③ <strong>栈开销</strong>——<code>printf</code> 的格式化路径很深，可能吃掉 1 KB 以上栈；④ <strong>看门狗</strong>——长阻塞可能触发复位。</p>
+        <p><span class="lead">正确姿势：</span>ISR 只把数据写入环形缓冲并置标志，由低优先级日志任务落盘/发送；或使用 SEGGER RTT（内存共享，微秒级，不占串口）、ITM/SWO。</p>
+        <div class="note"><b>发布版本：</b>用编译期开关把日志分级（ERROR/WARN/INFO/DEBUG），DEBUG 级在 Release 中整体编译掉，而不是运行时判断——否则字符串常量仍占 Flash。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q7-4">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">SWD 与 JTAG 有什么区别？为什么在 Flash 里只能设有限个断点？</span>
+        <span class="tag">进阶</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>软件断点要把那条指令改成「暂停」指令，而 Flash 不能单字节改、只能整页擦，所以代码在 Flash 时只能用硬件断点——芯片里那几个固定的地址比较器（通常 2–6 个），用完就没了。</div>
+        <p><span class="lead">接口对比：</span>JTAG 需 TCK/TMS/TDI/TDO（+TRST），支持边界扫描与多器件菊花链；SWD 只需 SWDIO/SWCLK 两根线（+GND），引脚紧张时首选，功能上支持调试与烧写，但不支持边界扫描。</p>
+        <p><span class="lead">断点机制：</span></p>
+        <ul>
+          <li><strong>软件断点</strong>：把目标指令替换为 <code>BKPT</code>。要修改 Flash 内容，而 Flash 不能单字节改写——必须先擦整页，调试器无法为几个断点反复擦写，所以<strong>代码在 Flash 时无法使用软件断点</strong>。</li>
+          <li><strong>硬件断点</strong>：由内核的 FPB（Flash Patch and Breakpoint）单元比较地址触发，不改代码。数量由芯片决定，Cortex-M3/M4 通常 6 个指令断点 + 2 个字面量断点，M0+ 常只有 2–4 个。</li>
+        </ul>
+        <p><span class="lead">实用技巧：</span>断点用满时，改用「临时断点 + 单步」、在 RAM 中运行的函数里下断点、或用 <code>__BKPT()</code> 内联指令配合条件判断；数据观察用 Watchpoint（同样占硬件资源）或 DWT 计数器。</p>
+        <div class="note"><b>SWO/ITM：</b>单线输出调试信息，不占串口、不阻塞，配合 <code>ITM_SendChar</code> 可做低开销日志；但需要 MCU 引出 SWO 引脚且调试器支持。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q7-5">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">OTA / Bootloader 升级方案怎么设计？如何保证升级失败还能用？</span>
+        <span class="tag hot">高频</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>相当于双系统手机：新系统装在另一个分区，装完校验通过才切换；新系统起不来（连续几次没及时喂狗）就自动回退旧系统。关键是「切换标志」和「启动成功标志」都要能扛住掉电。</div>
+        <p><span class="lead">分区规划（以 512 KB Flash 为例）：</span>Bootloader（32 KB，永不升级或独立升级）+ App A（192 KB）+ App B（192 KB）+ 参数/标志区（8 KB，双备份）。</p>
+        <p><span class="lead">升级流程（A/B 双区）：</span></p>
+        <ol>
+          <li>当前运行 A，收到固件写入 <strong>B 区</strong>（不影响运行）。</li>
+          <li>写入完成后计算 CRC32 并与固件头中的值比对，同时校验版本号与硬件型号，防止刷错型号。</li>
+          <li>置「待切换」标志（写入参数区，带 CRC 与序号），重启。</li>
+          <li>Bootloader 见标志有效 → 校验 B 区 → 切换启动地址（或把 B 拷到 A）→ 清除标志。</li>
+          <li>新固件首次启动后置「启动成功」标志（喂狗 30 秒后），否则下次复位回滚到旧区。</li>
+        </ol>
+<pre><code>typedef struct {
+    uint32_t magic;        /* 'FWHD' */
+    uint32_t version;      /* 主&lt;&lt;16 | 次&lt;&lt;8 | 修订 */
+    uint32_t hw_id;        /* 硬件版本，防刷错 */
+    uint32_t size;
+    uint32_t crc32;        /* 覆盖整个固件镜像 */
+    uint32_t entry;        /* 向量表地址 */
+} fw_header_t;</code></pre>
+        <p><span class="lead">四条可靠性设计：</span>① <strong>传输层可靠</strong>——分包序号 + 重传 + 整包 CRC，断点续传；② <strong>掉电安全</strong>——先写数据再写标志，标志本身双备份；③ <strong>回滚能力</strong>——保留旧固件，用「启动成功标志 + 复位计数」判定；④ <strong>防变砖</strong>——Bootloader 独立且带 CAN/UART 恢复通道，即使 App 区全空也能救回。</p>
+        <div class="pitfall"><b>易忽略：</b>升级后外设配置可能变化，参数区结构体要做版本兼容；跳转前务必 <code>__disable_irq()</code> 并清除所有 NVIC 挂起位，否则旧中断会跳进新固件的错误位置。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q7-6">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">MISRA C、静态分析、单元测试在嵌入式项目里怎么落地？</span>
+        <span class="tag deep">进阶</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>MISRA 不是考证书，是给 C 语言这个「没栏杆的阳台」装栏杆：禁掉容易出错的写法（隐式转换、动态内存、复杂宏），再用工具自动检查。落地要分层——先规范，再静态分析进 CI，最后才是单元测试和 HIL。</div>
+        <p><span class="lead">分层落地，不要一次上全套：</span></p>
+        <table>
+          <thead><tr><th>层次</th><th>手段</th><th>成本/收益</th></tr></thead>
+          <tbody>
+            <tr><td>编码规范</td><td>MISRA C:2012 子集（先启用 Required 规则）、命名与注释规范、禁止动态内存</td><td>低 / 高，评审有依据</td></tr>
+            <tr><td>静态分析</td><td><code>cppcheck</code>（免费）+ <code>-Wall -Wextra -Wconversion</code>；商业项目上 PC-lint Plus / Coverity</td><td>低 / 高，CI 里卡门禁</td></tr>
+            <tr><td>单元测试</td><td>Unity + CMock/Ceedling：把 HAL 抽象成接口打桩，在 PC 上跑逻辑层</td><td>中 / 高，回归有保障</td></tr>
+            <tr><td>集成测试</td><td>HIL 台架：自动化跑通信、故障注入、断电重启</td><td>高 / 很高，量产前必备</td></tr>
+            <tr><td>运行时防护</td><td>栈哨兵、看门狗、MPU、断言、故障日志（保存到 Flash）</td><td>中 / 高，现场问题可追溯</td></tr>
+          </tbody>
+        </table>
+        <p><span class="lead">可测试性的关键设计：</span>把「业务逻辑」与「硬件访问」分离——逻辑层只依赖抽象接口（读传感器、写 GPIO），硬件层实现接口。这样逻辑层可在 PC 上毫秒级跑上千个用例，不必上板。</p>
+<pre><code>/* 抽象接口，便于打桩 */
+typedef struct {
+    int  (*i2c_read)(uint8_t addr, uint8_t reg, uint8_t *buf, uint16_t len);
+    void (*delay_ms)(uint32_t ms);
+} hal_t;
+
+int sensor_init(const hal_t *hal);   /* 逻辑层不直接碰寄存器 */</code></pre>
+        <div class="note"><b>面试话术：</b>「我不会声称项目符合 MISRA，而是说：我们启用了 Required 规则的一个子集，用 cppcheck 在 CI 上做门禁，历史代码用豁免清单管理。这样既真实又能体现工程判断。」</div>
+      </div>
+    </details>
+  </section>
+
+  <section id="ch8" data-num="08" data-title="手撕代码">
+    <div class="sec-head">
+      <span class="num">08</span><h2>手撕代码</h2><span class="desc">8 道高频，答案可直接背</span>
+    </div>
+
+    <details class="qa" id="q8-1">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">写出寄存器位操作的宏全集（置位、清零、取反、读位、改位段）。</span>
+        <span class="tag code">手撕</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>记四个动作就够：置 1 用 <code>|</code>、清 0 用 <code>&amp;~</code>、翻转用 <code>^</code>、判断用 <code>&amp;</code>。像开关灯：开、关、切换、看状态。写的时候一定给参数加括号，否则优先级会坑你。</div>
+<pre><code>#define BIT(n)              (1UL &lt;&lt; (n))
+
+#define REG_SET(r, m)       ((r) |=  (m))
+#define REG_CLR(r, m)       ((r) &amp;= ~(m))
+#define REG_TOG(r, m)       ((r) ^=  (m))
+#define REG_GET(r, m)       ((r) &amp;  (m))
+
+/* 读第 n 位 */
+#define BIT_READ(r, n)      (((r) &gt;&gt; (n)) &amp; 1U)
+
+/* 写第 n 位（v 为 0 或 1） */
+#define BIT_WRITE(r, n, v)  ((r) = ((r) &amp; ~BIT(n)) | (((v) &amp; 1U) &lt;&lt; (n)))
+
+/* 读位段：从 n 开始取 w 位 */
+#define FIELD_GET(r, n, w)  (((r) &gt;&gt; (n)) &amp; (BIT(w) - 1U))
+
+/* 写位段：先清后写，v 会被截断到 w 位 */
+#define FIELD_SET(r, n, w, v) \
+    ((r) = ((r) &amp; ~(((BIT(w) - 1U)) &lt;&lt; (n))) | (((v) &amp; (BIT(w) - 1U)) &lt;&lt; (n)))</code></pre>
+        <p><span class="lead">必须补充的一句：</span>这些宏是「读改写」，在多上下文并发访问同一寄存器时<strong>不是原子的</strong>；硬件提供置位/复位寄存器（如 BSRR）时优先用硬件原子操作。</p>
+      </div>
+    </details>
+
+    <details class="qa" id="q8-2">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">写一个 32 位整数的大小端转换函数，并解释为什么不能直接强转。</span>
+        <span class="tag code">手撕</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>0x11223344 要发到大端网络，小端机必须把字节倒过来。直接强转指针只是换了个「读法」，内容一个字节都没动——该颠倒的还是颠倒的。</div>
+<pre><code>/* 可移植：按字节重排，不依赖主机字节序 */
+uint32_t swap32(uint32_t v) {
+    return ((v &amp; 0x000000FFU) &lt;&lt; 24) |
+           ((v &amp; 0x0000FF00U) &lt;&lt;  8) |
+           ((v &amp; 0x00FF0000U) &gt;&gt;  8) |
+           ((v &amp; 0xFF000000U) &gt;&gt; 24);
+}
+
+uint16_t swap16(uint16_t v) {
+    return (uint16_t)((v &lt;&lt; 8) | (v &gt;&gt; 8));
+}
+
+/* 编译期可选优化（GCC/Clang） */
+#define SWAP32(x) __builtin_bswap32((uint32_t)(x))</code></pre>
+        <p><span class="lead">为什么不能强转：</span><code>*(uint32_t*)buf</code> 只是按主机字节序解释内存，<strong>没有发生任何转换</strong>。在小端机上读到大端报文，得到的是字节序颠倒的数值。此外它还要求地址对齐，未对齐时会触发 HardFault（M0）或降低性能。</p>
+        <p><span class="lead">标准用法：</span>网络序用 <code>htonl/ntohl/htons/ntohs</code>；自定义协议建议统一「按字节组装」：</p>
+<pre><code>uint32_t be_read32(const uint8_t *p) {
+    return ((uint32_t)p[0] &lt;&lt; 24) | ((uint32_t)p[1] &lt;&lt; 16) |
+           ((uint32_t)p[2] &lt;&lt;  8) | ((uint32_t)p[3]);
+}</code></pre>
+      </div>
+    </details>
+
+    <details class="qa" id="q8-3">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">实现 memcpy，要求能处理源与目的内存重叠。</span>
+        <span class="tag code">手撕</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>从前往后拷时，如果目标在源的右边，会把还没读的源数据先覆盖掉，所以这种情况必须从后往前拷。像把一排书往右挪一格，得从最右边那本开始搬。</div>
+<pre><code>void *my_memcpy(void *dst, const void *src, size_t n) {
+    unsigned char *d = (unsigned char *)dst;
+    const unsigned char *s = (const unsigned char *)src;
+
+    if (d == s || n == 0) return dst;
+
+    if (d &lt; s || d &gt;= s + n) {
+        /* 目标在源之前，或不重叠：正向拷贝 */
+        while (n--) *d++ = *s++;
+    } else {
+        /* 目标在源之后且重叠：必须反向，否则源数据被先覆盖 */
+        d += n;
+        s += n;
+        while (n--) *--d = *--s;
+    }
+    return dst;
+}</code></pre>
+        <p><span class="lead">面试要点：</span>① 参数用 <code>void*</code> 接收、内部转 <code>unsigned char*</code>，保证按字节前进且无符号溢出行为明确；② 重叠判断的核心是「目标是否落在源区间内」；③ 返回 <code>dst</code> 以支持链式调用；④ 严格来说跨对象比较指针是未定义行为，工程上普遍接受，若要绝对严谨可改为比较 <code>uintptr_t</code>。</p>
+        <div class="note"><b>追问「库函数 memcpy 能不能处理重叠」：</b>标准明确规定 <code>memcpy</code> 的重叠行为未定义，重叠必须用 <code>memmove</code>。上面的实现等价于 <code>memmove</code>。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="q8-4">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">统计一个 32 位整数中 1 的个数，至少给出三种写法并比较。</span>
+        <span class="tag code">手撕</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>最巧的是 <code>x &amp;= x - 1</code>：每执行一次就消掉最低位的那个 1，执行几次就说明有几个 1，不用傻循环 32 次。稀疏数据（1 很少）时特别快。</div>
+<pre><code>/* 写法 1：逐位判断，固定 32 次 */
+int popcount_v1(uint32_t x) {
+    int c = 0;
+    for (int i = 0; i &lt; 32; i++) c += (x &gt;&gt; i) &amp; 1U;
+    return c;
+}
+
+/* 写法 2：Brian Kernighan，循环次数 = 1 的个数 */
+int popcount_v2(uint32_t x) {
+    int c = 0;
+    while (x) { x &amp;= x - 1; c++; }     /* 每次清掉最低位的 1 */
+    return c;
+}
+
+/* 写法 3：分治（SWAR），无分支，固定 5 步 */
+int popcount_v3(uint32_t x) {
+    x = x - ((x &gt;&gt; 1) &amp; 0x55555555U);
+    x = (x &amp; 0x33333333U) + ((x &gt;&gt; 2) &amp; 0x33333333U);
+    x = (x + (x &gt;&gt; 4)) &amp; 0x0F0F0F0FU;
+    return (int)((x * 0x01010101U) &gt;&gt; 24);
+}
+
+/* 写法 4：编译器内建（最优） */
+#define POPCOUNT(x) __builtin_popcount((unsigned)(x))</code></pre>
+        <table>
+          <thead><tr><th>写法</th><th>时间复杂度</th><th>特点</th></tr></thead>
+          <tbody>
+            <tr><td>逐位</td><td>O(32)</td><td>最直观，面试可先写这个</td></tr>
+            <tr><td>Kernighan</td><td>O(popcount)</td><td>稀疏数据快，代码短，最常考</td></tr>
+            <tr><td>SWAR</td><td>O(1) 五步</td><td>无分支、周期固定，适合硬实时</td></tr>
+            <tr><td>内建/硬件</td><td>O(1)</td><td>Cortex-M3+ 无专用指令，A 系列有 <code>CNT</code>（NEON）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <details class="qa" id="q8-5">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">反转一个单链表（迭代 + 递归两种）。</span>
+        <span class="tag code">手撕</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>三个指针一步步挪：先记住下一个节点，再把当前节点指回上一个，然后整体前移一格。关键是别把链子弄断——顺序错了就会丢掉后半段。</div>
+<pre><code>typedef struct node { int val; struct node *next; } node_t;
+
+/* 迭代：三指针，O(n) 时间 / O(1) 空间 */
+node_t *reverse_iter(node_t *head) {
+    node_t *prev = NULL, *cur = head, *next;
+    while (cur) {
+        next = cur-&gt;next;   /* 1. 暂存后继 */
+        cur-&gt;next = prev;   /* 2. 反转指针 */
+        prev = cur;         /* 3. 前移 */
+        cur = next;
+    }
+    return prev;
+}
+
+/* 递归：栈深度 = n，嵌入式慎用 */
+node_t *reverse_rec(node_t *head) {
+    if (!head || !head-&gt;next) return head;
+    node_t *new_head = reverse_rec(head-&gt;next);
+    head-&gt;next-&gt;next = head;    /* 后继指回自己 */
+    head-&gt;next = NULL;          /* 断开，防止成环 */
+    return new_head;
+}</code></pre>
+        <p><span class="lead">必说的三句话：</span>① 空链表与单节点要能正确返回；② 递归版本每层占一个栈帧，长链表会栈溢出，<strong>嵌入式优先迭代</strong>；③ 反转后原头节点的 <code>next</code> 必须置 NULL，否则形成环，遍历时死循环。</p>
+        <p><span class="lead">常见追问：</span>「如何判断链表有环？」快慢指针，相遇则有环；「如何找环入口？」相遇后将一个指针移回头部，两指针同速前进，再次相遇即入口。</p>
+      </div>
+    </details>
+
+    <details class="qa" id="q8-6">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">实现一个固定块大小的内存池（分配 O(1)、无碎片）。</span>
+        <span class="tag code">手撕</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>把一大块内存切成等宽格子，空闲格子串成一条链表：取一个就摘一个，还一个就插回去，都是 O(1)，永远不会碎片化。代价是只能按固定大小分配。</div>
+<pre><code>#define BLK_SIZE   32
+#define BLK_COUNT  16
+
+typedef union blk {
+    union blk *next;            /* 空闲时存下一个空闲块地址 */
+    uint8_t    data[BLK_SIZE];  /* 使用时是用户数据 */
+} blk_t;
+
+static blk_t  pool[BLK_COUNT];
+static blk_t *free_list;
+
+void mp_init(void) {
+    free_list = &amp;pool[0];
+    for (int i = 0; i &lt; BLK_COUNT - 1; i++) pool[i].next = &amp;pool[i + 1];
+    pool[BLK_COUNT - 1].next = NULL;
+}
+
+void *mp_alloc(void) {
+    blk_t *b = free_list;
+    if (b) free_list = b-&gt;next;
+    return b;                    /* NULL 表示耗尽 */
+}
+
+void mp_free(void *p) {
+    if (!p) return;
+    blk_t *b = (blk_t *)p;
+    b-&gt;next = free_list;         /* 头插，O(1) */
+    free_list = b;
+}</code></pre>
+        <p><span class="lead">设计要点（面试官想看这些）：</span></p>
+        <ul>
+          <li><strong>用 union 复用内存</strong>：空闲块的头部指针与用户数据共用同一块空间，零额外开销。</li>
+          <li><strong>分配/释放都是 O(1)</strong>，最坏情况可预测，满足实时性。</li>
+          <li><strong>无外部碎片</strong>，代价是内部碎片（固定块大小）与块数上限。</li>
+          <li><strong>线程安全</strong>：多任务下 <code>mp_alloc/mp_free</code> 需临界区保护，或每任务独立池。</li>
+          <li><strong>可加校验</strong>：块头加 magic 检测越界/重复释放，Release 版本用宏关闭。</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="qa" id="q8-7">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">写二分查找，要求返回第一个等于目标的下标（处理重复元素）。</span>
+        <span class="tag code">手撕</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>每次砍一半：中间值比目标小就往右找，大就往左找。找「第一个等于」时，命中了也不能停，要继续往左收缩——这样才能跳过重复元素，找到最左边那个。</div>
+<pre><code>/* 返回第一个 &gt;= target 的下标；不存在则返回 n */
+int lower_bound(const int *a, int n, int target) {
+    int lo = 0, hi = n;                 /* 左闭右开区间 [lo, hi) */
+    while (lo &lt; hi) {
+        int mid = lo + ((hi - lo) &gt;&gt; 1); /* 防溢出，等价于 (lo+hi)/2 */
+        if (a[mid] &lt; target) lo = mid + 1;
+        else                 hi = mid;
+    }
+    return lo;
+}
+
+/* 精确查找第一个等于 target 的位置 */
+int find_first(const int *a, int n, int target) {
+    int p = lower_bound(a, n, target);
+    return (p &lt; n &amp;&amp; a[p] == target) ? p : -1;
+}</code></pre>
+        <p><span class="lead">四个易错点：</span>① <code>mid</code> 用 <code>lo + (hi-lo)/2</code> 防 <code>lo+hi</code> 溢出；② 区间定义要统一（左闭右开），循环条件与更新方式必须匹配；③ 找「第一个」时命中后不能立即返回，要收缩右边界；④ 空数组（<code>n=0</code>）要能正确返回 -1。</p>
+        <p><span class="lead">复杂度：</span>O(log n) 时间、O(1) 空间。工程追问：「100 万条有序数据查一次要比较多少次？」约 20 次。</p>
+      </div>
+    </details>
+
+    <details class="qa" id="q8-8">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">实现 atoi，要求处理空白、正负号、非法字符与溢出。</span>
+        <span class="tag code">手撕</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>一个字符一个字符读：先跳过空格，看有没有正负号，再逐位「乘 10 加当前数字」，遇到非数字就停。重点不是逻辑，而是<em>溢出</em>——超过 INT_MAX 要饱和，不能回绕成负数。</div>
+<pre><code>#include &lt;limits.h&gt;
+#include &lt;ctype.h&gt;
+
+int my_atoi(const char *s) {
+    if (!s) return 0;
+
+    while (isspace((unsigned char)*s)) s++;   /* 1. 跳过空白 */
+
+    int sign = 1;
+    if (*s == '+' || *s == '-') {             /* 2. 处理符号 */
+        if (*s == '-') sign = -1;
+        s++;
+    }
+
+    long long v = 0;                          /* 3. 用更宽类型暂存，检测溢出 */
+    while (isdigit((unsigned char)*s)) {
+        v = v * 10 + (*s - '0');
+        if (v &gt; (long long)INT_MAX + 1) break;
+        s++;
+    }
+
+    v *= sign;                                /* 4. 饱和截断而非回绕 */
+    if (v &gt; INT_MAX) return INT_MAX;
+    if (v &lt; INT_MIN) return INT_MIN;
+    return (int)v;
+}</code></pre>
+        <p><span class="lead">考察点排序：</span>① 前导空白与符号；② 遇到非数字立即停止（<code>"12a3"</code> → 12）；③ <code>"abc"</code> / <code>""</code> / <code>NULL</code> 返回 0；④ <strong>溢出处理</strong>——标准 <code>atoi</code> 的溢出行为未定义，稳健实现应饱和到 <code>INT_MAX/INT_MIN</code>；⑤ <code>isdigit</code> 参数必须转 <code>unsigned char</code>，否则负数会越界。</p>
+        <div class="note"><b>加分：</b>指出真正的工程代码应使用 <code>strtol</code> 并检查 <code>errno</code> 与 <code>endptr</code>，自己写 <code>atoi</code> 只是面试题。</div>
+      </div>
+    </details>
+  </section>
+
+  <section id="appx" data-num="附" data-title="附录：答题框架">
+    <div class="sec-head">
+      <span class="num">附</span><h2>附录：答题框架与反问</h2><span class="desc">同样的知识，不同的得分</span>
+    </div>
+
+    <details class="qa" id="qx-1">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">技术题的四段式答法是什么样的？</span>
+        <span class="tag deep">方法论</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>技术题别一上来背定义。先说结论（能/不能、是什么），再说为什么，然后说边界（什么情况下不成立），最后补一个你踩过的例子。四句话，比背三段定义有用。</div>
+        <p><span class="lead">不要一上来背定义。按四段推进，每段一句话到三句话：</span></p>
+        <ol>
+          <li><strong>结论先行</strong>：「不能，volatile 只约束编译器，不保证原子性。」——先给判断，让面试官知道你想清楚了。</li>
+          <li><strong>原理支撑</strong>：讲清机制（<code>i++</code> 是三条指令、可能被中断打断）。</li>
+          <li><strong>取舍与边界</strong>：「单字节标志够用，多字节或读改写必须加临界区或原子指令。」——体现工程判断。</li>
+          <li><strong>实例或踩坑</strong>：「我在 XX 项目里遇到过主循环死等标志被优化掉，加了 volatile 解决。」——真实经历比背诵更有说服力。</li>
+        </ol>
+        <div class="note"><b>反问自己一句：</b>「如果面试官追问『还有别的方案吗』，我能答出第二、第三个吗？」能，才说明真的掌握。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="qx-2">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">项目经历怎么讲才能撑住追问？</span>
+        <span class="tag deep">方法论</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>讲项目像讲破案：背景一句、难点一句、你比较了哪几种方案、为什么选这个、最后数字是多少。主动留一个「坑」让面试官追问，而那个坑你早就准备好了答案。</div>
+        <p><span class="lead">用 STAR 但把重点放在「T 与 A 的技术细节」：</span></p>
+        <ul>
+          <li><strong>S 背景</strong>（20 秒）：产品是什么、你的模块负责什么、约束条件（成本/功耗/实时性）。</li>
+          <li><strong>T 难点</strong>（30 秒）：一个具体的技术难题，例如「SPI Flash 写入时关中断导致通信丢包」。</li>
+          <li><strong>A 方案</strong>（60 秒）：你比较了哪几种方案，为什么选这个，具体怎么实现（提到关键寄存器/机制/数据结构）。</li>
+          <li><strong>R 结果</strong>（20 秒）：量化——中断延迟从 800 µs 降到 30 µs、功耗从 12 mA 降到 80 µA、良率从 92% 到 99.5%。</li>
+        </ul>
+        <p><span class="lead">必留的「钩子」：</span>主动提一个你踩过的坑，并说明如何定位（用逻辑分析仪抓波形 / 看 CFSR / 加栈水位）。面试官大概率会顺着追问，而这个问题你早有准备。</p>
+        <div class="pitfall"><b>避免：</b>只说「用了 FreeRTOS、用了 HAL 库」而不讲为什么；把团队成果说成个人成果（一追问就露）；堆砌技术名词但没有取舍逻辑。</div>
+      </div>
+    </details>
+
+    <details class="qa" id="qx-3">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">面试尾声可以问哪些有价值的问题？</span>
+        <span class="tag">方法论</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>反问不是走流程，是判断要不要来：团队用裸机还是 RTOS、有没有代码评审和 CI、这岗位前三个月最急的事是什么。这些答案比 JD 上的描述真实得多。</div>
+        <p><span class="lead">按目的分三类，挑两个问即可：</span></p>
+        <ul>
+          <li><strong>判断团队技术水位</strong>：「团队现在用裸机还是 RTOS？有没有做单元测试和 CI？」「代码评审的粒度是怎样的？」</li>
+          <li><strong>判断岗位真实内容</strong>：「这个岗位前三个月最急的一件事是什么？」「是偏新项目开发，还是老平台维护与量产问题攻关？」</li>
+          <li><strong>判断成长空间</strong>：「团队里做得最好的工程师，通常强在哪方面？」「有没有机会接触底层驱动之外的系统设计？」</li>
+        </ul>
+        <p><span class="lead">不要问：</span>能百度到的公司介绍、加班多不多（换成「项目节奏通常是怎样的」）、薪资细节（留给 HR 环节）。</p>
+      </div>
+    </details>
+
+    <details class="qa" id="qx-4">
+      <summary>
+        <span class="mark" title="标记为已掌握">✓</span>
+        <span class="q-text">两周时间怎么排复习优先级？</span>
+        <span class="tag deep">方法论</span><span class="chev"></span>
+      </summary>
+      <div class="a">
+        <div class="plain"><b>白话</b>两周别平均用力。RTOS 和 C 语言占一半时间，因为追问最深；手撕代码每天写一道保持手感；最后两天只做一件事——合上资料，用白纸复述，讲不出来的才是没掌握的。</div>
+        <table>
+          <thead><tr><th>天数</th><th>内容</th><th>目标</th></tr></thead>
+          <tbody>
+            <tr><td>D1–D2</td><td>C 语言与内存（第 1 章全部）</td><td>能白板写出 sizeof 计算与位操作宏</td></tr>
+            <tr><td>D3</td><td>体系结构与启动（第 2 章）</td><td>能画出启动流程与内存分布图</td></tr>
+            <tr><td>D4–D5</td><td>中断与异常（第 3 章）</td><td>能讲清压栈内容、优先级分组、临界区</td></tr>
+            <tr><td>D6–D7</td><td>RTOS（第 5 章，权重最高）</td><td>调度/切换/同步/优先级反转四块能自述</td></tr>
+            <tr><td>D8–D9</td><td>通信总线（第 4 章）</td><td>I2C/SPI/CAN 时序能画波形</td></tr>
+            <tr><td>D10</td><td>外设与驱动（第 6 章）</td><td>掌握 DMA、ADC、Flash 参数、状态机</td></tr>
+            <tr><td>D11</td><td>工程与调试（第 7 章）</td><td>HardFault 排查流程能背下来</td></tr>
+            <tr><td>D12–D13</td><td>手撕代码（第 8 章）</td><td>8 道题各手写一遍，限时 10 分钟</td></tr>
+            <tr><td>D14</td><td>项目复盘 + 模拟面试</td><td>用 STAR 讲 2 个项目，录音回听</td></tr>
+          </tbody>
+        </table>
+        <div class="note"><b>复习方法：</b>不要「读一遍」。合上页面，用空白纸复述要点，讲不出来的就是没掌握——这比再读三遍有效。每题的勾选框可用于多轮筛查，只留未勾选的题进入下一轮。</div>
+      </div>
+    </details>
+  </section>
+
+  <footer>
+    共 <span id="total-2">0</span> 题 · 掌握进度本地保存在浏览器，不上传任何数据 · 建议配合实际硬件调试经验作答，背诵只是下限
+  </footer>
+</main>
+
+<script>
+(function () {
+  var sections = Array.prototype.slice.call(document.querySelectorAll('main section[data-title]'));
+  var toc = document.getElementById('toc');
+  var qas = Array.prototype.slice.call(document.querySelectorAll('.qa'));
+  var realQas = qas.filter(function (q) { return !q.classList.contains('gloss-item'); });
+  var KEY = 'emb-hb-mastered-v1';
+
+  /* ---------- 构建目录 + 计数 ---------- */
+  sections.forEach(function (sec, i) {
+    var n = sec.querySelectorAll('.qa').length;
+    var num = sec.getAttribute('data-num') || ('0' + (i + 1)).slice(-2);
+    var a = document.createElement('a');
+    a.href = '#' + sec.id;
+    a.innerHTML = '<span class="n">' + num + '</span>' +
+                  '<span class="t">' + sec.getAttribute('data-title') + '</span>' +
+                  '<span class="c">' + n + '</span>';
+    toc.appendChild(a);
+  });
+
+  var totalEls = [document.getElementById('total-1'), document.getElementById('total-2')];
+  totalEls.forEach(function (el) { if (el) el.textContent = realQas.length; });
+  var hotEl = document.getElementById('hot-n');
+  if (hotEl) hotEl.textContent = document.querySelectorAll('.tag.hot').length;
+  var plainEl = document.getElementById('plain-n');
+  if (plainEl) plainEl.textContent = realQas.filter(function (q) { return q.querySelector('.plain'); }).length;
+  var glossEl = document.getElementById('gloss-n');
+  if (glossEl) glossEl.textContent = document.querySelectorAll('.gloss tbody tr').length;
+
+  /* ---------- 掌握进度 ---------- */
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { done = {}; }
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
+
+  function renderProgress() {
+    var c = 0;
+    realQas.forEach(function (q) { if (q.classList.contains('done')) c++; });
+    var t = document.getElementById('prog-text');
+    var b = document.getElementById('prog-bar');
+    if (t) t.textContent = c + ' / ' + realQas.length;
+    if (b) b.style.width = (realQas.length ? (c / realQas.length * 100) : 0) + '%';
+  }
+
+  realQas.forEach(function (q) {
+    if (done[q.id]) q.classList.add('done');
+    var m = q.querySelector('.mark');
+    if (!m) return;
+    m.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      q.classList.toggle('done');
+      done[q.id] = q.classList.contains('done');
+      save();
+      renderProgress();
+    });
+  });
+  renderProgress();
+
+  /* ---------- 搜索过滤 ---------- */
+  var input = document.getElementById('q');
+  var emptyBox = document.createElement('div');
+  emptyBox.className = 'empty';
+  emptyBox.textContent = '没有匹配的题目，换个关键词试试。';
+  document.querySelector('main').appendChild(emptyBox);
+
+  function filter() {
+    var kw = (input.value || '').trim().toLowerCase();
+    var shown = 0;
+    qas.forEach(function (q) {
+      var hit = !kw || q.textContent.toLowerCase().indexOf(kw) !== -1;
+      q.style.display = hit ? '' : 'none';
+      if (hit) shown++;
+      if (kw && hit) q.open = true;
+      if (!kw) q.open = q.dataset.userOpen === '1';
+    });
+    sections.forEach(function (sec) {
+      var any = sec.querySelectorAll('.qa:not([style*="display: none"])').length > 0;
+      sec.style.display = (kw && !any) ? 'none' : '';
+    });
+    emptyBox.style.display = shown ? 'none' : 'block';
+  }
+
+  input.addEventListener('input', filter);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/' && document.activeElement !== input) {
+      e.preventDefault();
+      input.focus();
+    }
+    if (e.key === 'Escape' && document.activeElement === input) {
+      input.value = '';
+      filter();
+      input.blur();
+    }
+  });
+
+  /* ---------- 展开 / 折叠 / 清空 ---------- */
+  document.getElementById('expand').addEventListener('click', function () {
+    qas.forEach(function (q) { if (q.style.display !== 'none') { q.open = true; q.dataset.userOpen = '1'; } });
+  });
+  document.getElementById('collapse').addEventListener('click', function () {
+    qas.forEach(function (q) { q.open = false; q.dataset.userOpen = '0'; });
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    if (!confirm('确定清空所有「已掌握」标记？')) return;
+    qas.forEach(function (q) { q.classList.remove('done'); });
+    done = {};
+    save();
+    renderProgress();
+  });
+
+  /* ---------- 目录高亮 ---------- */
+  var links = Array.prototype.slice.call(toc.querySelectorAll('a'));
+  function syncToc() {
+    var y = window.scrollY + 140, idx = 0;
+    sections.forEach(function (sec, i) { if (sec.offsetTop <= y) idx = i; });
+    links.forEach(function (l, i) { l.classList.toggle('active', i === idx); });
+  }
+  window.addEventListener('scroll', syncToc, { passive: true });
+  syncToc();
+
+  /* ---------- 打印：全部展开 ---------- */
+  window.addEventListener('beforeprint', function () {
+    qas.forEach(function (q) { q.open = true; });
+  });
+})();
+</script>
+</body>
+</html>

@@ -108,9 +108,12 @@
     hint.style.left = (dx + dW / 2) + 'px';
     hint.style.top = Math.min(dy + dH + 30, H - 52) + 'px';
 
-    // 光尘层用同一套坐标：门缝的暖光、水面的倒影都得贴在这扇门上
+    // 光尘层和黑洞层用同一套坐标：门缝的暖光、水面的倒影、门顶的喷流都得贴在这扇门上
     if (window.GateFx) {
       window.GateFx.setDoor({ x: dx, y: dy, w: dW, h: dH });
+    }
+    if (window.GateParticles) {
+      window.GateParticles.setDoor({ x: dx, y: dy, w: dW, h: dH });
     }
   }
 
@@ -180,6 +183,8 @@
     root.classList.add('is-open');
     // 门缝的光跟着门一起炸开，把周围的浮尘往外吹
     if (window.GateFx) window.GateFx.burst();
+    // 黑洞也跟着爆一下：光子环变亮，喷流被甩开
+    if (window.GateParticles) window.GateParticles.burst();
     timers.push(setTimeout(function () { root.classList.add('is-entering'); }, T_ENTER));
     timers.push(setTimeout(function () { root.classList.add('is-through'); }, T_VEIL));
     timers.push(setTimeout(go, media.matches ? T_GO_REDUCE : T_GO));

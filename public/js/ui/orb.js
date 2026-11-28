@@ -3,9 +3,28 @@
  * --------------------------------------------------------------------------
  * 思路参考 foreverblog 首页的照片球：
  *   1. 用黄金角（Fibonacci sphere）把 N 个封面均匀撒在球面上；
- *   2. 每张卡片贴在球面的切平面上——越靠边越侧、背面被纸色雾气吃掉；
+ *   2. 每张卡片贴在球面的切平面上——越靠边越侧、背面被卡内一层
+ *      .orb-veil 遮罩压暗；
  *   3. 鼠标拖动带惯性自转，松手后继续慢慢转；
- *   4. 滚轮把整批卡片「摊平」成网格，再往回滚收成球（逐张错开落位）。
+ *   4. 滚轮把整批卡片「摊平」成网格，再往回滚收成球。
+ *
+ * 为什么不是「每帧给每张卡写 transform」：
+ *   那是这个效果最早的做法，原理上没问题，但 40 张卡 ×（transform + 遮罩
+ *   opacity）每帧要改 80 个行内样式。实测（无 GPU 的无头 Chrome）每帧样式
+ *   重算要 70ms，帧率只有 14fps；把球停住、不写样式，同一页面立刻回到 60fps。
+ *   所以现在把「自转」交给父级 .orb-world 一个 transform 完成：
+ *   卡片在 layout 时按球面坐标定死，之后每帧只写父级一个矩阵。
+ *   浏览器只需要更新一个 3D 变换，卡片内容既不用重排也不用重绘。
+ *   平铺/收球的那 0.9 秒仍然需要逐张插值（形态在变），但那是短暂过渡；
+ *   静止的球体和网格都不再产生每帧样式写入。
+ *
+ * 景深：每张卡自己的 .orb-veil 遮罩表示前后，但它只改 opacity（合成器
+ *   属性），不碰 transform。转到边缘/背面的卡片按当前 z 值压暗 —— 写的是
+ *   量化到 1/40 的 opacity，值不变就跳过，样式重算几乎为零。
+ *
+ * 加载：封面是 450×600 的大图，40 张接近 4MB。全部一起请求会跟首屏抢带宽，
+ *   首屏图片变慢、球也一张张白着。现在改成：滚到附近才开始、每次 6 张、
+ *   解码完再淡入；配合 fetchpriority=low，首屏优先，球这边慢慢补齐。
  *
  * 用法：
  *   var orb = YY.orb.create(host, {
@@ -27,6 +46,7 @@
   var GA = Math.PI * (3 - Math.sqrt(5));   // 黄金角，球面撒点最均匀
   var TILT = -0.1;                         // 静止时的俯仰（略微低头看球）
   var SPIN = 0.16;                         // 自转角速度 rad/s
+  var MAX_LOAD = 6;                        // 同时请求的封面数
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
@@ -101,6 +121,7 @@
     host.appendChild(hint);
 
     /* ------------------------------ 卡片 ------------------------------ */
+    // 图片先不给 src：等球滚到附近再分批取，别跟首屏图片抢带宽。
     var tiles = items.map(function (item, i) {
       // 球面坐标：y 从 1 均匀降到 -1，绕 y 轴按黄金角错开
       var y = 1 - (i + 0.5) / N * 2;
@@ -114,9 +135,8 @@
       el.tabIndex = -1;
       el.innerHTML =
         '<span class="orb-shot">' +
-          '<img src="' + item.cover + '" alt="" loading="lazy" decoding="async" draggable="false" ' +
-            'referrerpolicy="no-referrer" ' +
-            'onerror="this.onerror=null;this.src=\'imgs/placeholder.svg\'">' +
+          '<img alt="" width="450" height="600" decoding="async" draggable="false" ' +
+            'referrerpolicy="no-referrer">' +
           '<i class="orb-veil"></i>' +
         '</span>' +
         '<span class="orb-cap"><b>' + esc(item.title) + '</b>' +
@@ -126,11 +146,15 @@
 
       return {
         el: el,
+        img: el.querySelector('img'),
         veil: el.querySelector('.orb-veil'),
+        src: item.cover,
+        loaded: false,
         cap: el.querySelector('.orb-cap'),
         d: [Math.cos(th) * r, y, Math.sin(th) * r],
         s: 0.96 + ((i * 0.618) % 1) * 0.08,   // 每张略大略小，球面不那么机械
         i: i,
+        base: '',
         delay: 0,
         lastT: '',
         lastV: -1,
@@ -143,7 +167,9 @@
       cols: 5, rows: 1, grid: [], gridH: 0,
       prog: 0, target: 0, mode: 'sphere',
       ax: TILT, ay: 0.6, vx: 0, vy: 0,
-      drag: null, on: true, raf: 0, last: 0, suppress: false, hinted: false
+      drag: null, on: true, raf: 0, last: 0, suppress: false, hinted: false,
+      // fast = 自转只写父级一个 transform；形态过渡时才逐张写
+      fast: true, lastW: '', lastBase: false
     };
 
     /* ------------------------------ 布局 ------------------------------ */
@@ -211,8 +237,20 @@
         t.lastT = '';
         // 字随卡片缩放反向补偿，平铺后屏幕上仍是 13.5px
         t.cap.style.fontSize = n1(13.5 / st.grid[i].sc) + 'px';
+
+        /* 球体状态下的固定姿态：位置 + 切平面朝向。
+           自转由父级 .orb-world 统一施加，所以这里一辈子只算一次。
+           0.82 是原来为了减少相邻卡片穿插而收窄的倾角，保留。 */
+        var px = t.d[0] * st.R;
+        var py = t.d[1] * st.R;
+        var pz = t.d[2] * st.R;
+        var rx = Math.asin(clamp(-t.d[1], -1, 1)) * 0.82;
+        var ry = Math.atan2(t.d[0], t.d[2]) * 0.82;
+        t.base = 'translate3d(' + n1(px) + 'px,' + n1(py) + 'px,' + n1(pz) + 'px)' +
+          ' rotateY(' + n3(ry) + 'rad) rotateX(' + n3(rx) + 'rad) scale(' + n3(t.s) + ')';
       });
 
+      st.lastBase = false;
       syncOut();
       applyHeight();
       draw();
@@ -238,6 +276,7 @@
 
     function setTarget(v) {
       v = clamp(v, 0, 1);
+      startLoad();                       // 要摊平了，先把封面补上
       if (v === st.target) return;
       st.target = v;
 
@@ -273,9 +312,9 @@
       // 边缘卡片侧成一条线插进邻卡里——这就是「穿模」的观感来源
       var rx = Math.asin(clamp(-y2, -1, 1)) * 0.82;
       var ry = Math.atan2(x1, z2) * 0.82;
-      // 透视会把正前方那张放大 1.3 倍，看着比周围大一圈；
-      // 按 z 轻微回缩一点，远近差还在，但不会有一张跳出来
-      var sc = t.s * (1 - z2 * 0.07);
+      // 不再按 z 回缩：父级旋转的快速路径做不到逐张缩放。
+      // 少掉的 7% 前后差本来也很轻微，透视本身就提供了近大远小。
+      var sc = t.s;
 
       // 0 = 球体，1 = 网格；每张按 delay 错开一点
       var m = t.gone ? 0 : clamp((st.prog - t.delay) / (1 - 0.32), 0, 1);
@@ -298,23 +337,59 @@
         t.lastT = tr;
       }
 
-      // 纵深只靠明暗：光从正面来——正面清楚，边缘转暗，背面沉进阴影里
+      var capOn = m > 0.62;
+      if (capOn !== t.capOn) {
+        t.cap.style.opacity = capOn ? 1 : 0;
+        t.capOn = capOn;
+      }
+
+      // 纵深只靠明暗：正面清楚，边缘转暗，背面沉进阴影里
       var veil = (z2 >= 0 ? (1 - z2) * 0.34 : 0.34 + (-z2) * 0.42) * (1 - m);
       veil = Math.round(veil * 40) / 40;
       if (veil !== t.lastV) {
         t.veil.style.opacity = veil;
         t.lastV = veil;
       }
+    }
 
-      var capOn = m > 0.62;
-      if (capOn !== t.capOn) {
-        t.cap.style.opacity = capOn ? 1 : 0;
-        t.capOn = capOn;
+    /** 快速路径下每张卡只需要 z 来决定遮罩深浅 —— 位置和朝向是定死的。
+     *  只写 opacity（合成器属性），不再写 transform，样式重算小得多。 */
+    function shadeTile(t) {
+      var ca = Math.cos(st.ax), sa = Math.sin(st.ax);
+      var cb = Math.cos(st.ay), sb = Math.sin(st.ay);
+      var z1 = -t.d[0] * sb + t.d[2] * cb;
+      var z2 = t.d[1] * sa + z1 * ca;
+      var veil = z2 >= 0 ? (1 - z2) * 0.34 : 0.34 + (-z2) * 0.42;
+      veil = Math.round(veil * 40) / 40;
+      if (veil !== t.lastV) {
+        t.veil.style.opacity = veil;
+        t.lastV = veil;
       }
     }
 
     function draw() {
-      for (var i = 0; i < N; i++) pose(tiles[i]);
+      /* 快速路径：姿态全在 layout 里定死，自转只改父级一个矩阵。
+         这是 60fps 和 14fps 的分界线 —— 40 张卡每帧各写一次 transform
+         会让样式重算吃满主线程，而只写父级则只是一次合成层变换。 */
+      if (st.fast) {
+        if (!st.lastBase) {
+          for (var i = 0; i < N; i++) {
+            tiles[i].el.style.transform = tiles[i].base;
+            tiles[i].lastT = tiles[i].base;
+          }
+          st.lastBase = true;
+        }
+        var wt = 'rotateX(' + n3(st.ax) + 'rad) rotateY(' + n3(st.ay) + 'rad)';
+        if (wt !== st.lastW) {
+          world.style.transform = wt;
+          st.lastW = wt;
+        }
+        for (var s = 0; s < N; s++) shadeTile(tiles[s]);
+        return;
+      }
+
+      st.lastBase = false;
+      for (var j = 0; j < N; j++) pose(tiles[j]);
     }
 
     function frame(now) {
@@ -338,6 +413,22 @@
         st.vx *= Math.pow(0.9, k);
         if (!reduce && Math.abs(st.vy) < 0.012) st.ay += SPIN * ds;
         st.ax += (TILT - st.ax) * (1 - Math.pow(0.97, k));
+      }
+
+      /* 形态在变的时候才逐张插值；变完立刻回到「只转父级」的快速路径。
+         收球回到 prog=0 那一帧两张路径的画面是一致的（角度、位置都相同），
+         唯一的差别是切平面倾角收窄了 18%，肉眼看不出来。 */
+      var moving = Math.abs(st.prog - st.target) > 0.0004;
+
+      if (moving && st.fast) {
+        st.fast = false;
+        st.lastBase = false;
+        st.lastW = '';
+        world.style.transform = '';
+        for (var m = 0; m < N; m++) tiles[m].lastT = '';
+      } else if (!moving && st.prog <= 0.0004 && !st.fast) {
+        st.fast = true;
+        st.lastBase = false;
       }
 
       draw();
@@ -447,6 +538,68 @@
     }, { rootMargin: '140px 0px' }) : null;
     if (io) io.observe(host);
 
+    /* ------------------------------ 封面加载 ------------------------------
+       40 张 450×600 接近 4MB。全部一起请求会拖慢首屏，球自己也会一张张白着。
+       这里等区块滚到附近才开工，每次最多 6 张，解码完再淡入 —— 顺序清楚，
+       首屏该快的地方也快。 */
+    var loadQ = tiles.slice();
+    var loadOn = 0;
+    var loadStarted = false;
+    var loadIO = null;
+
+    function pump() {
+      while (loadStarted && loadOn < MAX_LOAD && loadQ.length) {
+        fetchTile(loadQ.shift());
+      }
+    }
+
+    function fetchTile(t) {
+      var img = t.img;
+      var settled = false;
+
+      function done() {
+        if (settled) return;
+        settled = true;
+        t.loaded = true;
+        img.classList.add('is-loaded');
+        loadOn--;
+        pump();
+      }
+
+      function show() {
+        if (img.decode) img.decode().then(done, done);
+        else done();
+      }
+
+      loadOn++;
+      img.addEventListener('load', show, { once: true });
+      img.addEventListener('error', function () {
+        // 坏图换成占位图；占位图要是也失败，队列也不能卡死
+        img.src = 'imgs/placeholder.svg';
+        done();
+      }, { once: true });
+      img.fetchPriority = 'low';
+      img.src = t.src;
+    }
+
+    function startLoad() {
+      if (loadStarted) return;
+      loadStarted = true;
+      pump();
+    }
+
+    if (window.IntersectionObserver) {
+      loadIO = new IntersectionObserver(function (en) {
+        if (!en[0].isIntersecting) return;
+        startLoad();
+        loadIO.disconnect();
+        loadIO = null;
+      }, { rootMargin: '300px 0px' });
+      loadIO.observe(host);
+    } else {
+      startLoad();
+    }
+
     layout();
     // 首屏之外的区块：进场时再用 0.5s 依次亮起，避免「凭空出现」
     tiles.forEach(function (t, i) {
@@ -468,6 +621,7 @@
         if (st.raf) cancelAnimationFrame(st.raf);
         if (ro) ro.disconnect();
         if (io) io.disconnect();
+        if (loadIO) loadIO.disconnect();
         if (world.parentNode) world.parentNode.removeChild(world);
       }
     };

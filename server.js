@@ -13,6 +13,7 @@
 'use strict';
 
 const path = require('path');
+const http = require('http');
 const express = require('express');
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
@@ -301,6 +302,43 @@ app.get('/api/health', async (_req, res) => {
   } catch (_) { /* 忽略，按 down 返回 */ }
   res.json({ success: true, db, uptime: Math.round(process.uptime()) });
 });
+
+/* ---------------- 漫画数据代理（FastAPI，只读） ----------------
+ * 数据驱动的部分（comics / meta）跑在 api/ 里的 FastAPI 上。
+ * 这里只做单向转发，好处：
+ *   1. 浏览器仍只访问 3000 一个端口，不用改 NAT 规则，也没有跨域问题
+ *   2. FastAPI 挂了就返回 503，前端 store.js 会自动回退到静态 data.js，
+ *      页面最多是"数据旧一点"，不会白屏
+ * 想完全关掉（纯静态模式）：在 .env 里设 COMIC_API=off
+ */
+const COMIC_API = (process.env.COMIC_API || 'http://127.0.0.1:8001').replace(/\/+$/, '');
+
+if (COMIC_API && COMIC_API !== 'off') {
+  app.use(['/api/comics', '/api/meta'], (req, res) => {
+    if (req.method !== 'GET') return bad(res, 405, '只读接口，仅支持 GET');
+
+    const upstream = http.request(COMIC_API + req.originalUrl, {
+      method: 'GET',
+      timeout: 8000,
+      headers: {
+        accept: 'application/json',
+        // 原样透传：客户端没要 gzip 就不要回 gzip，否则 curl/脚本拿到的是压缩流
+        'accept-encoding': req.headers['accept-encoding'] || 'identity'
+      }
+    }, (up) => {
+      const headers = Object.assign({}, up.headers, { 'X-Comic-Proxy': 'fastapi' });
+      res.writeHead(up.statusCode || 502, headers);
+      up.pipe(res);
+    });
+
+    upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')));
+    upstream.on('error', (err) => {
+      console.warn('[comics] 数据服务不可用：' + err.message);
+      if (!res.headersSent) bad(res, 503, '数据服务暂不可用，前端会回退静态数据');
+    });
+    upstream.end();
+  });
+}
 
 /* ---------------- 兜底 ---------------- */
 app.use('/api', (_req, res) => bad(res, 404, '接口不存在'));

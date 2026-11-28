@@ -20,11 +20,44 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'data', 'guazi_comics.json')
 OUT = os.path.join(ROOT, 'public', 'js', 'data.js')
 OUT_DETAIL = os.path.join(ROOT, 'public', 'js', 'data-detail.js')
+ID_MAP = os.path.join(ROOT, 'data', 'id_map.json')
 
 
 def chapter_no(name):
     m = re.search(r'第?(\d+)', name or '')
     return int(m.group(1)) if m else 0
+
+
+def _map_from_previous_output():
+    """没有 id_map.json 时，从上一版 data.js 反推「srcId -> id」。
+
+    这样第一次启用稳定编号时，已有作品的 id 一个都不变，
+    老用户收藏（favorites.comic_id）不会指到别的作品上。
+    """
+    try:
+        raw = io.open(OUT, encoding='utf-8').read()
+        marker = 'window.COMICS = '
+        body = raw[raw.index(marker) + len(marker):].strip().rstrip(';')
+        old = json.loads(body)
+        return {str(x['srcId']): int(x['id']) for x in old if x.get('srcId')}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def load_id_map():
+    if os.path.exists(ID_MAP):
+        try:
+            raw = json.load(io.open(ID_MAP, encoding='utf-8'))
+            return {str(k): int(v) for k, v in raw.items()}
+        except Exception:  # noqa: BLE001
+            pass
+    return _map_from_previous_output()
+
+
+def save_id_map(mapping):
+    ordered = {k: mapping[k] for k in sorted(mapping, key=lambda s: mapping[s])}
+    io.open(ID_MAP, 'w', encoding='utf-8').write(
+        json.dumps(ordered, ensure_ascii=False, indent=1) + '\n')
 
 
 def main():
@@ -49,8 +82,22 @@ def main():
 
     # 已有章节链接的排前面，其余按热度、标题排，保证首页看到的都是能直接开读的
     items.sort(key=lambda x: (-x['hasChs'], -x['heat'], x['title']))
-    for i, x in enumerate(items):
-        x['id'] = i + 1
+
+    # 稳定编号：id 一旦分配就跟着 srcId 走，不再随排序变化而重排。
+    # 收藏表存的是这个 id，重排会让老用户的收藏指到别的作品上；
+    # 新作品顺延取 max+1，映射写回 data/id_map.json 供接口导入复用。
+    id_map = load_id_map()
+    next_id = (max(id_map.values()) if id_map else 0) + 1
+    for x in items:
+        key = str(x.get('srcId') or '')
+        if key and key in id_map:
+            x['id'] = id_map[key]
+        else:
+            x['id'] = next_id
+            if key:
+                id_map[key] = next_id
+            next_id += 1
+    save_id_map(id_map)
 
     # 字段顺序固定，便于人工 review 与 diff。
     # 简介与章节目录（desc / chs）不在这里：它们合计占三成多，而只有详情页要用，

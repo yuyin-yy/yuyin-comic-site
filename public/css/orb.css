@@ -51,6 +51,19 @@
   width: 0;
   height: 0;
   transform-style: preserve-3d;
+  /* 自转只改这一个矩阵：js 每帧只写父级，不碰 40 张卡片 */
+  will-change: transform;
+}
+
+/* 静态景深：球转到边缘的封面沉进暗部。 */
+.orb-veil {
+  position: absolute;
+  inset: 0;
+  background: #0c0e14;
+  pointer-events: none;
+  /* 每帧只改这一个合成器属性：卡片本身的 transform 已经定死，
+     所以不会带动图片重绘，也不会有 40 次 transform 的样式重算 */
+  will-change: opacity;
 }
 
 /* ---------- 单张封面 ---------- */
@@ -95,17 +108,12 @@
   object-fit: cover;
   pointer-events: none;
   user-select: none;
+  /* 分批加载：解码完才淡入，避免半张白图先糊在球上 */
+  opacity: 0;
+  transition: opacity 0.45s var(--ease);
 }
 
-/* 纵深阴影：光从正面来，越靠球背面越暗（js 按 z 逐帧写 opacity） */
-.orb-veil {
-  position: absolute;
-  inset: 0;
-  background: #0c0e14;
-  pointer-events: none;
-  /* 每帧都在改 opacity：单独提一层，走合成器，别让卡片里的图片跟着重绘 */
-  will-change: opacity;
-}
+.orb-shot img.is-loaded { opacity: 1; }
 
 /* 悬停：只在平铺时抬起。球体状态下鼠标划过是「转球」，
    一路扫过几十张卡，每张都起一次 0.32s 过渡，又卡又乱 */
