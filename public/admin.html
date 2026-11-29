@@ -25,7 +25,7 @@
     <div class="ad-side-foot">
       <div class="ad-who" id="adWho">正在校验身份…</div>
       <div class="ad-side-links">
-        <a href="index.html">返回网站</a>
+        <a href="my.html" id="adBack">返回网站</a>
         <button type="button" id="adLogout">退出</button>
       </div>
     </div>
@@ -122,7 +122,7 @@
         <div class="spacer"></div>
         <button type="button" class="ad-btn primary" id="usNew">新增用户</button>
       </div>
-      <p class="ad-tip" style="padding:10px 2px 0">权限保存在数据库 <code>users.is_admin</code>；新注册用户默认是普通用户，可在「编辑」里勾成管理员。管理员账号与当前登录账号不能删除。<br>编号规则：新用户接在最大 ID 之后；删掉末尾的用户，下次新建会复用那个号（中间删掉的不回收）。</p>
+      <p class="ad-tip" style="padding:10px 2px 0">权限保存在数据库 <code>users.is_admin</code>；新注册用户默认是普通用户，可在「编辑」里勾成管理员。管理员账号与当前登录账号不能删除。<br>编号规则：新用户接在<strong>最大 ID 之后</strong>（如现有 1 和 11，下一个是 12）；删掉末尾的号下次会复用，<strong>中间的号不复用</strong>（避免 id 复用让旧登录凭证指错人）。</p>
       <div class="ad-tablewrap">
         <table class="ad-table">
           <thead>
@@ -207,6 +207,7 @@
       </div>
       <div class="ad-kv" id="sysKv"></div>
       <p class="ad-tip">接口地址：<code>/api/comics</code>；管理接口仅本后台可用，公网直接访问返回 404。</p>
+      <p class="ad-tip" id="sysTick">每 2 秒自动刷新</p>
     </section>
 
     <!-- 07 更新日志 -->
@@ -216,6 +217,7 @@
         <span class="ad-tip" id="logMeta"></span>
       </div>
       <pre class="ad-log" id="logBody">正在加载日志…</pre>
+      <p class="ad-tip" style="margin-top:10px">每天 04:30 的自动更新生成一个文件（约 10~20KB）；服务器只保留最近 <b>7</b> 天，更早的会在下次更新时自动清掉。</p>
     </section>
   </main>
 </div>

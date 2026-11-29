@@ -73,7 +73,10 @@
         return;
       }
       empty.style.display = 'none';
-      YY.card.grid(grid, items);
+      // trim:false —— 关掉 card.grid 默认的「截齐末行」：
+      // 它为了不让末行只挂一两张，会把零头直接砍掉（8 部 5 列 → 只剩 5 部）。
+      // 首页推荐那样做是美化，但这里是用户自己的收藏，一部都不能少。
+      YY.card.grid(grid, items, { trim: false });
     }
 
     paint();

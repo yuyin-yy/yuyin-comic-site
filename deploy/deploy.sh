@@ -18,8 +18,13 @@ set -euo pipefail
 
 HOST="${1:-${DEPLOY_HOST:-}}"
 REMOTE_USER="${DEPLOY_USER:-root}"
-REMOTE_PORT="${DEPLOY_PORT:-22}"
+REMOTE_PORT="${DEPLOY_PORT:-}"
 REMOTE_DIR="${DEPLOY_PATH:-/var/www/comic}"
+
+# 端口不写死 22：留空时交给 ssh 自己读 ~/.ssh/config（很多服务器改了端口）。
+# 设了 DEPLOY_PORT 才显式传 -p，覆盖 config。
+SSH_PORT_OPT=()
+if [ -n "$REMOTE_PORT" ]; then SSH_PORT_OPT=(-p "$REMOTE_PORT"); fi
 
 if [ -z "$HOST" ]; then
   cat <<'EOF'
@@ -29,8 +34,11 @@ if [ -z "$HOST" ]; then
 
 可覆盖的环境变量：
   DEPLOY_USER   登录用户，默认 root
-  DEPLOY_PORT   SSH 端口，默认 22
+  DEPLOY_PORT   SSH 端口，默认读 ~/.ssh/config（不设则用 ssh 自己的配置，通常是 22）
   DEPLOY_PATH   远端目录，默认 /var/www/comic
+
+例（服务器是 43019 端口）：
+  DEPLOY_PORT=43019 bash deploy/deploy.sh 1.2.3.4
 EOF
   exit 1
 fi
@@ -52,15 +60,15 @@ tar czf - \
   --exclude='node_modules' \
   --exclude='__pycache__' \
   "${FILES[@]}" \
-  | ssh -p "$REMOTE_PORT" "${REMOTE_USER}@${HOST}" \
+  | ssh ${SSH_PORT_OPT[@]+"${SSH_PORT_OPT[@]}"} "${REMOTE_USER}@${HOST}" \
       "mkdir -p '${REMOTE_DIR}' && tar xzf - -C '${REMOTE_DIR}'"
 
 echo "==> 2/3 远端安装依赖"
-ssh -p "$REMOTE_PORT" "${REMOTE_USER}@${HOST}" \
+ssh ${SSH_PORT_OPT[@]+"${SSH_PORT_OPT[@]}"} "${REMOTE_USER}@${HOST}" \
   "cd '${REMOTE_DIR}' && if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit=dev; fi"
 
 echo "==> 3/3 重启服务"
-ssh -p "$REMOTE_PORT" "${REMOTE_USER}@${HOST}" "
+ssh ${SSH_PORT_OPT[@]+"${SSH_PORT_OPT[@]}"} "${REMOTE_USER}@${HOST}" "
   cd '${REMOTE_DIR}'
   if [ ! -f .env ]; then
     echo '  ! 远端没有 .env，登录接口会连不上数据库（静态站点不受影响）'

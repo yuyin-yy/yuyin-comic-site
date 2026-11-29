@@ -16,7 +16,9 @@ COPY server.js ./
 COPY public ./public
 
 # 运行用户降到 node，避免容器内是 root
-RUN chown -R node:node /app
+# logs 目录先建好并归 node：后台「更新日志」读 /app/logs，
+# compose 里会把它换成宿主机 logs 的只读挂载；没挂载时也能正常返回空列表。
+RUN mkdir -p /app/logs && chown -R node:node /app
 USER node
 
 EXPOSE 3000

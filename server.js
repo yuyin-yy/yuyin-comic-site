@@ -126,6 +126,54 @@ app.use(express.static(path.join(__dirname, 'public'), {
 /* ---------------- 工具 ---------------- */
 const USERNAME_RE = /^[\w\u4e00-\u9fa5]{2,20}$/;
 
+/**
+ * 分配新用户 id：MAX(id) + 1。
+ *
+ * 为什么不用「补最小空号」（谁删了就补谁）：
+ *   JWT 里只有 { id, username }，验签通过即认人，不会回库核对「这个 id 现在还是
+ *   不是当初那个人」。一旦 id 被复用，旧 token 在过期前（默认 2 小时）仍指向它，
+ *   旧持有者就能读到新用户的数据。号段单调递增、永不重复，才堵得住这个口子。
+ *
+ * 为什么不用纯 AUTO_INCREMENT：
+ *   自增计数器只增不减，删掉的号永远补不回来，序号会一路涨（这也是「测试建了几个
+ *   号，正式注册就跳到 11 号」的原因）。显式指定 MAX+1 后，删掉末尾的号下次会复用。
+ *
+ * 注册接口与后台「新增用户」共用这个函数，保证两条路径行为一致。
+ */
+async function nextUserId() {
+  const [rows] = await pool.execute('SELECT COALESCE(MAX(id), 0) AS mx FROM users');
+  return Number(rows[0].mx) + 1;
+}
+
+/**
+ * 插入一个新用户，自动处理并发撞号。
+ * 撞号（两个人同时算出同一个 MAX+1）时重算重试，连续 3 次失败才退回自增。
+ * 注意要区分「id 撞了」和「用户名撞了」——后者重试多少次都没用，直接抛给上层。
+ */
+async function insertNewUser(username, passwordHash, isAdmin) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const id = await nextUserId();
+    try {
+      const [result] = await pool.execute(
+        'INSERT INTO users (id, username, password, is_admin) VALUES (?, ?, ?, ?)',
+        [id, username, passwordHash, isAdmin]
+      );
+      return result;
+    } catch (err) {
+      if (!err || err.code !== 'ER_DUP_ENTRY') throw err;
+      // Duplicate entry 'x' for key 'users.username' → 用户名冲突，重试无意义
+      if (/username/i.test(err.message || '')) throw err;
+      // 否则是 id 撞了，重算再来
+    }
+  }
+  // 极端情况：连续三次撞号，交给数据库自增兜底
+  const [result] = await pool.execute(
+    'INSERT INTO users (username, password, is_admin) VALUES (?, ?, ?)',
+    [username, passwordHash, isAdmin]
+  );
+  return result;
+}
+
 function bad(res, code, message) {
   return res.status(code).json({ success: false, message });
 }
@@ -259,9 +307,10 @@ app.post('/api/register', rateLimit('register', 10, 60 * 1000), async (req, res,
     if (exists.length) return bad(res, 409, '该用户名已被注册');
 
     const hashed = await bcrypt.hash(password, 10);
-    await pool.execute('INSERT INTO users (username, password) VALUES (?, ?)', [username, hashed]);
+    // 与后台「新增用户」共用同一套 id 分配（MAX+1），两条路径行为必须一致
+    const created = await insertNewUser(username, hashed, 0);
 
-    console.log('[register] 新用户：%s', username);
+    console.log('[register] 新用户：%s（id=%s）', username, created.insertId);
     return res.status(201).json({ success: true, message: '注册成功' });
   } catch (err) {
     return next(err);
@@ -872,31 +921,8 @@ app.post('/api/admin/users', adminOnly, rateLimit('admin-user-new', 20, 60 * 100
     if (exists.length) return bad(res, 409, '该用户名已被注册');
     const hash = await bcrypt.hash(password, 10);
 
-    // 回收末尾编号：新 id = 当前最大 id + 1。
-    // 这样「删掉最大的号再新建」会复用那个号，而不是永远往后跳。
-    // 注意：中间删掉的空洞不会回收（MAX(id)+1 只看最大号）。
-    const [maxRows] = await pool.execute('SELECT COALESCE(MAX(id), 0) AS mx FROM users');
-    const nextId = Number(maxRows[0].mx) + 1;
-
-    let result;
-    try {
-      [result] = await pool.execute(
-        'INSERT INTO users (id, username, password, is_admin) VALUES (?, ?, ?, ?)',
-        [nextId, username, hash, isAdmin]
-      );
-    } catch (err) {
-      // 极端并发兜底：两个人同时点「新增」，都算出同一个 nextId，
-      // 后提交的会撞主键。这里退回到自增，让数据库自己挑一个空号。
-      if (err && err.code === 'ER_DUP_ENTRY') {
-        const [fallback] = await pool.execute(
-          'INSERT INTO users (username, password, is_admin) VALUES (?, ?, ?)',
-          [username, hash, isAdmin]
-        );
-        result = fallback;
-      } else {
-        throw err;
-      }
-    }
+    // id 由 insertNewUser 统一分配（MAX+1，含并发撞号重试），与注册接口共用同一套逻辑
+    const result = await insertNewUser(username, hash, isAdmin);
 
     console.log('[admin] %s 新建用户 %s（id=%s, admin=%d）', req.user.username, username, result.insertId, isAdmin);
     res.status(201).json({
@@ -1002,30 +1028,45 @@ app.get('/api/admin/favorites', adminOnly, async (_req, res, next) => {
   } catch (err) { next(err); }
 });
 
+/* 系统状态里「数据库 / 数据接口 / 三项计数」开销大：
+   一次连库 + 一次本机 HTTP + 三个 COUNT。后台页面 2 秒轮询一次，
+   会把 FastAPI 的 api-out.log 刷成每分钟 30 条 /api/health（一天 4MB）。
+   所以这三项做 30 秒缓存；进程内存、运行时长、服务器时间仍然每次实时读，
+   轮询看起来照样是「活的」。 */
+let sysProbeCache = { at: 0, db: null, api: null, counts: null };
+const SYS_PROBE_TTL = 30 * 1000;
+
 app.get('/api/admin/system', adminOnly, async (_req, res, next) => {
   const mem = process.memoryUsage();
-  let db = { status: 'down', version: '' };
-  try {
-    const [rows] = await pool.query('SELECT VERSION() AS v');
-    db = { status: 'up', version: rows[0].v };
-  } catch (_) { /* 保持 down */ }
+  const now = Date.now();
 
-  let api = null;
-  try {
-    api = await callApi('GET', '/api/health');
-  } catch (err) {
-    api = { success: false, error: err.message };
+  let { db, api, counts } = sysProbeCache;
+  if (!db || now - sysProbeCache.at > SYS_PROBE_TTL) {
+    db = { status: 'down', version: '' };
+    try {
+      const [rows] = await pool.query('SELECT VERSION() AS v');
+      db = { status: 'up', version: rows[0].v };
+    } catch (_) { /* 保持 down */ }
+
+    api = null;
+    try {
+      api = await callApi('GET', '/api/health');
+    } catch (err) {
+      api = { success: false, error: err.message };
+    }
+
+    counts = {};
+    try {
+      const [rows] = await pool.query(
+        'SELECT (SELECT COUNT(*) FROM comics) AS comics,'
+        + ' (SELECT COUNT(*) FROM users) AS users,'
+        + ' (SELECT COUNT(*) FROM favorites) AS favorites'
+      );
+      counts = rows[0];
+    } catch (_) { /* 忽略 */ }
+
+    sysProbeCache = { at: now, db, api, counts };
   }
-
-  let counts = {};
-  try {
-    const [rows] = await pool.query(
-      'SELECT (SELECT COUNT(*) FROM comics) AS comics,'
-      + ' (SELECT COUNT(*) FROM users) AS users,'
-      + ' (SELECT COUNT(*) FROM favorites) AS favorites'
-    );
-    counts = rows[0];
-  } catch (_) { /* 忽略 */ }
 
   res.json({
     success: true,
@@ -1035,6 +1076,8 @@ app.get('/api/admin/system', adminOnly, async (_req, res, next) => {
       rss_mb: Math.round((mem.rss / 1048576) * 10) / 10
     },
     db, api, counts,
+    // 缓存命中时告诉前端这份状态数据多旧，避免误读
+    probe_age: Math.round((now - sysProbeCache.at) / 1000),
     // 统一输出北京时间（服务器系统时区是 UTC，且中国无夏令时，直接 +8h）
     time: new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' ')
   });

@@ -467,7 +467,7 @@
    悬停时整张卡随指针轻微旋转（js/ui/tilt.js 逐帧写 transform），
    指针处点一盏冷白反光，--gx / --gy 由脚本更新。 */
 .detail-cover {
-  --frame: 10px;
+  --frame: 4px;
   --gx: 50%;
   --gy: 50%;
   position: relative;
@@ -475,33 +475,52 @@
   border-radius: var(--radius);
   overflow: hidden;
   aspect-ratio: 3 / 4;
-  /* 银色装裱边。渐变铺满整块画布，只在边框那一圈露出来，
-     所以明暗必须压在首尾两端，否则 262px 的跨度走完，边框还是纯白一片：
-       竖直 → 上边近白、下边压灰；横向 → 左右各压一道暗边，金属才有厚度 */
-  background:
-    linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.3) 0,
-      rgba(255, 255, 255, 0) 4%,
-      rgba(255, 255, 255, 0) 92%,
-      rgba(94, 104, 122, 0.34) 100%
-    ),
-    linear-gradient(
-      180deg,
-      #ffffff 0%,
-      #f1f4f9 2%,
-      #ccd3de 6%,
-      #bec6d2 48%,
-      #98a2b2 100%
-    );
+  /* 细银线装裱边（4px）。
+     ── 踩过的两个坑 ──
+     ① 一条铺满画布的渐变：4px 只占盒子高度 1.5%，渐变在那一段几乎不动，
+        四条边各自变成死色块（左右永远落在中间那道中灰上）→ 发闷、像灰塑料。
+     ② 小周期重复渐变：和 4px 的框交叉后会织成网格，读成水钻/防滑纹 → 太花。
+     ── 现在 ──
+     棱边交给 inset 阴影：阴影的偏移是绝对像素，四条边各自独立，
+     能在 4px 内完整走完「亮→暗」，金属条的圆柱感才立得住。
+     底色渐变只负责整体明暗走向（左浅右深），不承担细节。 */
+  background: linear-gradient(
+    145deg,
+    #dce8f6 0%,
+    #b9c8dd 34%,
+    #e8f1fb 58%,
+    #a9bad1 80%,
+    #d5e2f1 100%
+  );
   box-shadow:
+    /* —— 内棱边：上白下暗、左亮右暗，四边各自成一根抛光细条 —— */
     inset 0 1px 0 #ffffff,
-    inset 0 -1px 0 rgba(78, 86, 102, 0.55),
-    inset 1px 0 0 rgba(255, 255, 255, 0.6),
-    inset -1px 0 0 rgba(86, 94, 110, 0.4),
-    0 0 0 1px rgba(255, 255, 255, 0.34),
-    0 26px 60px -22px rgba(0, 0, 0, 0.75),
-    0 4px 14px -6px rgba(0, 0, 0, 0.5);
+    inset 0 2px 2px -1px rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 rgba(52, 64, 88, 0.7),
+    inset 0 -2px 3px -1px rgba(52, 64, 88, 0.25),
+    inset 1px 0 0 rgba(255, 255, 255, 0.95),
+    inset -1px 0 0 rgba(64, 78, 104, 0.42),
+    /* —— 外圈：锐白细线 + 极淡冷银描边 + 冷光晕，这是「透亮」的来源 —— */
+    0 0 0 1px rgba(255, 255, 255, 0.86),
+    0 0 0 2px rgba(150, 168, 196, 0.18),
+    0 0 24px -6px rgba(200, 224, 255, 0.6),
+    /* —— 落地投影 —— */
+    0 26px 60px -22px rgba(0, 0, 0, 0.72),
+    0 4px 14px -6px rgba(0, 0, 0, 0.46);
+  transition: box-shadow 0.4s var(--ease);
+  box-shadow:
+    /* —— 内棱边：上白下暗，读成一根抛光的细金属条 —— */
+    inset 0 1px 0 #ffffff,
+    inset 0 -1px 0 rgba(96, 108, 128, 0.62),
+    inset 1px 0 0 rgba(255, 255, 255, 0.95),
+    inset -1px 0 0 rgba(112, 124, 146, 0.42),
+    /* —— 外圈：一道锐白细线 + 极淡冷银晕，这是「透亮」的来源 —— */
+    0 0 0 1px rgba(255, 255, 255, 0.78),
+    0 0 0 2px rgba(176, 190, 210, 0.14),
+    0 0 20px -4px rgba(210, 228, 255, 0.42),
+    /* —— 落地投影，让卡面浮起来 —— */
+    0 26px 60px -22px rgba(0, 0, 0, 0.72),
+    0 4px 14px -6px rgba(0, 0, 0, 0.46);
   transition: box-shadow 0.4s var(--ease);
 }
 
@@ -514,7 +533,8 @@
   border-radius: calc(var(--radius) - var(--frame));
 }
 
-/* 画面与装裱边之间的一道暗线：画面像嵌进框里，而不是浮在框上 */
+/* 画面与银边之间的一道暗缝：画面像嵌进去，而不是浮在框上。
+   框变薄之后这层要收着用，否则整张卡会重新显得笨重 */
 .detail-cover::after {
   content: "";
   position: absolute;
@@ -522,8 +542,8 @@
   z-index: 3;
   border-radius: calc(var(--radius) - var(--frame));
   box-shadow:
-    inset 0 0 0 1px rgba(8, 10, 16, 0.48),
-    inset 0 3px 12px rgba(8, 10, 16, 0.28);
+    inset 0 0 0 1px rgba(10, 12, 18, 0.34),
+    inset 0 2px 8px rgba(8, 10, 16, 0.22);
   pointer-events: none;
 }
 
@@ -550,17 +570,21 @@
 .detail-cover:hover::before,
 .detail-cover.is-tilt::before { opacity: 1; }
 
-/* 悬停时投影拉开，封面像被举到灯下 */
+/* 悬停时银边更亮、冷光晕张开、投影拉深，封面像被举到灯下 */
 .detail-cover:hover,
 .detail-cover.is-tilt {
   box-shadow:
     inset 0 1px 0 #ffffff,
-    inset 0 -1px 0 rgba(78, 86, 102, 0.55),
-    inset 1px 0 0 rgba(255, 255, 255, 0.7),
-    inset -1px 0 0 rgba(86, 94, 110, 0.4),
-    0 0 0 1px rgba(255, 255, 255, 0.46),
-    0 44px 96px -26px rgba(0, 0, 0, 0.9),
-    0 12px 28px -8px rgba(0, 0, 0, 0.6);
+    inset 0 2px 2px -1px rgba(255, 255, 255, 0.6),
+    inset 0 -1px 0 rgba(52, 64, 88, 0.62),
+    inset 0 -2px 3px -1px rgba(52, 64, 88, 0.22),
+    inset 1px 0 0 rgba(255, 255, 255, 1),
+    inset -1px 0 0 rgba(64, 78, 104, 0.36),
+    0 0 0 1px rgba(255, 255, 255, 0.95),
+    0 0 0 2px rgba(150, 168, 196, 0.22),
+    0 0 32px -4px rgba(206, 228, 255, 0.72),
+    0 44px 96px -26px rgba(0, 0, 0, 0.88),
+    0 12px 28px -8px rgba(0, 0, 0, 0.58);
 }
 
 .detail-info { color: #fff; padding-top: 6px; }

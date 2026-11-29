@@ -1,9 +1,13 @@
-# 余音的小破站 · 一键部署（应用 + MySQL）
+# 余音的小破站 · 一键部署（Node 站点 + FastAPI 数据接口 + MySQL）
 # ---------------------------------------------------------------
 # 用法：
 #   cp .env.example .env      # 改 JWT_SECRET / DB_PASSWORD
 #   docker compose up -d --build
 #   docker compose logs -f app
+#
+# 三个服务的关系（与裸机部署一致）：
+#   app(Node:3000) ──反代 /api/comics* ──▶ api(FastAPI:8001) ──▶ db(MySQL:3306)
+#   app 同时直连 db 处理注册/登录/收藏。
 #
 # 说明：compose 会自动读取同目录的 .env，用于变量替换和 app 的环境变量。
 services:
@@ -20,9 +24,47 @@ services:
       DB_PORT: "3306"
       PORT: "3000"
       TZ: Asia/Shanghai
+      # 反代目标从 127.0.0.1:8001 改成 api 服务名
+      COMIC_API: http://api:8001
     ports:
       # 前面挂 Caddy/Nginx 时建议改成 "127.0.0.1:3000:3000"，只在回环地址监听
       - "3000:3000"
+    volumes:
+      # 每日更新日志（宿主机 cron 写入，容器只读展示）。
+      # 不挂的话后台「更新日志」永远显示空，因为容器内 /app/logs 是个空目录。
+      - ./logs:/app/logs:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # 漫画数据接口：/api/comics/bootstrap、/api/ops/*
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    image: yuyin-comic-api:latest
+    container_name: comic-api
+    restart: unless-stopped
+    environment:
+      APP_ENV: prod
+      # 容器内连 db 服务名；账号密码与 db 服务保持一致
+      DB_URL: mysql+pymysql://${DB_USER:-comic}:${DB_PASSWORD:-changeme}@db:3306/${DB_NAME:-yuyin_comic}?charset=utf8mb4
+      JWT_SECRET: ${JWT_SECRET:-please-change-me}
+      JWT_EXPIRE_DAYS: "7"
+      # 每日 04:30 的抓取由宿主机 cron 跑（tools/ 依赖 Scrapling 与源站风控），
+      # 容器里不要再开一份，否则会重复抓、重复导入
+      ENABLE_SCHEDULER: "false"
+      TZ: Asia/Shanghai
+    volumes:
+      # 导入接口要读 data/guazi_comics.json 与 data/id_map.json
+      - ./data:/app/data:ro
     depends_on:
       db:
         condition: service_healthy
@@ -47,8 +89,11 @@ services:
       TZ: Asia/Shanghai
     volumes:
       - db-data:/var/lib/mysql
-      # 首次启动（数据卷为空）时自动建表；已有数据时不会重复执行
+      # 首次启动（数据卷为空）时按文件名顺序自动建表；已有数据时不会重复执行。
+      # 顺序不能乱：users 建库 → comics → favorites（favorites 外键引用 users）
       - ./deploy/users.sql:/docker-entrypoint-initdb.d/01-users.sql:ro
+      - ./deploy/comics.sql:/docker-entrypoint-initdb.d/02-comics.sql:ro
+      - ./deploy/favorites.sql:/docker-entrypoint-initdb.d/03-favorites.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
       interval: 10s

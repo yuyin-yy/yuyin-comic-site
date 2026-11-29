@@ -24,6 +24,10 @@ LOCK=$ROOT/.tmp/update.lock
 
 mkdir -p "$ROOT/logs" "$ROOT/.tmp"
 
+# 日志保留天数（默认 7）：每天一个 update-YYYY-MM-DD.log，约 10~20KB。
+# 只清 update-*.log，PM2 的 out.log / api-out.log / err.log 由 PM2 自己轮转，别碰。
+LOG_KEEP_DAYS="${LOG_KEEP_DAYS:-7}"
+
 # 同一时间只允许一个实例（flock 随进程退出自动释放）
 exec 9>"$LOCK"
 if ! flock -n 9; then
@@ -35,6 +39,13 @@ cd "$ROOT" || exit 1
 
 {
   echo "===== $(date '+%F %T') 开始每日更新 ====="
+
+  # 先清旧日志，避免 logs/ 无限增长
+  OLD_LOGS=$(find "$ROOT/logs" -maxdepth 1 -name 'update-*.log' -mtime +"$LOG_KEEP_DAYS" -print -delete 2>/dev/null)
+  if [ -n "$OLD_LOGS" ]; then
+    echo "已清理 $LOG_KEEP_DAYS 天前的日志："
+    echo "$OLD_LOGS" | sed 's/^/  - /'
+  fi
 
   if [ ! -x "$SCRAPE_PY" ]; then
     echo "!! 缺少抓取环境 $SCRAPE_PY，请先安装（见 更新日志-2026-11-28.md）"

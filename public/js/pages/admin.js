@@ -100,6 +100,8 @@
     });
     $('#adTitle').textContent = TABS[name].title;
     $('#adSub').textContent = TABS[name].sub;
+    // 系统状态要「活着」的读数：切进来开始轮询，切走立刻停，不在后台白烧请求
+    if (name === 'system') startSystemPoll(); else stopSystemPoll();
     // 同步到地址栏，刷新/收藏后还能回到同一页
     if (history.replaceState) history.replaceState(null, '', '#' + name);
     if (force !== true) return;
@@ -282,7 +284,32 @@
   }
 
   /* ------------------------------ 系统 ------------------------------ */
+  /* ------------------------------ 系统状态 ------------------------------ */
+  // 每 2 秒自动拉一次，让进程内存、运行时长这些读数保持「活着」。
+  // 接口本身很轻（一次 VERSION() + 一次本机 /api/health + 三个 COUNT），
+  // 但仍做三件事省流量：切走就停、标签页隐藏就停、同一时刻只有一个定时器。
+  var SYS_POLL_MS = 2000;
+  var sysTimer = null;
+  var sysBusy = false;
+
+  function startSystemPoll() {
+    if (sysTimer) return;
+    sysTimer = setInterval(function () {
+      if (tab === 'system' && !document.hidden) loadSystem();
+    }, SYS_POLL_MS);
+  }
+
+  function stopSystemPoll() {
+    if (!sysTimer) return;
+    clearInterval(sysTimer);
+    sysTimer = null;
+  }
+
   function loadSystem() {
+    // 防重入：接口正常时 2 秒一次没问题，但 FastAPI 挂掉时 callApi 要等 12 秒超时，
+    // 不拦住的话定时器会堆出好几个并发请求。上一次没回来就跳过这一拍。
+    if (sysBusy) return Promise.resolve();
+    sysBusy = true;
     return api('/api/admin/system').then(function (d) {
       var node = d.node || {};
       var db = d.db || {};
@@ -305,8 +332,17 @@
       $('#sysKv').innerHTML = rows.map(function (r) {
         return '<b>' + esc(r[0]) + '</b><span>' + esc(r[1]) + '</span>';
       }).join('');
+
+      // 刷新时刻走本地时钟（秒级），每拉一次变一次，一眼能看出「确实在动」
+      var tick = $('#sysTick');
+      if (tick) {
+        tick.textContent = '每 2 秒自动刷新 · 最后刷新 '
+          + new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      }
     }).catch(function (e) {
       if (!deny(e)) YY.toast('系统状态加载失败：' + e.message);
+    }).then(function () {
+      sysBusy = false;
     });
   }
 
@@ -320,17 +356,30 @@
       sel.innerHTML = '<option>加载中…</option>';
     }
     return api('/api/admin/logs').then(function (d) {
-      logFiles = d.list || [];
+      // 排序：每日更新日志（update-*.log）排前面，其余（PM2 的 out/err）排后面。
+      // 用户来这个页面就是想看「昨晚导入了什么」，不该一进来先看到 PM2 的访问日志。
+      logFiles = (d.list || []).slice().sort(function (a, b) {
+        var au = /^update-/.test(a.name) ? 0 : 1;
+        var bu = /^update-/.test(b.name) ? 0 : 1;
+        if (au !== bu) return au - bu;
+        return b.mtime - a.mtime;
+      });
       if (!logFiles.length) {
         sel.innerHTML = '<option value="">暂无日志文件</option>';
         $('#logBody').textContent = 'logs/ 目录下还没有日志。每天 04:30 的自动更新会在这里生成 update-YYYY-MM-DD.log。';
         $('#logMeta').textContent = '';
         return;
       }
-      // 保留上次选中的文件；若它已不存在或首次进入，则回退到最新一个
+      // 保留上次选中的文件；若它已不存在或首次进入，默认选最新一份「每日更新」
       var prev = sel.value;
       var still = prev && logFiles.some(function (f) { return f.name === prev; });
-      var cur = still ? prev : logFiles[0].name;
+      var cur;
+      if (still) {
+        cur = prev;
+      } else {
+        var daily = logFiles.filter(function (f) { return /^update-/.test(f.name); })[0];
+        cur = (daily || logFiles[0]).name;
+      }
       sel.innerHTML = logFiles.map(function (f) {
         return '<option value="' + esc(f.name) + '">' + esc(f.name) + '</option>';
       }).join('');
@@ -728,6 +777,37 @@
 
   $('#logSelect').addEventListener('change', function () {
     loadLogContent(this.value);
+  });
+
+  // 「返回网站」：回到进入后台前的那个页面。
+  // 从「我的追漫」过来的就回追漫，从首页过来的就回首页；
+  // referrer 被浏览器剥掉（隐私模式 / noreferrer）时兜底回「我的追漫」。
+  try {
+    var ref = document.referrer || '';
+    if (ref && ref.indexOf(location.host) > -1 && !/admin\.html/.test(ref)) {
+      sessionStorage.setItem('yy-admin-back', ref);
+    }
+  } catch (e) { /* 隐私模式下 sessionStorage 可能不可用，忽略 */ }
+
+  var backLink = $('#adBack');
+  if (backLink) {
+    backLink.addEventListener('click', function (e) {
+      var back = null;
+      try { back = sessionStorage.getItem('yy-admin-back'); } catch (err) { /* 忽略 */ }
+      if (back) {
+        e.preventDefault();
+        location.href = back;
+      }
+    });
+  }
+  // 标签页切到后台就停掉轮询，切回来接着跑（并立刻补一次最新读数）
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      stopSystemPoll();
+    } else if (tab === 'system') {
+      startSystemPoll();
+      loadSystem();
+    }
   });
 
   /* ------------------------------ 启动 ------------------------------ */

@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "static": "npx --yes serve public -l 5173"
+    "static": "npx --yes serve public -l 5173",
+    "test": "node --test test/api.test.js"
   },
   "engines": {
     "node": ">=18"
