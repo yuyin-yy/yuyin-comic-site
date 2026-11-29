@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数据管理 · 余音的小破站</title>
 <link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/admin.css?v=20261128i">
+<link rel="stylesheet" href="css/admin.css?v=20261129a">
 </head>
 <body class="ad-body">
 
@@ -20,6 +20,7 @@
       <button type="button" data-tab="favorites"><b>04</b>收藏</button>
       <button type="button" data-tab="import"><b>05</b>数据导入</button>
       <button type="button" data-tab="system"><b>06</b>系统状态</button>
+      <button type="button" data-tab="logs"><b>07</b>更新日志</button>
     </nav>
     <div class="ad-side-foot">
       <div class="ad-who" id="adWho">正在校验身份…</div>
@@ -207,6 +208,15 @@
       <div class="ad-kv" id="sysKv"></div>
       <p class="ad-tip">接口地址：<code>/api/comics</code>；管理接口仅本后台可用，公网直接访问返回 404。</p>
     </section>
+
+    <!-- 07 更新日志 -->
+    <section class="ad-panel" data-panel="logs" hidden>
+      <div class="ad-log-head">
+        <select id="logSelect" aria-label="选择日志文件"></select>
+        <span class="ad-tip" id="logMeta"></span>
+      </div>
+      <pre class="ad-log" id="logBody">正在加载日志…</pre>
+    </section>
   </main>
 </div>
 
@@ -299,6 +309,6 @@
 </dialog>
 
 <script src="js/core.js"></script>
-<script src="js/pages/admin.js?v=20261128i"></script>
+<script src="js/pages/admin.js?v=20261129a"></script>
 </body>
 </html>

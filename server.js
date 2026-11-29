@@ -1040,6 +1040,49 @@ app.get('/api/admin/system', adminOnly, async (_req, res, next) => {
   });
 });
 
+// 日志模块：读取 logs/ 目录，返回日志文件列表与内容
+// 每天 04:30 的每日更新会往 logs/update-YYYY-MM-DD.log 写详细进程
+app.get('/api/admin/logs', adminOnly, async (req, res, next) => {
+  const LOG_DIR = path.join(__dirname, 'logs');
+  const file = req.query.file;
+  try {
+    // 指定了文件名 → 返回该文件内容（带行数上限，避免超大文件撑爆响应）
+    if (file) {
+      const name = String(file).replace(/[\\/]/g, ''); // 只取文件名，防止目录穿越
+      const full = path.join(LOG_DIR, name);
+      if (!fs.existsSync(full)) return bad(res, 404, '日志不存在');
+      const raw = fs.readFileSync(full, 'utf8');
+      const lines = raw.split(/\r?\n/);
+      const maxLines = 4000;
+      const truncated = lines.length > maxLines;
+      // 只返回末尾（最新）部分，最新进程在最下面
+      const tail = lines.slice(-maxLines).join('\n');
+      const st = fs.statSync(full);
+      return res.json({
+        success: true,
+        name,
+        size: st.size,
+        mtime: st.mtimeMs,
+        lines: lines.length,
+        truncated,
+        content: tail
+      });
+    }
+    // 否则列出日志目录下的所有文件（按修改时间倒序）
+    let names = [];
+    if (fs.existsSync(LOG_DIR)) {
+      names = fs.readdirSync(LOG_DIR)
+        .filter((n) => /\.log$/.test(n))
+        .map((n) => {
+          const st = fs.statSync(path.join(LOG_DIR, n));
+          return { name: n, size: st.size, mtime: st.mtimeMs };
+        })
+        .sort((a, b) => b.mtime - a.mtime);
+    }
+    res.json({ success: true, list: names });
+  } catch (err) { next(err); }
+});
+
 // 任务列表（导入页展示最近 10 条）
 app.get('/api/admin/tasks', adminOnly, async (_req, res, next) => {
   try {

@@ -117,11 +117,24 @@ def import_from_json(path: Optional[Path] = None) -> dict:
     # 有实际变更才 bump 修订号；纯重复导入不打扰缓存
     if new_rows or upd_rows:
         bump_revision()
+    # 明细：方便在日志里回看「这次到底导入了哪些 / 改到了哪一话」。
+    # 注意 updated 是「库里已存在的 src_id」全集（导入是只增改），
+    # 真正「章节有变化」的清单在 update_recent.py 的日志里，这里只列标题便于对账。
+    inserted_list = [
+        {"title": r["title"], "chapter": r["chapter"], "src_id": r["src_id"]}
+        for r in new_rows
+    ]
+    updated_list = [
+        {"title": r["title"], "chapter": r["chapter"], "src_id": r["src_id"]}
+        for r in upd_rows
+    ]
     return {
         "total": total,
         "inserted": len(new_rows),
         "updated": len(upd_rows),
         "source": file_path.name,
+        "inserted_list": inserted_list,
+        "updated_list": updated_list,
     }
 
 

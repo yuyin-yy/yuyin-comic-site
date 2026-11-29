@@ -54,7 +54,18 @@ cd "$ROOT" || exit 1
   "$SCRAPE_PY" tools/build_data.py
 
   echo "--- 4/4 导入数据库 ---"
-  ( cd api && "$API_PY" -c 'from app.services.comics import import_from_json; print(import_from_json())' )
+  ( cd api && "$API_PY" -c '
+import json
+from app.services.comics import import_from_json
+r = import_from_json()
+print("数据库现有 %d 部 · 本次新增 %d 部 · 更新 %d 部" % (r["total"], r["inserted"], r["updated"]))
+if r["inserted_list"]:
+    print("【新增明细】")
+    for x in r["inserted_list"]:
+        print("  + %s [srcId=%s] %s" % (x["title"], x["src_id"], x["chapter"]))
+# updated 是全量已存在集合，只报数量不逐条打印（否则每夜几百行噪音）
+print("明细 JSON：%s" % json.dumps(r, ensure_ascii=False)[:400])
+' )
 
   echo "===== $(date '+%F %T') 结束 ====="
 } >> "$LOG" 2>&1

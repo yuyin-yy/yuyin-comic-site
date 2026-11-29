@@ -27,7 +27,8 @@
     users: { title: '用户', sub: '注册账号与收藏数量；管理员由服务器配置决定（时间为北京时间）' },
     favorites: { title: '收藏', sub: '全站收藏排行与总量' },
     import: { title: '数据导入', sub: '把 data/guazi_comics.json 重新导入数据库' },
-    system: { title: '系统状态', sub: 'Node、MySQL、数据接口的运行情况' }
+    system: { title: '系统状态', sub: 'Node、MySQL、数据接口的运行情况' },
+    logs: { title: '更新日志', sub: '每天 04:30 自动更新的详细进程，回看导入了哪些作品' }
   };
 
   var tab = 'overview';
@@ -112,7 +113,8 @@
       users: loadUsers,
       favorites: loadFavorites,
       import: loadTasks,
-      system: loadSystem
+      system: loadSystem,
+      logs: loadLogs
     };
     if (map[tab]) map[tab]();
   }
@@ -306,6 +308,69 @@
     }).catch(function (e) {
       if (!deny(e)) YY.toast('系统状态加载失败：' + e.message);
     });
+  }
+
+  /* ------------------------------ 日志 ------------------------------ */
+  var logFiles = [];
+
+  function loadLogs() {
+    var sel = $('#logSelect');
+    // 首次进入或下拉被重置时拉列表；之后切 tab 只刷新当前选中文件内容
+    if (!logFiles.length) {
+      sel.innerHTML = '<option>加载中…</option>';
+    }
+    return api('/api/admin/logs').then(function (d) {
+      logFiles = d.list || [];
+      if (!logFiles.length) {
+        sel.innerHTML = '<option value="">暂无日志文件</option>';
+        $('#logBody').textContent = 'logs/ 目录下还没有日志。每天 04:30 的自动更新会在这里生成 update-YYYY-MM-DD.log。';
+        $('#logMeta').textContent = '';
+        return;
+      }
+      // 保留上次选中的文件；若它已不存在或首次进入，则回退到最新一个
+      var prev = sel.value;
+      var still = prev && logFiles.some(function (f) { return f.name === prev; });
+      var cur = still ? prev : logFiles[0].name;
+      sel.innerHTML = logFiles.map(function (f) {
+        return '<option value="' + esc(f.name) + '">' + esc(f.name) + '</option>';
+      }).join('');
+      sel.value = cur;
+      return loadLogContent(cur);
+    }).catch(function (e) {
+      if (!deny(e)) { $('#logBody').textContent = '日志加载失败：' + e.message; }
+    });
+  }
+
+  function loadLogContent(name) {
+    if (!name) return Promise.resolve();
+    $('#logBody').textContent = '加载中…';
+    return api('/api/admin/logs?file=' + encodeURIComponent(name)).then(function (d) {
+      var meta = '共 ' + (d.lines || 0) + ' 行 · ' + fmtSize(d.size || 0)
+        + ' · 更新于 ' + fmtMtime(d.mtime);
+      if (d.truncated) meta += '（仅显示末尾 4000 行）';
+      $('#logMeta').textContent = meta;
+      $('#logBody').textContent = d.content || '（空日志）';
+      $('#logBody').scrollTop = $('#logBody').scrollHeight; // 自动滚到最新
+    }).catch(function (e) {
+      if (!deny(e)) $('#logBody').textContent = '日志读取失败：' + e.message;
+    });
+  }
+
+  function fmtSize(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1048576).toFixed(1) + ' MB';
+  }
+
+  function fmtMtime(ms) {
+    if (!ms) return '—';
+    var d = new Date(Number(ms));
+    if (isNaN(d.getTime())) return String(ms);
+    var p = function (x) { return (x < 10 ? '0' : '') + x; };
+    // 统一按北京时间显示（服务器日志按 TZ=Asia/Shanghai 命名与写入）
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())
+      + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
 
   /* ------------------------------ 编辑 ------------------------------ */
@@ -659,6 +724,10 @@
   $('#adLogout').addEventListener('click', function () {
     YY.user.clear();
     location.replace('Login.html');
+  });
+
+  $('#logSelect').addEventListener('change', function () {
+    loadLogContent(this.value);
   });
 
   /* ------------------------------ 启动 ------------------------------ */

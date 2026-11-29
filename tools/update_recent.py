@@ -355,6 +355,20 @@ def main():
         write_json(DATA_JSON, items)
         log('已写回 %s（新增 %d，更新 %d，失败 %d）' % (DATA_JSON, len(created), len(updated), len(failed)))
 
+        # 打印本次变化明细，方便在日志里回看「导入了哪些、改了什么」
+        if created:
+            log('【新增 %d 部】' % len(created))
+            for sid in created:
+                it = by_src.get(sid) or {}
+                log('  + %s [srcId=%s] %s' % (it.get('title') or '（无标题）', sid, it.get('chapter') or ''))
+        if updated:
+            log('【更新 %d 部】' % len(updated))
+            for sid in updated:
+                it = by_src.get(sid) or {}
+                log('  ~ %s [srcId=%s] %s' % (it.get('title') or '（无标题）', sid, it.get('chapter') or ''))
+        if failed:
+            log('【失败 %d 部】%s' % (len(failed), ', '.join(str(s) for s in failed)))
+
         if args.build:
             log('重建静态数据（data.js / data-detail.js）…')
             r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'build_data.py')],
