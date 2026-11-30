@@ -598,7 +598,7 @@ app.get('/api/admin/stats', adminOnly, async (_req, res, next) => {
   } catch (err) { next(err); }
 });
 
-const ADMIN_COLUMNS = "id, src_id, title, chapter, status, heat, rating,"
+const ADMIN_COLUMNS = "id, src_id, title, chapter, status, heat, rating, archived,"
   + " DATE_FORMAT(updated, '%Y-%m-%d') AS updated";
 
 app.get('/api/admin/comics', adminOnly, rateLimit('admin-read', 180, 60 * 1000), async (req, res, next) => {
@@ -606,6 +606,10 @@ app.get('/api/admin/comics', adminOnly, rateLimit('admin-read', 180, 60 * 1000),
   const size = Math.min(50, Math.max(1, parseInt(req.query.page_size, 10) || 20));
   const keyword = String(req.query.q || '').trim();
   const status = String(req.query.status || '').trim();
+  // 健康度筛选：stalled=连载中且半年没动；norating=无评分；nofav=没人收藏；dirty=详情没抓全
+  const health = String(req.query.health || '').trim();
+  // 归档视图：默认只看未归档（0）；1 只看已归档；all 两者都要
+  const archView = String(req.query.archived || '0').toLowerCase();
   // in: 搜索字段（id / title / chapter）；order: 正序或倒序（都按 id 排）
   const inField = ['id', 'title', 'chapter'].includes(String(req.query.in))
     ? String(req.query.in) : 'title';
@@ -627,6 +631,21 @@ app.get('/api/admin/comics', adminOnly, rateLimit('admin-read', 180, 60 * 1000),
     }
   }
   if (status) { where.push('status = ?'); params.push(status); }
+
+  // 归档过滤：不传或 0 时只看正常的，避免误操作已归档的作品
+  if (archView === '1') where.push('archived = 1');
+  else if (archView !== 'all') where.push('archived = 0');
+
+  // 健康度：用 CURDATE 动态算，不写死日期，过几个月依然成立
+  if (health === 'stalled') {
+    where.push("status = '连载中' AND updated < DATE_SUB(CURDATE(), INTERVAL 6 MONTH)");
+  } else if (health === 'norating') {
+    where.push('rating = 0');
+  } else if (health === 'nofav') {
+    where.push('id NOT IN (SELECT DISTINCT comic_id FROM favorites)');
+  } else if (health === 'dirty') {
+    where.push('(has_chs = 0 OR pending = 1 OR rating = 0)');
+  }
   const whereSql = where.length ? ' WHERE ' + where.join(' AND ') : '';
 
   try {
@@ -640,6 +659,126 @@ app.get('/api/admin/comics', adminOnly, rateLimit('admin-read', 180, 60 * 1000),
       params
     );
     res.json({ success: true, page, page_size: size, total: countRows[0].n, list: rows });
+  } catch (err) { next(err); }
+});
+
+/* 图表数据：概览页与收藏页的图形化用。
+   一次返回全部序列，避免前端开 5 个请求（每个都要过一次鉴权 + 限流）。
+   题材分布用 Node 侧统计而不是 JSON_TABLE：853 行 JSON.parse 约 5ms，
+   比多写一段只有 MySQL 8 才支持的 SQL 更省心，也不受版本差异影响。 */
+app.get('/api/admin/charts', adminOnly, rateLimit('admin-charts', 120, 60 * 1000), async (_req, res, next) => {
+  try {
+    // ① 按月更新量（最近 12 个月，SQL 出来是新→旧，反转成旧→新便于画折线）
+    const [monthRows] = await pool.query(
+      "SELECT DATE_FORMAT(updated, '%Y-%m') AS m, COUNT(*) AS n FROM comics"
+      + ' WHERE archived = 0 AND updated IS NOT NULL'
+      + ' GROUP BY m ORDER BY m DESC LIMIT 12'
+    );
+    const monthly = monthRows.reverse().map((r) => ({ label: r.m, value: Number(r.n) }));
+
+    // ② 题材分布 Top 8
+    const [tagRows] = await pool.query('SELECT tags FROM comics WHERE archived = 0');
+    const counter = Object.create(null);
+    for (const row of tagRows) {
+      const arr = Array.isArray(row.tags) ? row.tags : [];
+      for (const t of arr) {
+        const k = String(t || '').trim();
+        if (k) counter[k] = (counter[k] || 0) + 1;
+      }
+    }
+    const tags = Object.keys(counter)
+      .map((k) => ({ label: k, value: counter[k] }))
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 8);
+
+    // ③ 状态占比
+    const [statusRows] = await pool.query(
+      "SELECT COALESCE(NULLIF(status, ''), '未标注') AS label, COUNT(*) AS n"
+      + ' FROM comics WHERE archived = 0 GROUP BY label ORDER BY n DESC'
+    );
+    const status = statusRows.map((r) => ({ label: r.label, value: Number(r.n) }));
+
+    // ④ 数据健康度（用于概览页的红黄绿提示）
+    const [healthRows] = await pool.query(
+      'SELECT'
+      + " CAST(SUM(status = '连载中' AND updated < DATE_SUB(CURDATE(), INTERVAL 6 MONTH)) AS UNSIGNED) AS stalled,"
+      + ' CAST(SUM(rating = 0) AS UNSIGNED) AS norating,'
+      + ' CAST(SUM(archived = 1) AS UNSIGNED) AS archived,'
+      + ' CAST(SUM(has_chs = 0 OR pending = 1) AS UNSIGNED) AS dirty'
+      + ' FROM comics'
+    );
+
+    // ⑤ 收藏 Top 10
+    const [favTopRows] = await pool.query(
+      'SELECT c.title, COUNT(*) AS n FROM favorites f'
+      + ' LEFT JOIN comics c ON c.id = f.comic_id'
+      + ' GROUP BY f.comic_id, c.title ORDER BY n DESC, c.title ASC LIMIT 10'
+    );
+    const favTop = favTopRows.map((r) => ({ label: r.title || '(已删除)', value: Number(r.n) }));
+
+    // ⑥ 收藏按周（最近 8 周）
+    const [favWeekRows] = await pool.query(
+      "SELECT DATE_FORMAT(created_at, '%m-%d') AS d, COUNT(*) AS n FROM favorites"
+      + " WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 8 WEEK)"
+      + ' GROUP BY d ORDER BY d ASC'
+    );
+    const favWeekly = favWeekRows.map((r) => ({ label: r.d, value: Number(r.n) }));
+
+    res.json({
+      success: true,
+      monthly, tags, status, favTop, favWeekly,
+      health: healthRows[0]
+    });
+  } catch (err) { next(err); }
+});
+
+/* 批量归档 / 取消归档。
+   必须注册在 /api/admin/comics/:id 之前，否则 "batch" 会被当成 :id 参数。
+   只做归档（archived=1），不提供批量物理删除：
+   删掉的漫画连带清掉用户收藏，且无法恢复；归档可随时在「已归档」视图里撤销。 */
+app.post('/api/admin/comics/batch', adminOnly, rateLimit('admin-batch', 20, 60 * 1000), async (req, res, next) => {
+  const body = req.body || {};
+  const action = String(body.action || '');
+  if (action !== 'archive' && action !== 'unarchive') {
+    return bad(res, 400, 'action 只能是 archive 或 unarchive');
+  }
+
+  // 去重 + 只保留正整数，防止传入奇怪的值
+  const raw = Array.isArray(body.ids) ? body.ids : [];
+  const ids = [];
+  const seen = Object.create(null);
+  for (const x of raw) {
+    const n = parseInt(x, 10);
+    if (!Number.isFinite(n) || n <= 0) continue;
+    if (seen[n]) continue;
+    seen[n] = 1;
+    ids.push(n);
+  }
+  if (!ids.length) return bad(res, 400, '请先选择作品');
+  if (ids.length > 200) return bad(res, 400, '单次最多处理 200 部，请分批操作');
+
+  const ph = ids.map(() => '?').join(',');
+  try {
+    const target = action === 'archive' ? 1 : 0;
+    const [result] = await pool.query(
+      'UPDATE comics SET archived = ? WHERE id IN (' + ph + ')',
+      [target].concat(ids)
+    );
+
+    // 归档时告诉前端「有多少条收藏会被隐藏」，让操作者心里有数
+    let favorited = 0;
+    if (target === 1) {
+      const [rows] = await pool.query(
+        'SELECT COUNT(*) AS n FROM favorites WHERE comic_id IN ('
+        + ids.map(() => '?').join(',') + ')',
+        ids.map(String)   // favorites.comic_id 是 VARCHAR，必须转字符串匹配
+      );
+      favorited = rows[0].n;
+    }
+
+    console.log('[admin] %s 批量%s %d 部（实际影响 %d）',
+      req.user.username, action === 'archive' ? '归档' : '恢复', ids.length, result.affectedRows);
+    res.json({ success: true, affected: result.affectedRows, favorited });
   } catch (err) { next(err); }
 });
 

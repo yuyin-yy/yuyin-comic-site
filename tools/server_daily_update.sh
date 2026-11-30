@@ -61,7 +61,19 @@ cd "$ROOT" || exit 1
   # 压缩后内容变 WebP、后缀可能还是 .jpg/.png，统一改名并回写 JSON
   "$SCRAPE_PY" tools/normalize_covers.py
 
-  echo "--- 3/4 重建静态数据 ---"
+  echo "--- 3/4 导出归档名单并重建静态数据 ---"
+  # 后台「归档」只改数据库，JSON 里仍有这些作品。
+  # 重建 data.js 前先把 src_id 名单导出，build_data.py 会按它剔掉，
+  # 否则归档的作品会被静态数据又加回前台（API 已过滤，但首屏会闪一下）。
+  ( cd api && "$API_PY" -c '
+from app.services.comics import conn
+from sqlalchemy import text
+with conn() as c:
+    rows = c.execute(text("SELECT src_id FROM comics WHERE archived = 1")).all()
+    for r in rows:
+        print(r[0])
+' ) > "$ROOT/data/archived_src_ids.txt" 2>/dev/null || echo "  ! 导出归档名单失败（数据库不可用？），本次不剔除"
+  echo "  归档名单 $(wc -l < "$ROOT/data/archived_src_ids.txt" 2>/dev/null || echo 0) 条"
   "$SCRAPE_PY" tools/build_data.py
 
   echo "--- 4/4 导入数据库 ---"

@@ -21,6 +21,22 @@ SRC = os.path.join(ROOT, 'data', 'guazi_comics.json')
 OUT = os.path.join(ROOT, 'public', 'js', 'data.js')
 OUT_DETAIL = os.path.join(ROOT, 'public', 'js', 'data-detail.js')
 ID_MAP = os.path.join(ROOT, 'data', 'id_map.json')
+# 后台「归档」的作品 src_id 名单，一行一个。
+# 归档只写数据库，JSON 里仍保留 —— 生成静态数据时要按这个名单剔掉，
+# 否则归档的作品会被 data.js 又加回前台（API 已过滤，但首屏会闪一下）。
+ARCHIVED = os.path.join(ROOT, 'data', 'archived_src_ids.txt')
+
+
+def load_archived():
+    """读取归档名单；文件不存在就当作没有归档（新环境或还没导出过）。"""
+    if not os.path.exists(ARCHIVED):
+        return set()
+    ids = set()
+    for line in io.open(ARCHIVED, encoding='utf-8'):
+        line = line.strip()
+        if line.isdigit():
+            ids.add(int(line))
+    return ids
 
 
 def chapter_no(name):
@@ -74,9 +90,15 @@ def main():
     raw = json.load(io.open(SRC, encoding='utf-8'))
 
     items = []
+    archived = load_archived()
+    dropped = 0
     for x in raw:
         # 至少要能跳到原站作品页，否则这条数据没有意义
         if not (x.get('detailUrl') or x.get('readUrl')):
+            continue
+        # 后台已归档的作品不进静态数据
+        if archived and int(x.get('srcId') or 0) in archived:
+            dropped += 1
             continue
         x['hasChs'] = 1 if x.get('chs') else 0
         # 章节没抓到的标记 pending：前端阅读入口改跳站内 404.html，

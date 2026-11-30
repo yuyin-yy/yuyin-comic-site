@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数据管理 · 余音的小破站</title>
 <link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/admin.css?v=20261129a">
+<link rel="stylesheet" href="css/admin.css?v=20261130a">
 </head>
 <body class="ad-body">
 
@@ -59,6 +59,22 @@
           <div class="ad-list" id="ovTopFav"><div class="ad-empty">加载中…</div></div>
         </div>
       </div>
+
+      <!-- 图形化：往下追加，不挤占上面的卡片与列表 -->
+      <div class="ad-charts">
+        <div class="ad-block ad-span2">
+          <h3>按月更新量 <small>最近 12 个月，已归档不计</small></h3>
+          <div class="chart-box" id="chMonthly"></div>
+        </div>
+        <div class="ad-block">
+          <h3>题材分布 Top 8</h3>
+          <div class="chart-box" id="chTags"></div>
+        </div>
+        <div class="ad-block">
+          <h3>连载 / 完结占比</h3>
+          <div class="chart-box" id="chStatus"></div>
+        </div>
+      </div>
     </section>
 
     <!-- 02 作品 -->
@@ -76,15 +92,37 @@
           <option value="连载中">连载中</option>
           <option value="已完结">已完结</option>
         </select>
+        <select id="adHealth" title="健康度筛选（选择即生效）">
+          <option value="">全部健康度</option>
+          <option value="stalled">疑似停更（连载中·超半年）</option>
+          <option value="norating">无评分</option>
+          <option value="nofav">无人收藏</option>
+        </select>
+        <select id="adArchView" title="归档视图（选择即生效）">
+          <option value="0">未归档</option>
+          <option value="1">已归档</option>
+          <option value="all">全部</option>
+        </select>
         <button type="button" class="ad-btn sortbtn" id="adOrderBtn" title="点击切换正序/倒序">
           <span class="arr up">▲</span><span class="arr down">▼</span><span id="adOrderLabel">倒序</span>
         </button>
         <button type="button" class="ad-btn ghost" id="adReset">重置</button>
       </div>
+
+      <!-- 批量操作条：选中后才出现 -->
+      <div class="ad-batch" id="adBatch" hidden>
+        <span>已选 <b id="adBatchN">0</b> 部</span>
+        <button type="button" class="ad-btn" id="adBatchArchive">归档所选</button>
+        <button type="button" class="ad-btn ghost" id="adBatchUnarchive">取消归档</button>
+        <button type="button" class="ad-btn ghost" id="adBatchClear">清空选择</button>
+        <span class="ad-batch-tip">归档后前台不再展示，数据保留，可随时撤销</span>
+      </div>
+
       <div class="ad-tablewrap">
         <table class="ad-table">
           <thead>
             <tr>
+              <th style="width:38px"><input type="checkbox" id="adCheckAll" title="全选本页"></th>
               <th style="width:64px">ID</th>
               <th>标题</th>
               <th>最新章节</th>
@@ -95,7 +133,7 @@
               <th style="width:112px">操作</th>
             </tr>
           </thead>
-          <tbody id="adBody"><tr><td colspan="8" class="ad-empty">加载中…</td></tr></tbody>
+          <tbody id="adBody"><tr><td colspan="9" class="ad-empty">加载中…</td></tr></tbody>
         </table>
       </div>
       <div class="ad-pager">
@@ -165,6 +203,18 @@
           </thead>
           <tbody id="favBody"><tr><td colspan="4" class="ad-empty">加载中…</td></tr></tbody>
         </table>
+      </div>
+
+      <!-- 图形化：往下追加 -->
+      <div class="ad-charts">
+        <div class="ad-block">
+          <h3>收藏 Top 10</h3>
+          <div class="chart-box tall" id="chFavTop"></div>
+        </div>
+        <div class="ad-block">
+          <h3>收藏趋势 <small>近 8 周</small></h3>
+          <div class="chart-box tall" id="chFavWeek"></div>
+        </div>
       </div>
     </section>
 
@@ -311,6 +361,9 @@
 </dialog>
 
 <script src="js/core.js"></script>
-<script src="js/pages/admin.js?v=20261129a"></script>
+<!-- Chart.js 只在后台加载：访客页面保持零依赖，后台换来现成的交互与自适应 -->
+<script src="vendor/chart.umd.min.js"></script>
+<script src="js/ui/chart.js?v=20261130a"></script>
+<script src="js/pages/admin.js?v=20261130a"></script>
 </body>
 </html>

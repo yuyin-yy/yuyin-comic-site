@@ -211,7 +211,8 @@ def bootstrap() -> dict:
     本地与小型站点足够，规模化后再拆成列表/详情两次请求。
     """
     with conn() as c:
-        rows = c.execute(text("SELECT * FROM comics ORDER BY id")).mappings().all()
+        # archived=1 是后台归档的作品：前台不展示，但数据保留可恢复
+        rows = c.execute(text("SELECT * FROM comics WHERE archived = 0 ORDER BY id")).mappings().all()
 
     items, details = [], {}
     for row in rows:
@@ -241,7 +242,7 @@ def query(
     order: str = "desc",
 ) -> dict:
     """分页查询：过滤条件全部参数化，排序字段走白名单，避免注入。"""
-    where: List[str] = ["1=1"]
+    where: List[str] = ["archived = 0"]   # 归档作品不对外
     params: Dict[str, object] = {}
 
     if tag:
@@ -290,15 +291,16 @@ def query(
 
 def get_one(comic_id: int) -> Optional[dict]:
     with conn() as c:
+        # 归档作品等同「已下架」：直接当作不存在，返回 404
         row = c.execute(
-            text("SELECT * FROM comics WHERE id = :id LIMIT 1"), {"id": comic_id}
+            text("SELECT * FROM comics WHERE id = :id AND archived = 0 LIMIT 1"), {"id": comic_id}
         ).mappings().first()
     return _item(row, with_detail=True) if row else None
 
 
 def meta() -> dict:
     with conn() as c:
-        rows = c.execute(text("SELECT status, region, tags, updated FROM comics")).mappings().all()
+        rows = c.execute(text("SELECT status, region, tags, updated FROM comics WHERE archived = 0")).mappings().all()
 
     by_status: Dict[str, int] = {}
     by_region: Dict[str, int] = {}

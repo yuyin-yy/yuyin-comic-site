@@ -32,7 +32,16 @@
   };
 
   var tab = 'overview';
-  var comics = { page: 1, size: 20, q: '', status: '', in: 'title', order: 'desc', total: 0, list: [] };
+  var comics = {
+    page: 1, size: 20, q: '', status: '', in: 'title', order: 'desc',
+    health: '',    // 健康度筛选：stalled / norating / nofav
+    arch: '0',     // 归档视图：0 未归档 / 1 已归档 / all 全部
+    total: 0, list: []
+  };
+  // 批量选择：id -> true。跨页保留，切筛选/翻页不清空（清空由用户点按钮）
+  var picked = Object.create(null);
+  // 图表数据一次拉齐，概览与收藏共用
+  var chartsData = null;
   var users = { page: 1, size: 20, q: '', in: 'username', order: 'asc', total: 0, list: [] };
   var me = { id: 0, username: '' };   // 当前登录账号，用来禁掉「删除自己」
   var editing = null;
@@ -148,37 +157,72 @@
             + '<span class="meta">' + fmtInt(x.n) + ' 人</span></div>';
         }).join('')
         : '<div class="ad-empty">还没有人收藏</div>';
+
+      return loadCharts();
     }).catch(function (e) {
       if (!deny(e)) YY.toast('概览加载失败：' + e.message);
     });
+  }
+
+  /* ------------------------------ 图表 ------------------------------ */
+  /** 拉一次图表数据，概览与收藏共用；切换 tab 时只重画不重拉 */
+  function loadCharts(force) {
+    if (!YY.chart) return Promise.resolve();
+    if (chartsData && !force) { paintCharts(); return Promise.resolve(); }
+    return api('/api/admin/charts').then(function (d) {
+      chartsData = d;
+      paintCharts();
+    }).catch(function (e) {
+      if (!deny(e)) YY.toast('图表数据加载失败：' + e.message);
+    });
+  }
+
+  /** 只画当前可见面板里的图：隐藏容器高度是 0，Chart.js 会画出 0 尺寸 */
+  function paintCharts() {
+    if (!chartsData || !YY.chart) return;
+    var d = chartsData;
+    if (tab === 'overview') {
+      YY.chart.bar($('#chMonthly'), d.monthly, { emptyText: '还没有更新记录' });
+      YY.chart.hbar($('#chTags'), d.tags, { emptyText: '还没有题材数据' });
+      YY.chart.doughnut($('#chStatus'), d.status);
+    } else if (tab === 'favorites') {
+      YY.chart.hbar($('#chFavTop'), d.favTop, { emptyText: '还没有人收藏' });
+      YY.chart.line($('#chFavWeek'), d.favWeekly, { emptyText: '近 8 周没有新增收藏' });
+    }
   }
 
   /* ------------------------------ 作品 ------------------------------ */
   function loadComics() {
     var qs = '?page=' + comics.page + '&page_size=' + comics.size
       + '&in=' + comics.in + '&order=' + comics.order
+      + '&archived=' + comics.arch
       + (comics.q ? '&q=' + encodeURIComponent(comics.q) : '')
-      + (comics.status ? '&status=' + encodeURIComponent(comics.status) : '');
-    $('#adBody').innerHTML = '<tr><td colspan="8" class="ad-empty">加载中…</td></tr>';
+      + (comics.status ? '&status=' + encodeURIComponent(comics.status) : '')
+      + (comics.health ? '&health=' + encodeURIComponent(comics.health) : '');
+    $('#adBody').innerHTML = '<tr><td colspan="9" class="ad-empty">加载中…</td></tr>';
 
     return api('/api/admin/comics' + qs).then(function (d) {
       comics.list = d.list || [];
       comics.total = d.total || 0;
       renderComics(d);
     }).catch(function (e) {
-      if (!deny(e)) $('#adBody').innerHTML = '<tr><td colspan="8" class="ad-empty">' + esc(e.message) + '</td></tr>';
+      if (!deny(e)) $('#adBody').innerHTML = '<tr><td colspan="9" class="ad-empty">' + esc(e.message) + '</td></tr>';
     });
   }
 
   function renderComics(d) {
     if (!comics.list.length) {
-      $('#adBody').innerHTML = '<tr><td colspan="8" class="ad-empty">没有匹配的作品</td></tr>';
+      $('#adBody').innerHTML = '<tr><td colspan="9" class="ad-empty">没有匹配的作品</td></tr>';
     } else {
       $('#adBody').innerHTML = comics.list.map(function (x) {
         var pill = x.status === '已完结' ? 'pill done' : 'pill live';
-        return '<tr>'
+        var on = !!picked[x.id];
+        var archTag = Number(x.archived) ? ' <span class="pill arch">已归档</span>' : '';
+        return '<tr' + (on ? ' class="is-picked"' : '') + '>'
+          + '<td><input type="checkbox" class="ad-pick" data-id="' + x.id + '"'
+          + (on ? ' checked' : '') + ' aria-label="选择 ' + esc(x.title) + '"></td>'
           + '<td class="num">' + x.id + '</td>'
-          + '<td class="t-title"><b>' + esc(x.title) + '</b></td>'
+          + '<td class="t-title"><b>' + esc(x.title) + '</b>' + archTag + '</td>'
           + '<td class="t-chapter">' + esc(x.chapter || '—') + '</td>'
           + '<td><span class="' + pill + '">' + esc(x.status || '—') + '</span></td>'
           + '<td class="num">' + fmtInt(x.heat) + '</td>'
@@ -194,6 +238,65 @@
     $('#adPageInfo').textContent = '第 ' + d.page + ' / ' + pages + ' 页 · 共 ' + d.total + ' 部';
     $('#adPrev').disabled = d.page <= 1;
     $('#adNext').disabled = d.page >= pages;
+    syncBatch();
+  }
+
+  /* ---------------------- 批量选择与归档 ---------------------- */
+
+  /** 刷新批量条与「全选本页」的状态 */
+  function syncBatch() {
+    var n = Object.keys(picked).length;
+    $('#adBatch').hidden = n === 0;
+    $('#adBatchN').textContent = n;
+    var all = comics.list.length > 0 && comics.list.every(function (x) { return picked[x.id]; });
+    var box = $('#adCheckAll');
+    if (box) {
+      box.checked = all;
+      box.indeterminate = !all && comics.list.some(function (x) { return picked[x.id]; });
+    }
+    // 已归档视图里「归档所选」没意义，反过来也一样
+    $('#adBatchArchive').disabled = comics.arch === '1';
+    $('#adBatchUnarchive').disabled = comics.arch !== '1' && comics.arch !== 'all';
+  }
+
+  function togglePick(id, on) {
+    if (on) picked[id] = true; else delete picked[id];
+    syncBatch();
+  }
+
+  /** 调用批量接口；归档前先把影响范围讲清楚 */
+  function batchAction(action) {
+    var ids = Object.keys(picked).map(Number);
+    if (!ids.length) return;
+    if (ids.length > 200) {
+      YY.toast('单次最多 200 部，当前选了 ' + ids.length + ' 部，请分批操作');
+      return;
+    }
+
+    var verb = action === 'archive' ? '归档' : '取消归档';
+    var tip = action === 'archive'
+      ? '将归档 ' + ids.length + ' 部作品。\n\n归档后前台不再展示，数据保留，可在「已归档」里恢复。\n如果这些作品被用户收藏，收藏列表里会看不到它们。'
+      : '将恢复 ' + ids.length + ' 部作品，恢复后前台重新可见。';
+    if (!window.confirm(tip)) return;
+
+    var btns = ['#adBatchArchive', '#adBatchUnarchive'];
+    btns.forEach(function (s) { $(s).disabled = true; });
+
+    api('/api/admin/comics/batch', {
+      method: 'POST',
+      body: JSON.stringify({ ids: ids, action: action })
+    }).then(function (d) {
+      YY.toast('已' + verb + ' ' + (d.affected || 0) + ' 部'
+        + (d.favorited ? '（涉及 ' + d.favorited + ' 条用户收藏）' : ''));
+      // 归档的条目从选择里移除，避免下次误操作
+      ids.forEach(function (id) { delete picked[id]; });
+      loadComics();
+    }).catch(function (e) {
+      if (!deny(e)) YY.toast(verb + '失败：' + e.message);
+    }).then(function () {
+      btns.forEach(function (s) { $(s).disabled = false; });
+      syncBatch();
+    });
   }
 
   /* ------------------------------ 用户 ------------------------------ */
@@ -253,6 +356,8 @@
             + '</tr>';
         }).join('')
         : '<tr><td colspan="4" class="ad-empty">还没有收藏记录</td></tr>';
+
+      return loadCharts();
     }).catch(function (e) {
       if (!deny(e)) YY.toast('收藏统计加载失败：' + e.message);
     });
@@ -703,10 +808,60 @@
     $('#adQ').value = '';
     $('#adStatus').value = '';
     $('#adIn').value = 'title';
+    $('#adHealth').value = '';
+    $('#adArchView').value = '0';
     comics.q = ''; comics.status = ''; comics.in = 'title'; comics.order = 'desc'; comics.page = 1;
+    comics.health = ''; comics.arch = '0';
+    picked = Object.create(null);   // 重置连带清空选择，避免带着看不见的旧勾选去批量操作
     paintOrderBtn();
     loadComics();
   });
+
+  // 健康度：切到「疑似停更」这类视图时，页码要回到 1，否则可能落在空页
+  $('#adHealth').addEventListener('change', function () {
+    comics.health = this.value;
+    comics.page = 1;
+    loadComics();
+  });
+  $('#adArchView').addEventListener('change', function () {
+    comics.arch = this.value;
+    comics.page = 1;
+    loadComics();
+  });
+
+  /* 批量选择：事件委托到 tbody，避免每次重绘都要重新绑定 */
+  $('#adBody').addEventListener('change', function (e) {
+    var box = e.target.closest('.ad-pick');
+    if (!box) return;
+    var id = parseInt(box.getAttribute('data-id'), 10);
+    if (!Number.isFinite(id)) return;
+    togglePick(id, box.checked);
+    var tr = box.closest('tr');
+    if (tr) tr.classList.toggle('is-picked', box.checked);
+  });
+
+  $('#adCheckAll').addEventListener('change', function () {
+    var on = this.checked;
+    comics.list.forEach(function (x) { togglePick(x.id, on); });
+    // 只改当前页的 DOM，不整表重绘，省得闪
+    Array.prototype.forEach.call($('#adBody').querySelectorAll('.ad-pick'), function (box) {
+      box.checked = on;
+      var tr = box.closest('tr');
+      if (tr) tr.classList.toggle('is-picked', on);
+    });
+  });
+
+  $('#adBatchClear').addEventListener('click', function () {
+    picked = Object.create(null);
+    Array.prototype.forEach.call($('#adBody').querySelectorAll('.ad-pick'), function (box) {
+      box.checked = false;
+      var tr = box.closest('tr');
+      if (tr) tr.classList.remove('is-picked');
+    });
+    syncBatch();
+  });
+  $('#adBatchArchive').addEventListener('click', function () { batchAction('archive'); });
+  $('#adBatchUnarchive').addEventListener('click', function () { batchAction('unarchive'); });
   $('#adPrev').addEventListener('click', function () {
     if (comics.page > 1) { comics.page -= 1; loadComics(); }
   });
