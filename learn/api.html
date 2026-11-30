@@ -81,6 +81,16 @@ footer{max-width:1180px;margin:0 auto;padding:0 22px 50px;color:var(--muted);fon
   .toc a.on{background:#fdecee}
   section{padding:18px 16px 14px}
 }
+@media(max-width:720px){
+  /* 四列表格在手机上如果强行压缩，会出现「每列只放得下一个字」的情况。
+     改成：让表格按内容自然撑宽，超出部分在表格内部横向滚动，页面本身不横移。 */
+  table{display:block;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table th,table td{white-space:nowrap}
+  /* 覆盖桌面端为排版写死的列宽，手机上按内容计算 */
+  table th[style],table td[style]{width:auto!important}
+  pre{overflow-x:auto}
+  section{padding:16px 13px 12px}
+}
 </style>
 </head>
 <body>
@@ -108,7 +118,12 @@ footer{max-width:1180px;margin:0 auto;padding:0 22px 50px;color:var(--muted);fon
     <a href="#s10">10 · 跨域与安全</a>
     <a href="#s11">11 · 错误对照表</a>
     <a href="#s12">12 · 动手练习</a>
-    <a href="#s13">13 · 术语表</a>
+    <a href="#s13">13 · 后台管理 API</a>
+    <a href="#s14">14 · 验证码</a>
+    <a href="#s15">15 · 限流</a>
+    <a href="#s16">16 · 归档与删除</a>
+    <a href="#s17">17 · 双后端</a>
+    <a href="#s18">18 · 术语表</a>
   </nav>
 
   <main>
@@ -205,13 +220,18 @@ GET /api/comics?tag=恋爱      ← 查询参数：我要「符合条件的一�
       </tr>
       <tr>
         <td><span class="badge write">写入</span>账号/收藏</td>
-        <td><code>POST /api/register</code><br><code>POST /api/login</code><br><code>GET /api/me</code><br><code>GET /api/favs</code><br><code>POST /api/favs/sync</code></td>
-        <td>注册/登录不用；其余要</td><td>✅ 是</td>
+        <td><code>GET /api/captcha</code><br><code>POST /api/register</code><br><code>POST /api/login</code><br><code>GET /api/me</code><br><code>GET /api/favs</code><br><code>POST /api/favs/sync</code></td>
+        <td>验证码/注册/登录不用；其余要</td><td>✅ 是</td>
       </tr>
       <tr>
-        <td>运维/管理</td>
+        <td><span class="badge auth">管理</span>后台</td>
+        <td><code>/api/admin/*</code>（20+ 个，见第 13 节）</td>
+        <td><b>要管理员</b></td><td>✅ 是（非管理员会被 403 挡掉）</td>
+      </tr>
+      <tr>
+        <td>运维脚本</td>
         <td><code>/api/ops/*</code>、<code>/api/files/*</code></td>
-        <td>本机</td><td>❌ 404（没反代）</td>
+        <td>本机</td><td>❌ 404（FastAPI 没反代到公网）</td>
       </tr>
       <tr>
         <td>健康检查</td>
@@ -221,8 +241,10 @@ GET /api/comics?tag=恋爱      ← 查询参数：我要「符合条件的一�
     </table>
 
     <div class="warn">
-      <b>重要：</b><code>/docs</code> 里能看到 21 个接口，但 <code>/api/ops</code>、<code>/api/files</code> 在公网点 Execute 会返回 <b>404</b>。
-      这是故意的——文档可以看，管理动作不开公网。
+      <b>容易混淆的一点：</b><code>/api/admin/*</code> 和 <code>/api/ops/*</code> 不是一回事。
+      <code>/api/admin/*</code> 由 Node 直接处理，<b>公网可达</b>，靠管理员 token 保护；
+      <code>/api/ops/*</code>、<code>/api/files/*</code> 属于 FastAPI，没有反代到公网，所以在 <code>/docs</code> 里点 Execute 会返回 <b>404</b>。
+      前者是「有权限就能用」，后者是「外面根本进不来」。
     </div>
   </section>
 
@@ -658,11 +680,319 @@ curl -I -H "Origin: https://example.com" \
       <li><b>收藏：</b>用 <code>/api/favs/sync</code> 加两部作品，再 <code>GET /api/favs</code> 看列表；然后把其中一部 remove 掉。</li>
       <li><b>看文档：</b>打开 <code>/docs</code>，展开 <code>GET /api/comics</code>，点 Try it out，把 <code>tag</code> 填成 <code>热血</code> 执行一次。</li>
       <li><b>挑战：</b>写一个 Python 脚本，输出「更新日期是今天」的所有作品标题（提示：<code>sort=updated&amp;order=desc</code> 然后按 <code>updated</code> 过滤）。</li>
+      <li><b>进阶 · 管理员接口：</b>用你的 token 调 <code>GET /api/admin/overview</code>。如果返回 <code>403 没有管理权限</code>，
+        说明你的账号 <code>is_admin</code> 不是 1 —— 这不是 bug，正是第 13 节讲的那道门。</li>
+      <li><b>进阶 · 观察限流：</b>连续快速调 12 次 <code>GET /api/captcha</code>（上限 60 次/分），
+        再调 12 次 <code>POST /api/login</code>（上限 10 次/分），看第 11 次开始返回什么，以及 <code>Retry-After</code> 是多少。</li>
     </ol>
   </section>
 
+
   <section id="s13">
-    <h2><em>13</em>术语表</h2>
+    <h2><em>13</em>后台管理 API：第二套权限模型</h2>
+    <p class="lead">前面十二节讲的都是「访客能调什么」。这一节讲「管理员能调什么」，以及它为什么和访客接口彻底分开。</p>
+
+    <h3>三道门：公开 / 登录 / 管理员</h3>
+    <table>
+      <tr><th>层级</th><th>中间件</th><th>判定依据</th><th>被拒状态码</th></tr>
+      <tr><td>公开</td><td>无</td><td>—</td><td>—</td></tr>
+      <tr><td>登录</td><td><code>auth</code></td><td>请求头里有一个签名有效的 JWT</td><td><code>401</code></td></tr>
+      <tr><td>管理员</td><td><code>adminOnly</code></td><td>JWT 有效 <b>且</b> 数据库里 <code>users.is_admin = 1</code></td><td><code>403</code></td></tr>
+    </table>
+
+    <pre><span class="lang">JS</span><code>// 先验 token，再查库确认管理员身份
+function adminOnly(req, res, next) {
+  auth(req, res, () =&gt; {
+    isAdminUser(req.user).then((ok) =&gt; {
+      if (!ok) return bad(res, 403, '没有管理权限');
+      next();
+    }).catch(next);
+  });
+}</code></pre>
+
+    <div class="tip">
+      <b>为什么每次都要查库？</b>因为管理员身份是存在数据库里的，撤销要立刻生效。
+      如果把 <code>is_admin</code> 直接写进 JWT 载荷，撤权之后对方手里的旧 token 仍然有效，
+      最长还要 2 小时才自然过期 —— 这是一个真实的安全缺口，所以宁可每次多一次查询。
+    </div>
+
+    <h3>前台怎么知道「该不该显示管理入口」</h3>
+    <p><code>GET /api/me</code> 会多返回一个 <code>admin</code> 字段：</p>
+    <pre><span class="lang">JSON</span><code>{ "success": true, "user": { "id": 1, "username": "yuyin", "admin": true } }</code></pre>
+    <p>导航据此决定是否渲染「数据管理」入口。<b>注意：这只控制界面显不显示，不构成任何权限。</b>
+      真正的拦截在 <code>adminOnly</code> 上 —— 前端藏起来不等于接口安全，直接拿 token 调照样会被 403 挡掉。</p>
+
+    <h3>接口清单</h3>
+    <table>
+      <tr><th style="width:76px">分组</th><th style="width:280px">方法与路径</th><th>作用</th></tr>
+      <tr>
+        <td rowspan="3">概览</td>
+        <td><code>GET /api/admin/overview</code></td><td>总数/连载/完结、最近更新、被收藏最多</td>
+      </tr>
+      <tr><td><code>GET /api/admin/charts</code></td><td>图表数据：按月更新量、题材分布、状态占比、收藏 Top10、收藏题材、近 7 天收藏/取消</td></tr>
+      <tr><td><code>GET /api/admin/system</code></td><td>进程、内存、磁盘、数据库版本</td></tr>
+      <tr>
+        <td rowspan="5">作品</td>
+        <td><code>GET /api/admin/comics</code></td><td>分页列表，支持关键词 / 状态 / 健康度 / 归档视图</td>
+      </tr>
+      <tr><td><code>POST /api/admin/comics/:id</code></td><td>改标题、章节名、状态</td></tr>
+      <tr><td><code>DELETE /api/admin/comics/:id</code></td><td>删除单部（连带清收藏）</td></tr>
+      <tr><td><code>POST /api/admin/comics/batch</code></td><td>批量归档 / 恢复 / 删除</td></tr>
+      <tr><td><code>GET /api/admin/stats</code></td><td>轻量计数，供轮询用（走 30 秒缓存）</td></tr>
+      <tr>
+        <td rowspan="3">用户</td>
+        <td><code>GET /api/admin/users</code></td><td>分页列表</td>
+      </tr>
+      <tr><td><code>POST /api/admin/users</code></td><td>新增用户</td></tr>
+      <tr><td><code>POST /api/admin/users/:id</code><br><code>DELETE /api/admin/users/:id</code></td><td>改用户名 / 权限 / 重置密码；删除用户</td></tr>
+      <tr>
+        <td rowspan="3">运维</td>
+        <td><code>POST /api/admin/import</code></td><td>把 JSON 重新导入数据库（异步任务）</td>
+      </tr>
+      <tr><td><code>POST /api/admin/rebuild</code></td><td>重建 <code>public/js/data.js</code></td></tr>
+      <tr><td><code>GET /api/admin/logs</code></td><td>读日志尾部</td></tr>
+    </table>
+
+    <h3>健康度筛选：把「该不该清理」变成可查条件</h3>
+    <p><code>GET /api/admin/comics</code> 支持一个额外参数 <code>health</code>，取值不是写死的日期，而是动态条件：</p>
+    <table>
+      <tr><th>health</th><th>等价条件</th><th>用途</th></tr>
+      <tr><td><code>stalled</code></td><td><code>status='连载中' AND updated &lt; CURDATE() - 6 MONTH</code></td><td>找疑似停更</td></tr>
+      <tr><td><code>norating</code></td><td><code>rating = 0</code></td><td>找数据不全</td></tr>
+      <tr><td><code>nofav</code></td><td>不在 <code>favorites</code> 里出现</td><td>找无人问津</td></tr>
+      <tr><td><code>dirty</code></td><td><code>has_chs = 0 OR pending = 1 OR rating = 0</code></td><td>找抓取残缺</td></tr>
+    </table>
+    <p>用 <code>CURDATE()</code> 而不是写死 <code>'2026-06-01'</code>，过几个月判断标准会自动跟着走，不用改代码。</p>
+
+    <h3>批量操作：一个接口三种动作</h3>
+    <pre><span class="lang">HTTP</span><code>POST /api/admin/comics/batch
+Content-Type: application/json
+Authorization: Bearer &lt;token&gt;
+
+{ "ids": [851, 849, 848], "action": "archive" }</code></pre>
+
+    <table>
+      <tr><th>action</th><th>效果</th><th>要 confirm？</th><th>单次上限</th><th>可恢复？</th></tr>
+      <tr><td><code>archive</code></td><td>置 <code>archived = 1</code>，前台不再展示</td><td>否</td><td>200</td><td>✅ 可随时恢复</td></tr>
+      <tr><td><code>unarchive</code></td><td>置 <code>archived = 0</code></td><td>否</td><td>200</td><td>—</td></tr>
+      <tr><td><code>delete</code></td><td>物理删除，<b>连带清掉所有用户收藏</b></td><td><b>要</b></td><td>100</td><td>❌ 不可恢复</td></tr>
+    </table>
+
+    <pre><span class="lang">JSON</span><code>// 删除必须额外带 confirm，否则 400
+{ "ids": [848], "action": "delete", "confirm": "DELETE" }
+
+// 成功返回
+{ "success": true, "action": "delete", "removed": 1, "favorites": 2 }</code></pre>
+
+    <div class="warn">
+      <b>三个数字的含义：</b><code>removed</code> 是真正删掉的作品数，<code>favorites</code> 是因此被清掉的用户收藏条数。
+      <code>favorites &gt; 0</code> 意味着有人的追漫列表会因此少几部 —— 调用方应该把这件事告诉操作者。
+    </div>
+
+    <h3>为什么删除要多一层 confirm</h3>
+    <p>归档和删除在接口层就被刻意做成两种严重性：</p>
+    <ul>
+      <li><b>归档</b>只是改一个字段，反悔成本为零，所以不设额外门槛；</li>
+      <li><b>删除</b>会同时销毁作品和别人的收藏，<b>任何回滚手段都没有</b>，所以要求 body 里显式出现 <code>"confirm": "DELETE"</code>。</li>
+    </ul>
+    <p>这层校验的意义是：防止「前端确认框被绕过」「脚本误调」「复制粘贴时漏改参数」这几类事故。
+      界面上还要求手动输入大写 <code>DELETE</code> 才能点亮按钮，属于同一思路的两道关。</p>
+  </section>
+
+  <section id="s14">
+    <h2><em>14</em>验证码：登录前的那道小题</h2>
+    <p class="lead">它挡的是无脑脚本，不是有心人。理解它的边界，比会调用它更重要。</p>
+
+    <h3>两步流程</h3>
+    <pre><span class="lang">HTTP</span><code>① 取题
+GET /api/captcha
+→ { "success": true, "id": "a1b2c3d4", "image": "data:image/svg+xml;base64,...", "ttl": 300 }
+
+② 答题（登录时一起提交）
+POST /api/login
+{ "username": "yuyin", "password": "***", "captchaId": "a1b2c3d4", "captchaCode": "K7Q2" }</code></pre>
+
+    <table>
+      <tr><th>字段</th><th>说明</th></tr>
+      <tr><td><code>id</code></td><td>这道题的编号，登录时要原样带回</td></tr>
+      <tr><td><code>image</code></td><td>SVG 的 data URI，直接塞进 <code>&lt;img src&gt;</code> 就能显示</td></tr>
+      <tr><td><code>ttl</code></td><td>有效期，单位秒。当前是 <b>300</b>，即 5 分钟</td></tr>
+    </table>
+
+    <h3>三个设计细节</h3>
+    <ol>
+      <li><b>题目存在服务端内存里</b>，不是加密进 token。所以服务重启会作废所有未作答的题。</li>
+      <li><b>一次性</b>：答对或答错都会立刻销毁，同一 <code>id</code> 不能用第二次。这是为了防止拿一道题反复试。</li>
+      <li><b>校验失败不告诉你「错在验证码还是密码」</b>，统一返回「用户名或密码错误」，避免被用来探测账号是否存在。</li>
+    </ol>
+
+    <div class="warn">
+      <b>必须知道的局限：</b>这个验证码是 SVG，字符以 <code>&lt;text&gt;</code> 元素写在图里，机器可以直接读出文字。
+      也就是说，<b>它能挡住「不带浏览器、直接 POST 登录接口」的最简单脚本，但挡不住愿意写几行解析代码的人。</b>
+      它的定位是「抬高一点点门槛」，不是安全防线。
+    </div>
+
+    <h3>真正的防护在哪里</h3>
+    <table>
+      <tr><th>手段</th><th>作用</th></tr>
+      <tr><td>登录限流 10 次/分钟/IP</td><td>把暴力破解的时间成本放大到不可接受</td></tr>
+      <tr><td>密码 bcrypt 哈希存储</td><td>即使数据库泄露，也无法直接还原明文</td></tr>
+      <tr><td>强密码</td><td>让字典攻击失效 —— 这一条最有效，也最常被忽略</td></tr>
+    </table>
+    <p>如果将来要提升验证码强度，方向是换成服务端生成的位图（PNG）+ 干扰线，或接入第三方人机校验。
+      但在只有一个人维护的站点上，<b>限流 + 强密码的收益远高于折腾验证码</b>。</p>
+  </section>
+
+  <section id="s15">
+    <h2><em>15</em>限流：谁能调多少次</h2>
+    <p class="lead">这套系统每个接口都有配额。知道自己离上限多远，比被 429 打回来再查更省事。</p>
+
+    <h3>算法：固定窗口</h3>
+    <pre><span class="lang">JS</span><code>function rateLimit(bucket, limit, windowMs) {
+  return (req, res, next) =&gt; {
+    const key = bucket + '|' + ip;          // 按「接口组 + IP」计数
+    let rec = RATE.get(key);
+    if (!rec || rec.resetAt &lt;= Date.now()) {
+      rec = { count: 0, resetAt: Date.now() + windowMs };
+    }
+    rec.count += 1;
+    if (rec.count &gt; limit) {
+      res.setHeader('Retry-After', ...);
+      return bad(res, 429, '请求过于频繁，请稍后再试');
+    }
+    next();
+  };
+}</code></pre>
+    <p>计数存在内存里（Map），窗口到期后清零。特点是简单、够用；代价是<b>多进程部署时各算各的</b>，
+      以及固定窗口在窗口边界可能出现两倍瞬时流量。单人站点不必上 Redis 做分布式限流。</p>
+
+    <h3>配额表</h3>
+    <table>
+      <tr><th style="width:300px">接口</th><th style="width:70px">上限</th><th style="width:80px">窗口</th><th>说明</th></tr>
+      <tr><td><code>GET /api/captcha</code></td><td>60 次</td><td>1 分钟</td><td>刷验证码也有限制</td></tr>
+      <tr><td><code>POST /api/register</code></td><td>10 次</td><td>1 分钟</td><td>防批量注册</td></tr>
+      <tr><td><code>POST /api/login</code></td><td>10 次</td><td>1 分钟</td><td>防密码爆破</td></tr>
+      <tr><td><code>GET/POST /api/favs*</code></td><td>120 次</td><td>1 分钟</td><td>收藏同步较频繁，给得宽</td></tr>
+      <tr><td><code>GET /api/admin/comics</code></td><td>180 次</td><td>1 分钟</td><td>后台翻页 + 搜索</td></tr>
+      <tr><td><code>GET /api/admin/charts</code></td><td>120 次</td><td>1 分钟</td><td>图表数据</td></tr>
+      <tr><td><code>POST /api/admin/comics/batch</code></td><td>20 次</td><td>1 分钟</td><td>批量操作</td></tr>
+      <tr><td><code>POST /api/admin/import</code></td><td>6 次</td><td>1 分钟</td><td>会起后台任务，最严</td></tr>
+      <tr><td><code>POST /api/admin/rebuild</code></td><td>10 次</td><td>1 分钟</td><td>重建静态数据</td></tr>
+      <tr><td><code>DELETE /api/admin/comics/:id</code></td><td>30 次</td><td>1 分钟</td><td>删除</td></tr>
+    </table>
+
+    <div class="tip">
+      <b>被限流时看响应头：</b><code>Retry-After: 42</code> 表示还要等 42 秒。
+      脚本里应该读这个值来退避，而不是无脑重试 —— 无脑重试只会把窗口一直顶满。
+    </div>
+
+    <h3>为什么按 IP 而不是按账号</h3>
+    <p>限流在鉴权<b>之前</b>执行，此时还不知道是谁。按 IP 是唯一可用的维度。
+      副作用是：同一个出口 IP 后面的多个人会共享配额（比如同一间办公室）。
+      在个人站点上这个代价可以接受。</p>
+  </section>
+
+  <section id="s16">
+    <h2><em>16</em>归档与删除：两种「消失」</h2>
+    <p class="lead">前台看不到一部作品，可能是被归档了，也可能是被删了。这两件事在数据层面的差别非常大。</p>
+
+    <h3>归档的本质是一个字段</h3>
+    <pre><span class="lang">SQL</span><code>ALTER TABLE comics ADD COLUMN archived TINYINT(1) NOT NULL DEFAULT 0;
+
+-- 归档
+UPDATE comics SET archived = 1 WHERE id IN (...);
+-- 恢复
+UPDATE comics SET archived = 0 WHERE id IN (...);</code></pre>
+    <p>没有任何数据被移动或删除，只是一行标记变了。</p>
+
+    <h3>前台为什么就看不到了</h3>
+    <p>因为所有对外查询都加了过滤，一共四处，缺一处就会「归档了还能看见」：</p>
+    <table>
+      <tr><th>位置</th><th>查询</th><th>加了什么</th></tr>
+      <tr><td>全量引导包</td><td><code>bootstrap()</code></td><td><code>WHERE archived = 0</code></td></tr>
+      <tr><td>分页列表</td><td><code>query()</code></td><td>初始 where 里带 <code>archived = 0</code></td></tr>
+      <tr><td>单部详情</td><td><code>get_one()</code></td><td><code>WHERE id = ? AND archived = 0</code>，查不到就是 404</td></tr>
+      <tr><td>站点统计</td><td><code>meta()</code></td><td><code>WHERE archived = 0</code></td></tr>
+    </table>
+    <p>另外静态的 <code>data.js</code> 也要排除：重建时读 <code>data/archived_src_ids.txt</code> 名单剔除。</p>
+
+    <h3>和删除的完整对比</h3>
+    <table>
+      <tr><th>维度</th><th>归档</th><th>删除</th></tr>
+      <tr><td>数据库记录</td><td>保留</td><td><b>物理删除</b></td></tr>
+      <tr><td>章节 / 简介 / 封面</td><td>全部保留</td><td>随记录一起消失</td></tr>
+      <tr><td>用户收藏</td><td><b>保留</b>（只是前台显示不出来）</td><td><b>一并删除</b>，不可恢复</td></tr>
+      <tr><td>源 JSON</td><td>不动</td><td>移除该条</td></tr>
+      <tr><td>id 是否释放</td><td>不涉及</td><td>释放但<b>不会被复用</b></td></tr>
+      <tr><td>恢复方式</td><td>改回 <code>archived = 0</code></td><td>无</td></tr>
+    </table>
+
+    <h3>为什么删除后 id 不会补上</h3>
+    <p>新作品的编号来自 <code>max(id_map) + 1</code>，是「取最大值再 +1」，不是「找最小空号」。
+      所以删掉 852 之后，下一部新作品是 854、855，852 会一直空着。</p>
+    <div class="tip">
+      <b>为什么不复用空号？</b>因为 id 一旦被复用，旧的收藏记录、外部链接、搜索引擎缓存都可能指到<b>另一部作品</b>上。
+      号段只增不减，才能保证「一个 id 永远对应同一部作品」。代价只是编号不连续 —— 除了看着别扭，没有任何实际影响。
+    </div>
+
+    <h3>该用哪个</h3>
+    <ul>
+      <li><b>停更、存疑、可能复更</b> → 归档。观察一段时间，确认不回来了再删。</li>
+      <li><b>数据本身是错的</b>（抓错了、重复了、侵权）→ 删除。</li>
+      <li><b>拿不准</b> → 一律先归档。反悔成本为零是它的全部价值。</li>
+    </ul>
+  </section>
+
+  <section id="s17">
+    <h2><em>17</em>双后端：Node 和 Python 各管什么</h2>
+    <p class="lead">这套系统同时跑着两个服务。搞不清谁管什么，排查问题时就会找错地方。</p>
+
+    <table>
+      <tr><th></th><th>Node（server.js，:3000）</th><th>FastAPI（api/，:8001）</th></tr>
+      <tr><td>对公网</td><td><b>是</b>，46974 端口直连</td><td>否，只监听 <code>127.0.0.1</code></td></tr>
+      <tr><td>静态文件</td><td>托管整个 <code>public/</code></td><td>不涉及</td></tr>
+      <tr><td>账号体系</td><td>注册 / 登录 / JWT / 验证码</td><td>只复用同一张 users 表</td></tr>
+      <tr><td>收藏</td><td><b>全部逻辑</b>，含事件流水</td><td>只读查询</td></tr>
+      <tr><td>漫画数据</td><td>反代转发到 8001</td><td><b>真正的 SQL 查询</b></td></tr>
+      <tr><td>后台管理</td><td><b>全部 20+ 接口</b></td><td>无</td></tr>
+      <tr><td>数据管线</td><td>不涉及</td><td>导入任务、脚本封装、定时作业</td></tr>
+    </table>
+
+    <h3>一个请求可能跨两个服务</h3>
+    <pre><span class="lang">链路</span><code>浏览器 → 46974（云平台转发）→ Node :3000
+                                   │
+                                   ├─ /api/* 自己的路由 → 直接响应
+                                   │
+                                   └─ /api/comics/*  → 转发 → FastAPI :8001 → MySQL
+                                                              │
+                                                              └─ 超时 3 秒则回 503</code></pre>
+
+    <div class="warn">
+      <b>排查时的判断：</b>
+      <ul>
+        <li>页面打不开、静态资源 404 → 找 <b>Node</b>（<code>pm2 logs comic</code>）</li>
+        <li>列表/详情报 <code>503 数据服务不可用</code> → 找 <b>FastAPI</b>（<code>pm2 logs comic-api</code>）</li>
+        <li>登录失败 → 找 <b>Node</b>；同时确认 MySQL 活着</li>
+        <li>后台某个功能报错 → 基本都在 <b>Node</b></li>
+      </ul>
+    </div>
+
+    <h3>为什么不合并成一个</h3>
+    <table>
+      <tr><th>考虑</th><th>结论</th></tr>
+      <tr><td>后台管理要不要也写 Python</td><td>不要。20+ 接口的鉴权、限流、错误处理都已长在 Node 上，迁过去等于重写一遍</td></tr>
+      <tr><td>数据查询能不能也用 Node</td><td>能，且日常够用。留 FastAPI 的价值在<b>数据管线</b>：pandas、爬虫、定时任务这些 Python 生态更强</td></tr>
+      <tr><td>代价</td><td>多一个进程、多一跳网络、多一处要重启的地方。换来的边界清晰，值得</td></tr>
+    </table>
+
+    <div class="note">
+      <b>一句话分工：</b>Node 负责「对外的一切」和「管理动作」，FastAPI 负责「查数据和跑批」。
+      新增功能先问一句「它属于哪边」，再决定写在哪里。
+    </div>
+  </section>
+
+  <section id="s18">
+    <h2><em>18</em>术语表</h2>
     <table>
       <tr><th>词</th><th>一句话解释</th></tr>
       <tr><td>API</td><td>程序之间约定好的调用入口，你给它参数，它还你数据</td></tr>
@@ -679,6 +1009,15 @@ curl -I -H "Origin: https://example.com" \
       <tr><td>连接池</td><td>预先建好几条数据库连接反复用，避免每次握手</td></tr>
       <tr><td>幂等</td><td>同样的请求做多次，结果和做一次一样（收藏同步就是）</td></tr>
       <tr><td>限流</td><td>限制单位时间内的请求次数，防刷防爆破</td></tr>
+      <tr><td>固定窗口</td><td>限流的一种算法：窗口内累加计数，到期清零。简单，但边界处可能瞬时翻倍</td></tr>
+      <tr><td><code>Retry-After</code></td><td>429 响应里告诉你「还要等几秒」的头</td></tr>
+      <tr><td>验证码 TTL</td><td>题目有效期，当前 300 秒；过期或答过一次都会作废</td></tr>
+      <tr><td><code>adminOnly</code></td><td>管理员中间件：先验 token，再查库确认 <code>is_admin = 1</code></td></tr>
+      <tr><td>归档</td><td>把 <code>archived</code> 置 1：前台看不见，数据与收藏都还在，随时可撤销</td></tr>
+      <tr><td>软删除</td><td>只打标记不真删的做法，归档就是软删除的一种</td></tr>
+      <tr><td>硬删除</td><td>真的从表里 DELETE，不可恢复。批量删除走的就是这条路</td></tr>
+      <tr><td>bcrypt</td><td>专为存密码设计的哈希算法，自带加盐、故意算得慢</td></tr>
+      <tr><td>幂等</td><td>同样的请求做多次，结果和做一次一样</td></tr>
     </table>
 
     <div class="note">
@@ -691,7 +1030,7 @@ curl -I -H "Origin: https://example.com" \
 </div>
 
 <footer>
-  余音的小破站 · API 使用手册 · 生成于 2026-11-28 · 接口地址以线上为准
+  余音的小破站 · API 使用手册 · 初版 2026-11-28 · 2026-11-30 补充后台管理、验证码、限流与归档语义 · 接口以线上为准
 </footer>
 
 <script>
