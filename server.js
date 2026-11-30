@@ -897,13 +897,27 @@ let rebuilding = false;
 
 function scheduleRebuild() {
   clearTimeout(rebuildTimer);
-  rebuildTimer = setTimeout(() => {
+  rebuildTimer = setTimeout(async () => {
     if (rebuilding) return; // 上一轮还没跑完就跳过，反正下次改动还会触发
+    rebuilding = true;
+
+    // 重建前先把「已归档」名单落盘：build_data.py 只读 JSON，不知道哪些被归档了，
+    // 不先导出的话，手动点「重建静态数据」会把归档的作品又写回 data.js，
+    // 前台首屏会闪出来（API 随后再把它过滤掉）。
+    try {
+      const [rows] = await pool.execute('SELECT src_id FROM comics WHERE archived = 1');
+      const txt = rows.length ? rows.map((r) => r.src_id).join('\n') + '\n' : '';
+      fs.writeFileSync(path.join(__dirname, 'data', 'archived_src_ids.txt'), txt);
+    } catch (err) {
+      // 数据库不可用时保持原文件不动，宁可少剔除也不要清空错误地全放出来
+      console.warn('[admin] 导出归档名单失败：' + err.message);
+    }
+
     let py = process.env.BUILD_PYTHON || path.join(__dirname, '.venv-scrape', 'bin', 'python');
     if (!fs.existsSync(py)) py = process.platform === 'win32' ? 'python' : 'python3';
     const script = path.join(__dirname, 'tools', 'build_data.py');
-    if (!fs.existsSync(script)) return;
-    rebuilding = true;
+    if (!fs.existsSync(script)) { rebuilding = false; return; }
+
     const child = spawn(py, [script], { cwd: __dirname, stdio: 'ignore' });
     child.on('error', (err) => {
       rebuilding = false;
