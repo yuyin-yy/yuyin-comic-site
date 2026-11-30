@@ -810,15 +810,18 @@ app.get('/api/admin/charts', adminOnly, rateLimit('admin-charts', 120, 60 * 1000
   } catch (err) { next(err); }
 });
 
-/* 批量归档 / 取消归档。
+/* 批量操作：归档 / 取消归档 / 删除。
    必须注册在 /api/admin/comics/:id 之前，否则 "batch" 会被当成 :id 参数。
-   只做归档（archived=1），不提供批量物理删除：
-   删掉的漫画连带清掉用户收藏，且无法恢复；归档可随时在「已归档」视图里撤销。 */
+
+   删除与归档的区别要记住：
+   - 归档 = 前台隐藏，数据与用户收藏都保留，随时可撤销
+   - 删除 = 物理删除，连带清掉所有用户收藏，不可恢复
+   所以删除要求 body.confirm === 'DELETE'，并且单次上限收到 100（归档是 200）。 */
 app.post('/api/admin/comics/batch', adminOnly, rateLimit('admin-batch', 20, 60 * 1000), async (req, res, next) => {
   const body = req.body || {};
   const action = String(body.action || '');
-  if (action !== 'archive' && action !== 'unarchive') {
-    return bad(res, 400, 'action 只能是 archive 或 unarchive');
+  if (action !== 'archive' && action !== 'unarchive' && action !== 'delete') {
+    return bad(res, 400, 'action 只能是 archive / unarchive / delete');
   }
 
   // 去重 + 只保留正整数，防止传入奇怪的值
@@ -833,6 +836,61 @@ app.post('/api/admin/comics/batch', adminOnly, rateLimit('admin-batch', 20, 60 *
     ids.push(n);
   }
   if (!ids.length) return bad(res, 400, '请先选择作品');
+
+  /* ---------------- 批量删除 ---------------- */
+  if (action === 'delete') {
+    // 双保险：前端有输入框确认，这里再挡一次直接调接口的情况
+    if (String(body.confirm || '') !== 'DELETE') {
+      return bad(res, 400, '批量删除需要 confirm 字段为 DELETE');
+    }
+    if (ids.length > 100) return bad(res, 400, '批量删除单次最多 100 部，请分批操作');
+
+    const ph = ids.map(() => '?').join(',');
+    const conn = await pool.getConnection();
+    let removed = 0;
+    let favN = 0;
+    try {
+      const [found] = await conn.query(
+        'SELECT id, src_id FROM comics WHERE id IN (' + ph + ')', ids
+      );
+      if (!found.length) {
+        await conn.rollback();
+        return bad(res, 404, '所选作品都不存在');
+      }
+      const realIds = found.map((r) => r.id);
+      const srcIds = found.map((r) => r.src_id);
+      const marks = realIds.map(() => '?').join(',');
+
+      await conn.beginTransaction();
+      // comic_id 是 VARCHAR，参数要转字符串才能匹配上
+      const [fav] = await conn.query(
+        'DELETE FROM favorites WHERE comic_id IN (' + marks + ')',
+        realIds.map(String)
+      );
+      favN = fav.affectedRows;
+      const [del] = await conn.query(
+        'DELETE FROM comics WHERE id IN (' + marks + ')', realIds
+      );
+      removed = del.affectedRows;
+      await conn.commit();
+
+      // 事务提交后再动文件：失败只影响「下次会不会复活」，不影响本次删除
+      dropManyFromSourceJson(srcIds);
+      bumpDataRev();
+      scheduleRebuild();
+
+      console.log('[admin] %s 批量删除 %d 部，连带收藏 %d 条',
+        req.user.username, removed, favN);
+      return res.json({ success: true, action: 'delete', removed, favorites: favN });
+    } catch (err) {
+      await conn.rollback().catch(() => {});
+      return next(err);
+    } finally {
+      conn.release();
+    }
+  }
+
+  /* ---------------- 归档 / 取消归档 ---------------- */
   if (ids.length > 200) return bad(res, 400, '单次最多处理 200 部，请分批操作');
 
   const ph = ids.map(() => '?').join(',');
@@ -940,6 +998,25 @@ function dropFromSourceJson(srcId) {
   } catch (err) {
     console.warn('[admin] 同步源 JSON 失败：' + err.message);
     return false;
+  }
+}
+
+/* 批量版：一次性读写 JSON。逐个调用 dropFromSourceJson 会重复读写整份文件，
+   删 100 部就是 100 次「读 1.2MB + 写 1.2MB」，明显浪费。 */
+function dropManyFromSourceJson(srcIds) {
+  try {
+    if (!Array.isArray(srcIds) || !srcIds.length || !fs.existsSync(SOURCE_JSON)) return 0;
+    const list = JSON.parse(fs.readFileSync(SOURCE_JSON, 'utf8'));
+    if (!Array.isArray(list)) return 0;
+    const drop = Object.create(null);
+    srcIds.forEach((id) => { drop[String(id)] = 1; });
+    const next = list.filter((x) => !drop[String(x.srcId)]);
+    const removed = list.length - next.length;
+    if (removed) fs.writeFileSync(SOURCE_JSON, JSON.stringify(next, null, 1), 'utf8');
+    return removed;
+  } catch (err) {
+    console.warn('[admin] 批量同步源 JSON 失败：' + err.message);
+    return 0;
   }
 }
 

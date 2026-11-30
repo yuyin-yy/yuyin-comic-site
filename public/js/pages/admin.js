@@ -912,6 +912,56 @@
   });
   $('#adBatchArchive').addEventListener('click', function () { batchAction('archive'); });
   $('#adBatchUnarchive').addEventListener('click', function () { batchAction('unarchive'); });
+
+  /* ---------------- 批量删除 ----------------
+     与归档分开做：删除不可恢复，走独立的弹窗 + 输入 DELETE 确认。 */
+  $('#adBatchDelete').addEventListener('click', function () {
+    var ids = Object.keys(picked).map(Number);
+    if (!ids.length) return;
+    if (ids.length > 100) {
+      YY.toast('批量删除单次最多 100 部，当前选了 ' + ids.length + ' 部，请分批操作', 'err');
+      return;
+    }
+
+    // 列出前 5 部让操作者确认选对了，超出部分用「等 N 部」概括
+    var names = ids.slice(0, 5).map(function (id) {
+      var item = comics.list.filter(function (x) { return x.id === id; })[0];
+      return item ? '#' + id + '《' + item.title + '》' : '#' + id;
+    });
+    $('#adBatchDelInfo').innerHTML = '即将删除 <b>' + ids.length + '</b> 部：'
+      + esc(names.join('、')) + (ids.length > 5 ? ' 等' : '');
+    $('#adBatchDelInput').value = '';
+    $('#adBatchDelDo').disabled = true;
+    $('#adBatchDelDlg').showModal();
+  });
+
+  $('#adBatchDelInput').addEventListener('input', function () {
+    $('#adBatchDelDo').disabled = this.value.trim() !== 'DELETE';
+  });
+
+  $('#adBatchDelDo').addEventListener('click', function () {
+    var ids = Object.keys(picked).map(Number);
+    if (!ids.length) return;
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = '删除中…';
+
+    api('/api/admin/comics/batch', {
+      method: 'POST',
+      body: { ids: ids, action: 'delete', confirm: 'DELETE' }
+    }).then(function (d) {
+      $('#adBatchDelDlg').close();
+      YY.toast('已删除 ' + (d.removed || 0) + ' 部作品'
+        + (d.favorites ? '，连带清理 ' + d.favorites + ' 条用户收藏' : '，没有用户收藏受影响'), 'ok');
+      ids.forEach(function (id) { delete picked[id]; });
+      loadComics();
+    }).catch(function (e) {
+      if (!deny(e)) YY.toast('批量删除失败：' + e.message, 'err');
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = '确认删除';
+    });
+  });
   // 手机端「筛选」开关：桌面端这个按钮是隐藏的，点不到也不影响
   var filterBtn = $('#adFilterToggle');
   if (filterBtn) {

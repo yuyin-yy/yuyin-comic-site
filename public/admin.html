@@ -119,8 +119,9 @@
         <span class="ad-batch-n">已选 <b id="adBatchN">0</b> 部</span>
         <button type="button" class="ad-btn" id="adBatchArchive">归档所选</button>
         <button type="button" class="ad-btn" id="adBatchUnarchive">恢复所选</button>
+        <button type="button" class="ad-btn danger" id="adBatchDelete" title="物理删除，不可恢复">删除所选</button>
         <button type="button" class="ad-btn ghost" id="adBatchClear">清空</button>
-        <span class="ad-batch-tip">归档后前台不再展示，数据保留，可随时恢复</span>
+        <span class="ad-batch-tip">归档可恢复；删除不可恢复，且会清掉用户收藏</span>
       </div>
 
       <div class="ad-tablewrap">
@@ -332,6 +333,29 @@
   </div>
 </dialog>
 
+<!-- 批量删除（危险操作，需要输入 DELETE 才放行） -->
+<dialog class="ad-dlg" id="adBatchDelDlg">
+  <div class="ad-dlg-hd">
+    <span>批量删除作品</span>
+    <button type="button" class="x" data-close="adBatchDelDlg" aria-label="关闭">×</button>
+  </div>
+  <div class="ad-dlg-bd">
+    <div class="ad-warnbox">
+      删除会同时清掉<strong>所有用户对这些作品的收藏</strong>，且<strong>不可恢复</strong>。
+      如果只是想让它们从前台消失，请改用「归档所选」。
+    </div>
+    <p id="adBatchDelInfo" class="ad-deln"></p>
+    <div class="ad-field"><label for="adBatchDelInput">确认</label>
+      <input id="adBatchDelInput" placeholder="请输入 DELETE" autocomplete="off">
+    </div>
+    <div class="ad-hint">输入大写 <b>DELETE</b> 后，删除按钮才会点亮。</div>
+  </div>
+  <div class="ad-dlg-ft">
+    <button type="button" class="ad-btn" data-close="adBatchDelDlg">取消</button>
+    <button type="button" class="ad-btn danger" id="adBatchDelDo" disabled>确认删除</button>
+  </div>
+</dialog>
+
 <!-- 用户 新增 / 编辑 -->
 <dialog class="ad-dlg" id="usDlg">
   <form method="dialog">
@@ -376,6 +400,6 @@
 <!-- Chart.js 只在后台加载：访客页面保持零依赖，后台换来现成的交互与自适应 -->
 <script src="vendor/chart.umd.min.js"></script>
 <script src="js/ui/chart.js?v=20261130a"></script>
-<script src="js/pages/admin.js?v=20261130g"></script>
+<script src="js/pages/admin.js?v=20261130h"></script>
 </body>
 </html>
