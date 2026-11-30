@@ -196,6 +196,9 @@ body.ad-body {
 /* 「批量管理」永远贴在本行最右，不参与前面的挤压 */
 #adBatchMode { margin-left: auto; }
 .ad-bar input[type="search"]:focus, .ad-bar select:focus { border-color: var(--accent); }
+/* 手机端折叠用的容器：桌面端 display:contents，子元素直接参与 .ad-bar 的 flex 排布 */
+.ad-filters { display: contents; }
+.ad-only-mobile { display: none; }
 .ad-bar .spacer { margin-left: auto; }
 .ad-tip { font-size: 12.5px; color: var(--muted); }
 .ad-tip code, .ad-hint code, .ad-importbox code, .ad-kv code {
@@ -578,4 +581,102 @@ table.ad-table.is-selecting .ad-col-pick { display: table-cell; }
 @media (max-width: 720px) {
   .toast-wrap { left: 16px; right: 16px; transform: none; }
   .toast { width: 100%; justify-content: flex-start; }
+
+  /* ---------- 顶部导航：改成一条可横向滑动的窄条 ----------
+     八个导航项在 375px 屏上会折成三四行，把正文挤到屏幕外；
+     改成单行横向滚动后，高度恒定，也符合手机端习惯。 */
+  .ad-side { padding: 10px 12px; gap: 8px; }
+  .ad-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .ad-nav::-webkit-scrollbar { display: none; }
+  .ad-nav button { flex: 0 0 auto; font-size: 13px; padding: 6px 10px; }
+  .ad-side-foot { margin-left: auto; }
+  .ad-main { padding: 14px 12px 44px; }
+
+  /* ---------- 工具栏：两列网格，按 DOM 顺序自动排 ----------
+     不展开时只有 3 行：搜索范围/关键词 → 搜索/筛选 → 批量管理
+     展开后中间插入 5 个筛选控件（两列），批量管理仍在最后 */
+  .ad-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ad-bar input[type="search"] { width: 100%; max-width: none; }
+  .ad-bar select, .ad-bar .ad-btn { width: 100%; }
+  .ad-filters { display: none; }
+  .ad-bar.is-open .ad-filters {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ad-only-mobile { display: inline-flex; }
+  #adBatchMode { grid-column: 1 / -1; margin-left: 0; }
+
+  /* ---------- 表格：砍掉次要列，取消横向滚动 ----------
+     手机上横着拖表格是最糟的体验；宁可少显示几列，
+     把 ID 也去掉（搜索仍支持按 ID 查）。 */
+  table.ad-table { min-width: 0; }
+  table.ad-table th, table.ad-table td { padding: 9px 8px; }
+  .ad-tablewrap { overflow-x: visible; }
+
+  /* 作品表：保留 勾选 / 标题 / 状态 / 操作 */
+  #adTable th:nth-child(2), #adTable td:nth-child(2),
+  #adTable th:nth-child(4), #adTable td:nth-child(4),
+  #adTable th:nth-child(6), #adTable td:nth-child(6),
+  #adTable th:nth-child(7), #adTable td:nth-child(7),
+  #adTable th:nth-child(8), #adTable td:nth-child(8) { display: none; }
+  #adTable .t-title { max-width: none; }
+
+  /* 用户表：保留 用户名 / 角色 / 操作（ID、收藏数、注册时间、最后登录 先藏起来） */
+  section[data-panel="users"] .ad-table th:nth-child(1),
+  section[data-panel="users"] .ad-table td:nth-child(1),
+  section[data-panel="users"] .ad-table th:nth-child(4),
+  section[data-panel="users"] .ad-table td:nth-child(4),
+  section[data-panel="users"] .ad-table th:nth-child(5),
+  section[data-panel="users"] .ad-table td:nth-child(5),
+  section[data-panel="users"] .ad-table th:nth-child(6),
+  section[data-panel="users"] .ad-table td:nth-child(6) { display: none; }
+
+  /* ---------- 统计卡片 ---------- */
+  .ad-cards, .ad-cards.three { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ad-card { padding: 12px 13px; }
+  .ad-card b { font-size: 21px; }
+  .ad-card small { font-size: 11.5px; }
+
+  /* ---------- 图表：手机上压矮，避免一张图占满整屏 ---------- */
+  .chart-box { height: 168px; }
+  .chart-box.tall { height: 228px; }
+  .ad-charts { gap: 10px; margin-top: 10px; }
+
+  /* ---------- 批量条：纵向堆叠，说明文字单独一行 ---------- */
+  .ad-batch { gap: 8px; padding: 10px 12px; }
+  .ad-batch-tip { margin-left: 0; width: 100%; }
+
+  /* ---------- 弹窗：接近全屏，避免小屏上左右留白浪费 ---------- */
+  .ad-dlg { width: calc(100% - 20px); max-width: none; }
+
+  /* ---------- 分页 ---------- */
+  .ad-pager { flex-wrap: wrap; gap: 8px; }
+  .ad-pager .spacer { display: none; }
+  .ad-pager .ad-btn { flex: 1 1 auto; }
+
+  /* 系统状态等键值对：窄屏把标签列收窄 */
+  .ad-kv { grid-template-columns: 92px minmax(0, 1fr); font-size: 12.5px; }
+  .ad-log { font-size: 11.5px; max-height: 320px; }
+}
+
+@media (max-width: 480px) {
+  /* 更窄的屏：卡片单列，字号再降一档 */
+  .ad-cards, .ad-cards.three { grid-template-columns: 1fr; }
+  .ad-card b { font-size: 19px; }
+  .ad-nav button { font-size: 12.5px; padding: 6px 9px; }
+  .chart-box { height: 150px; }
+  .chart-box.tall { height: 200px; }
 }

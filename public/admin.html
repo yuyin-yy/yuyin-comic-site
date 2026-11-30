@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数据管理 · 余音的小破站</title>
 <link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/admin.css?v=20261130c">
+<link rel="stylesheet" href="css/admin.css?v=20261130f">
 </head>
 <body class="ad-body">
 
@@ -87,26 +87,30 @@
         </select>
         <input type="search" id="adQ" placeholder="输入关键词…" autocomplete="off">
         <button type="button" class="ad-btn" id="adSearch">搜索</button>
-        <select id="adStatus" title="状态筛选（选择即生效）">
-          <option value="">全部状态</option>
-          <option value="连载中">连载中</option>
-          <option value="已完结">已完结</option>
-        </select>
-        <select id="adHealth" title="健康度筛选（选择即生效）：疑似停更 = 连载中且超过半年没更新">
-          <option value="">全部健康度</option>
-          <option value="stalled">疑似停更</option>
-          <option value="norating">无评分</option>
-          <option value="nofav">无人收藏</option>
-        </select>
-        <select id="adArchView" title="归档视图（选择即生效）">
-          <option value="0">未归档</option>
-          <option value="1">已归档</option>
-          <option value="all">全部</option>
-        </select>
-        <button type="button" class="ad-btn sortbtn" id="adOrderBtn" title="点击切换正序/倒序">
-          <span class="arr up">▲</span><span class="arr down">▼</span><span id="adOrderLabel">倒序</span>
-        </button>
-        <button type="button" class="ad-btn ghost" id="adReset">重置</button>
+        <!-- 手机上把「状态/健康度/归档/排序/重置」折起来，避免占满半屏 -->
+        <button type="button" class="ad-btn ad-only-mobile" id="adFilterToggle">筛选</button>
+        <div class="ad-filters" id="adFilters">
+          <select id="adStatus" title="状态筛选（选择即生效）">
+            <option value="">全部状态</option>
+            <option value="连载中">连载中</option>
+            <option value="已完结">已完结</option>
+          </select>
+          <select id="adHealth" title="健康度筛选（选择即生效）：疑似停更 = 连载中且超过半年没更新">
+            <option value="">全部健康度</option>
+            <option value="stalled">疑似停更</option>
+            <option value="norating">无评分</option>
+            <option value="nofav">无人收藏</option>
+          </select>
+          <select id="adArchView" title="归档视图（选择即生效）">
+            <option value="0">未归档</option>
+            <option value="1">已归档</option>
+            <option value="all">全部</option>
+          </select>
+          <button type="button" class="ad-btn sortbtn" id="adOrderBtn" title="点击切换正序/倒序">
+            <span class="arr up">▲</span><span class="arr down">▼</span><span id="adOrderLabel">倒序</span>
+          </button>
+          <button type="button" class="ad-btn ghost" id="adReset">重置</button>
+        </div>
         <button type="button" class="ad-btn" id="adBatchMode" title="进入后可勾选多部作品批量归档">批量管理</button>
       </div>
 
@@ -188,10 +192,13 @@
 
     <!-- 04 收藏 -->
     <section class="ad-panel" data-panel="favorites" hidden>
-      <div class="ad-cards two">
+      <div class="ad-cards">
         <div class="ad-card"><b id="favTotal">—</b><small>收藏记录总数</small></div>
         <div class="ad-card"><b id="favUsers">—</b><small>有收藏的用户</small></div>
+        <div class="ad-card"><b id="favAdd7">—</b><small>近 7 天新增</small></div>
+        <div class="ad-card"><b id="favRemove7">—</b><small>近 7 天取消</small></div>
       </div>
+      <p class="ad-tip" id="favSince" style="margin:-6px 0 12px"></p>
       <div class="ad-tablewrap">
         <table class="ad-table">
           <thead>
@@ -213,8 +220,12 @@
           <div class="chart-box tall" id="chFavTop"></div>
         </div>
         <div class="ad-block">
+          <h3>收藏题材分布 <small>按被收藏作品的题材计数</small></h3>
+          <div class="chart-box tall" id="chFavTags"></div>
+        </div>
+        <div class="ad-block ad-span2">
           <h3>收藏趋势 <small>近 8 周</small></h3>
-          <div class="chart-box tall" id="chFavWeek"></div>
+          <div class="chart-box" id="chFavWeek"></div>
         </div>
       </div>
     </section>
@@ -365,6 +376,6 @@
 <!-- Chart.js 只在后台加载：访客页面保持零依赖，后台换来现成的交互与自适应 -->
 <script src="vendor/chart.umd.min.js"></script>
 <script src="js/ui/chart.js?v=20261130a"></script>
-<script src="js/pages/admin.js?v=20261130c"></script>
+<script src="js/pages/admin.js?v=20261130g"></script>
 </body>
 </html>

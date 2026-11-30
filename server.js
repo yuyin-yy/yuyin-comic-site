@@ -432,12 +432,43 @@ app.get('/api/favs', rateLimit('favs', 120, 60 * 1000), auth, async (req, res, n
   }
 });
 
+/**
+ * 记录「收藏 / 取消收藏」事件流水，供后台统计新增与取消的数量。
+ * 这是辅助数据：写失败只打日志，绝不回滚或抛错影响收藏本身。
+ * 调用方需保证传入的是「真正发生变化的 id」，否则统计会虚高。
+ */
+async function logFavEvents(userId, ids, action) {
+  if (!ids.length) return;
+  try {
+    const values = ids.map(() => '(?, ?, ?)').join(',');
+    const params = [];
+    ids.forEach((id) => params.push(userId, String(id), action));
+    await pool.query(
+      'INSERT INTO fav_events (user_id, comic_id, action) VALUES ' + values,
+      params
+    );
+  } catch (err) {
+    console.warn('[favs] 事件记录失败（不影响收藏本身）：' + err.message);
+  }
+}
+
 app.post('/api/favs/sync', rateLimit('favs', 120, 60 * 1000), auth, async (req, res, next) => {
   const add = normIds(req.body && req.body.add);
   const remove = normIds(req.body && req.body.remove);
 
   try {
     if (add.length) {
+      // 先查哪些本来就已经收藏了：INSERT IGNORE 对重复项不生效，
+      // 若不加这层过滤，同一步骤重试会把「新增」事件记重复，统计就虚高。
+      const marks = add.map(() => '?').join(',');
+      const [had] = await pool.query(
+        'SELECT comic_id FROM favorites WHERE user_id = ? AND comic_id IN (' + marks + ')',
+        [req.user.id].concat(add)
+      );
+      const hadSet = Object.create(null);
+      had.forEach((r) => { hadSet[String(r.comic_id)] = 1; });
+      const fresh = add.filter((id) => !hadSet[String(id)]);
+
       const values = add.map(() => '(?, ?)').join(',');
       const params = [];
       add.forEach((id) => params.push(req.user.id, id));
@@ -445,13 +476,24 @@ app.post('/api/favs/sync', rateLimit('favs', 120, 60 * 1000), auth, async (req, 
         'INSERT IGNORE INTO favorites (user_id, comic_id) VALUES ' + values,
         params
       );
+
+      if (fresh.length) await logFavEvents(req.user.id, fresh, 'add');
     }
     if (remove.length) {
       const marks = remove.map(() => '?').join(',');
+      const [had] = await pool.query(
+        'SELECT comic_id FROM favorites WHERE user_id = ? AND comic_id IN (' + marks + ')',
+        [req.user.id].concat(remove)
+      );
+      const existed = had.map((r) => String(r.comic_id));
+
       await pool.query(
         'DELETE FROM favorites WHERE user_id = ? AND comic_id IN (' + marks + ')',
         [req.user.id].concat(remove)
       );
+
+      // 只有真的删掉了才记「取消收藏」，否则重复调用会把取消数刷高
+      if (existed.length) await logFavEvents(req.user.id, existed, 'remove');
     }
     res.json({ success: true, list: await listFavs(req.user.id) });
   } catch (err) {
@@ -724,9 +766,45 @@ app.get('/api/admin/charts', adminOnly, rateLimit('admin-charts', 120, 60 * 1000
     );
     const favWeekly = favWeekRows.map((r) => ({ label: r.d, value: Number(r.n) }));
 
+    // ⑦ 收藏题材分布：把被收藏作品的 tags 展开计数
+    const [favTagRows] = await pool.query(
+      'SELECT c.tags FROM favorites f JOIN comics c ON c.id = f.comic_id'
+    );
+    const favTagCount = Object.create(null);
+    for (const row of favTagRows) {
+      const arr = Array.isArray(row.tags) ? row.tags : [];
+      for (const t of arr) {
+        const k = String(t || '').trim();
+        if (k) favTagCount[k] = (favTagCount[k] || 0) + 1;
+      }
+    }
+    const favTags = Object.keys(favTagCount)
+      .map((k) => ({ label: k, value: favTagCount[k] }))
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 8);
+
+    // ⑧ 近 7 天的收藏 / 取消流水。fav_events 从 2026-11-30 开始记录，
+    //    在此之前的取消动作没有留痕，所以「取消数」会明显偏少，这是正常现象。
+    let favEvents = { add: 0, remove: 0, since: '' };
+    try {
+      const [evRows] = await pool.query(
+        "SELECT action, COUNT(*) AS n FROM fav_events"
+        + " WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)"
+        + ' GROUP BY action'
+      );
+      const [sinceRows] = await pool.query(
+        "SELECT DATE_FORMAT(MIN(created_at), '%Y-%m-%d') AS d FROM fav_events"
+      );
+      evRows.forEach((r) => {
+        if (r.action === 'add') favEvents.add = Number(r.n);
+        else if (r.action === 'remove') favEvents.remove = Number(r.n);
+      });
+      favEvents.since = sinceRows[0].d || '';
+    } catch (_) { /* 表不存在时静默降级 */ }
+
     res.json({
       success: true,
-      monthly, tags, status, favTop, favWeekly,
+      monthly, tags, status, favTop, favWeekly, favTags, favEvents,
       health: healthRows[0]
     });
   } catch (err) { next(err); }

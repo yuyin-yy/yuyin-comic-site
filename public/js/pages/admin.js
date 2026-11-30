@@ -78,13 +78,13 @@
 
   function deny(err) {
     if (err.status === 401) {
-      YY.toast('登录已失效，请重新登录');
+      YY.toast('登录已失效，请重新登录', 'err');
       setTimeout(function () { location.replace('Login.html?next=admin.html'); }, 800);
       return true;
     }
     if (err.status === 403) {
       $('#adWho').textContent = '当前账号没有管理权限';
-      YY.toast(err.message);
+      YY.toast(err.message, 'err');
       return true;
     }
     return false;
@@ -162,7 +162,7 @@
 
       return loadCharts();
     }).catch(function (e) {
-      if (!deny(e)) YY.toast('概览加载失败：' + e.message);
+      if (!deny(e)) YY.toast('概览加载失败：' + e.message, 'err');
     });
   }
 
@@ -175,7 +175,7 @@
       chartsData = d;
       paintCharts();
     }).catch(function (e) {
-      if (!deny(e)) YY.toast('图表数据加载失败：' + e.message);
+      if (!deny(e)) YY.toast('图表数据加载失败：' + e.message, 'err');
     });
   }
 
@@ -189,7 +189,19 @@
       YY.chart.doughnut($('#chStatus'), d.status);
     } else if (tab === 'favorites') {
       YY.chart.hbar($('#chFavTop'), d.favTop, { emptyText: '还没有人收藏' });
+      YY.chart.hbar($('#chFavTags'), d.favTags, { emptyText: '还没有收藏题材数据' });
       YY.chart.line($('#chFavWeek'), d.favWeekly, { emptyText: '近 8 周没有新增收藏' });
+
+      // 近 7 天的新增 / 取消来自 fav_events 流水表，没数据时保持「—」而不是 0，
+      // 免得被误读成「今天真的没人收藏」。
+      var ev = d.favEvents;
+      if (ev) {
+        $('#favAdd7').textContent = ev.add;
+        $('#favRemove7').textContent = ev.remove;
+        $('#favSince').textContent = ev.since
+          ? '流水记录自 ' + ev.since + ' 起：历史收藏已补录为「新增」，更早的「取消」无法追溯，因此取消数会偏少。'
+          : '收藏 / 取消统计从今天开始记录，此前的历史数据未纳入。';
+      }
     }
   }
 
@@ -277,7 +289,7 @@
     var ids = Object.keys(picked).map(Number);
     if (!ids.length) return;
     if (ids.length > 200) {
-      YY.toast('单次最多 200 部，当前选了 ' + ids.length + ' 部，请分批操作');
+      YY.toast('单次最多 200 部，当前选了 ' + ids.length + ' 部，请分批操作', 'err');
       return;
     }
 
@@ -370,7 +382,7 @@
 
       return loadCharts();
     }).catch(function (e) {
-      if (!deny(e)) YY.toast('收藏统计加载失败：' + e.message);
+      if (!deny(e)) YY.toast('收藏统计加载失败：' + e.message, 'err');
     });
   }
 
@@ -456,7 +468,7 @@
           + new Date().toLocaleTimeString('zh-CN', { hour12: false });
       }
     }).catch(function (e) {
-      if (!deny(e)) YY.toast('系统状态加载失败：' + e.message);
+      if (!deny(e)) YY.toast('系统状态加载失败：' + e.message, 'err');
     }).then(function () {
       sysBusy = false;
     });
@@ -555,7 +567,7 @@
   function saveEdit() {
     if (!editing) return;
     var title = $('#fTitle').value.trim();
-    if (!title) { YY.toast('标题不能为空'); return; }
+    if (!title) { YY.toast('标题不能为空', 'err'); return; }
 
     var btn = $('#adSave');
     btn.disabled = true;
@@ -647,7 +659,7 @@
     var name = $('#uName').value.trim();
     var pass = $('#uPass').value;
     var isAdmin = $('#uAdmin').checked;
-    if (!name) { YY.toast('请输入用户名'); return; }
+    if (!name) { YY.toast('请输入用户名', 'err'); return; }
 
     var isRoot = !!(userEditing && userEditing.id === 1);
 
@@ -661,7 +673,7 @@
     if (pass && !isRoot) body.password = pass;
     if (userDlgMode === 'new' && !pass) {
       btn.disabled = false; btn.textContent = '保存';
-      YY.toast('新用户必须设置密码');
+      YY.toast('新用户必须设置密码', 'err');
       return;
     }
 
@@ -719,7 +731,7 @@
           clearInterval(polling);
           btn.disabled = false;
           btn.textContent = '触发导入数据';
-          YY.toast(status === 'success' ? ('导入完成：' + (t.output || '')) : ('导入失败：' + (t.error || '')));
+          YY.toast(status === 'success' ? ('导入完成：' + (t.output || '')) : ('导入失败：' + (t.error || '')), status === 'success' ? 'ok' : 'err');
           loadTasks();
         }
       }).catch(function () {
@@ -727,7 +739,7 @@
           clearInterval(polling);
           btn.disabled = false;
           btn.textContent = '触发导入数据';
-          YY.toast('查询任务超时，稍后刷新看看');
+          YY.toast('查询任务超时，稍后刷新看看', 'err');
         }
       });
     }, 2500);
@@ -742,7 +754,7 @@
       if (!task.id) {
         btn.disabled = false;
         btn.textContent = '触发导入数据';
-        YY.toast('已提交，但没有拿到任务号');
+        YY.toast('已提交，但没有拿到任务号', 'err');
         return;
       }
       YY.toast('已提交导入任务，可稍后在下方任务列表查看', 'ok');
@@ -900,6 +912,16 @@
   });
   $('#adBatchArchive').addEventListener('click', function () { batchAction('archive'); });
   $('#adBatchUnarchive').addEventListener('click', function () { batchAction('unarchive'); });
+  // 手机端「筛选」开关：桌面端这个按钮是隐藏的，点不到也不影响
+  var filterBtn = $('#adFilterToggle');
+  if (filterBtn) {
+    filterBtn.addEventListener('click', function () {
+      var open = this.closest('.ad-bar').classList.toggle('is-open');
+      this.classList.toggle('primary', open);
+      this.textContent = open ? '收起' : '筛选';
+    });
+  }
+
   $('#adPrev').addEventListener('click', function () {
     if (comics.page > 1) { comics.page -= 1; loadComics(); }
   });
@@ -1017,7 +1039,7 @@
   }).catch(function (e) {
     if (!deny(e)) {
       $('#adWho').textContent = '校验失败：' + e.message;
-      YY.toast(e.message);
+      YY.toast(e.message, 'err');
     }
   });
 })();
