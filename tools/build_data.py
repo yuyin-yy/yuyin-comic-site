@@ -11,6 +11,7 @@
   3. 补齐前端用得到的派生字段（chapterNo / total / hasChs / pending）
 """
 import io
+import html
 import json
 import os
 import re
@@ -104,6 +105,10 @@ def main():
         # 章节没抓到的标记 pending：前端阅读入口改跳站内 404.html，
         # 不再把用户送去原站（源站对详情页限流，跳过去也是空的）
         x['pending'] = 0 if x['hasChs'] else 1
+        # 源站标题里夹着 HTML 实体（&#41 &amp 之类），前端会原样显示成乱码。
+        # 在这里统一解码，数据库那边由 tools/fix_html_entities.py 同步修一次。
+        x['title'] = html.unescape(str(x.get('title') or ''))
+        x['chapter'] = html.unescape(str(x.get('chapter') or ''))
         x['chapterNo'] = chapter_no(x.get('chapter'))
         x['total'] = int(x.get('total') or len(x['chs']))
         x['heat'] = int(x.get('heat') or 0)

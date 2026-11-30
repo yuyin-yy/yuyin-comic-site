@@ -55,7 +55,11 @@ if (!CHROME) {
 }
 
 const PORT = 9333 + Math.floor(Math.random() * 200);
-const PROFILE = path.join(os.tmpdir(), 'shot-profile-' + PORT);
+// --profile 固定住 user-data-dir：用于「先登录再操作」这类多步截图。
+// 默认仍是每次随机目录，避免缓存残留影响普通的单步验收。
+const PROFILE = arg('profile', '')
+  ? path.join(os.tmpdir(), 'shot-profile-' + arg('profile', ''))
+  : path.join(os.tmpdir(), 'shot-profile-' + PORT);
 
 const child = spawn(CHROME, [
   '--headless=new',

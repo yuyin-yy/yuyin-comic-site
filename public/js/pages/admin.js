@@ -40,6 +40,8 @@
   };
   // 批量选择：id -> true。跨页保留，切筛选/翻页不清空（清空由用户点按钮）
   var picked = Object.create(null);
+  // 批量模式：默认关闭，复选框列与批量条都不显示，避免常驻的视觉噪音
+  var selectMode = false;
   // 图表数据一次拉齐，概览与收藏共用
   var chartsData = null;
   var users = { page: 1, size: 20, q: '', in: 'username', order: 'asc', total: 0, list: [] };
@@ -219,11 +221,11 @@
         var on = !!picked[x.id];
         var archTag = Number(x.archived) ? ' <span class="pill arch">已归档</span>' : '';
         return '<tr' + (on ? ' class="is-picked"' : '') + '>'
-          + '<td><input type="checkbox" class="ad-pick" data-id="' + x.id + '"'
+          + '<td class="ad-col-pick"><input type="checkbox" class="ad-pick" data-id="' + x.id + '"'
           + (on ? ' checked' : '') + ' aria-label="选择 ' + esc(x.title) + '"></td>'
           + '<td class="num">' + x.id + '</td>'
-          + '<td class="t-title"><b>' + esc(x.title) + '</b>' + archTag + '</td>'
-          + '<td class="t-chapter">' + esc(x.chapter || '—') + '</td>'
+          + '<td class="t-title"><b title="' + esc(x.title) + '">' + esc(x.title) + '</b>' + archTag + '</td>'
+          + '<td class="t-chapter" title="' + esc(x.chapter || '') + '">' + esc(x.chapter || '—') + '</td>'
           + '<td><span class="' + pill + '">' + esc(x.status || '—') + '</span></td>'
           + '<td class="num">' + fmtInt(x.heat) + '</td>'
           + '<td class="num">' + (Number(x.rating) > 0 ? Number(x.rating).toFixed(1) : '—') + '</td>'
@@ -246,17 +248,23 @@
   /** 刷新批量条与「全选本页」的状态 */
   function syncBatch() {
     var n = Object.keys(picked).length;
-    $('#adBatch').hidden = n === 0;
+    var table = $('#adTable');
+    if (table) table.classList.toggle('is-selecting', selectMode);
+    $('#adBatch').hidden = !selectMode;
     $('#adBatchN').textContent = n;
+
     var all = comics.list.length > 0 && comics.list.every(function (x) { return picked[x.id]; });
     var box = $('#adCheckAll');
     if (box) {
       box.checked = all;
       box.indeterminate = !all && comics.list.some(function (x) { return picked[x.id]; });
     }
-    // 已归档视图里「归档所选」没意义，反过来也一样
-    $('#adBatchArchive').disabled = comics.arch === '1';
-    $('#adBatchUnarchive').disabled = comics.arch !== '1' && comics.arch !== 'all';
+
+    // 只显示当前视图该用的那个按钮：
+    // 在「未归档」里看到「恢复所选」会让人以为勾选等于归档，语义混乱
+    var inArch = comics.arch === '1';
+    $('#adBatchArchive').style.display = inArch ? 'none' : '';
+    $('#adBatchUnarchive').style.display = inArch ? '' : 'none';
   }
 
   function togglePick(id, on) {
@@ -273,10 +281,10 @@
       return;
     }
 
-    var verb = action === 'archive' ? '归档' : '取消归档';
+    var verb = action === 'archive' ? '归档' : '恢复';
     var tip = action === 'archive'
-      ? '将归档 ' + ids.length + ' 部作品。\n\n归档后前台不再展示，数据保留，可在「已归档」里恢复。\n如果这些作品被用户收藏，收藏列表里会看不到它们。'
-      : '将恢复 ' + ids.length + ' 部作品，恢复后前台重新可见。';
+      ? '将归档 ' + ids.length + ' 部作品。\n\n归档后前台不再展示，数据完整保留，可在「已归档」里恢复。\n如果这些作品被用户收藏，追漫页会暂时看不到它们。'
+      : '将恢复 ' + ids.length + ' 部作品。\n\n恢复后前台重新可见，被收藏的作品会回到用户的追漫列表。';
     if (!window.confirm(tip)) return;
 
     var btns = ['#adBatchArchive', '#adBatchUnarchive'];
@@ -813,6 +821,14 @@
     comics.q = ''; comics.status = ''; comics.in = 'title'; comics.order = 'desc'; comics.page = 1;
     comics.health = ''; comics.arch = '0';
     picked = Object.create(null);   // 重置连带清空选择，避免带着看不见的旧勾选去批量操作
+    if (selectMode) {
+      selectMode = false;
+      var modeBtn = $('#adBatchMode');
+      if (modeBtn) {
+        modeBtn.textContent = '批量管理';
+        modeBtn.classList.remove('primary');
+      }
+    }
     paintOrderBtn();
     loadComics();
   });
@@ -858,6 +874,22 @@
       var tr = box.closest('tr');
       if (tr) tr.classList.remove('is-picked');
     });
+    syncBatch();
+  });
+
+  // 进入/退出批量模式：退出时顺手清空选择，避免下次进来带着上次看不见的勾选
+  $('#adBatchMode').addEventListener('click', function () {
+    selectMode = !selectMode;
+    this.textContent = selectMode ? '退出批量' : '批量管理';
+    this.classList.toggle('primary', selectMode);
+    if (!selectMode) {
+      picked = Object.create(null);
+      Array.prototype.forEach.call($('#adBody').querySelectorAll('.ad-pick'), function (box) {
+        box.checked = false;
+        var tr = box.closest('tr');
+        if (tr) tr.classList.remove('is-picked');
+      });
+    }
     syncBatch();
   });
   $('#adBatchArchive').addEventListener('click', function () { batchAction('archive'); });
