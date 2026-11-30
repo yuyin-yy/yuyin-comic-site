@@ -269,8 +269,12 @@ window.YY = (function () {
   };
 
   /* ------------------------------ Toast ------------------------------ */
-  /** 轻提示，2 秒后自动消失；同一位置可堆叠 */
-  function toast(msg) {
+  /**
+   * 轻提示，2 秒后自动消失；同一位置可堆叠。
+   * @param {string} msg  提示文字（按纯文本写入，不会解析 HTML）
+   * @param {'ok'|'err'} [kind]  带图标：ok 打勾、err 打叉。不传则只有文字。
+   */
+  function toast(msg, kind) {
     var wrap = $('.toast-wrap');
     if (!wrap) {
       wrap = document.createElement('div');
@@ -278,13 +282,27 @@ window.YY = (function () {
       document.body.appendChild(wrap);
     }
     var el = document.createElement('div');
-    el.className = 'toast';
-    el.textContent = msg;
+    el.className = 'toast' + (kind === 'ok' || kind === 'err' ? ' toast-' + kind : '');
+
+    var mark = kind === 'ok'
+      ? '<svg class="toast-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.6l3.1 3.1L13 5.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      : kind === 'err'
+        ? '<svg class="toast-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.6 4.6l6.8 6.8M11.4 4.6l-6.8 6.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>'
+        : '';
+
+    if (mark) {
+      // 图标走 innerHTML，文字仍用 textContent 单独写入，避免把消息里的尖括号当标签
+      el.innerHTML = mark + '<span></span>';
+      el.lastChild.textContent = String(msg == null ? '' : msg);
+    } else {
+      el.textContent = msg;
+    }
+
     wrap.appendChild(el);
     setTimeout(function () {
       el.classList.add('out');
       setTimeout(function () { el.remove(); }, 260);
-    }, 1900);
+    }, kind === 'err' ? 3200 : 1900);   // 失败信息留久一点，够看清原因
   }
 
   /* ------------------------------ 图标 ------------------------------ */

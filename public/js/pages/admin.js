@@ -292,15 +292,18 @@
 
     api('/api/admin/comics/batch', {
       method: 'POST',
-      body: JSON.stringify({ ids: ids, action: action })
+      // 注意：api() 内部会 JSON.stringify(opts.body)，这里必须传对象。
+      // 之前多套了一层 JSON.stringify，服务端收到的是字符串，body.action 为 undefined，
+      // 直接被 400 挡掉 —— 这就是「归档不了」的原因。
+      body: { ids: ids, action: action }
     }).then(function (d) {
       YY.toast('已' + verb + ' ' + (d.affected || 0) + ' 部'
-        + (d.favorited ? '（涉及 ' + d.favorited + ' 条用户收藏）' : ''));
+        + (d.favorited ? '，涉及 ' + d.favorited + ' 条用户收藏' : ''), 'ok');
       // 归档的条目从选择里移除，避免下次误操作
       ids.forEach(function (id) { delete picked[id]; });
       loadComics();
     }).catch(function (e) {
-      if (!deny(e)) YY.toast(verb + '失败：' + e.message);
+      if (!deny(e)) YY.toast(verb + '失败：' + e.message, 'err');
     }).then(function () {
       btns.forEach(function (s) { $(s).disabled = false; });
       syncBatch();
@@ -569,10 +572,10 @@
       }
     }).then(function () {
       $('#adEditDlg').close();
-      YY.toast('已保存，接口立即生效；静态数据约 1 秒后重建');
+      YY.toast('已保存，接口立即生效；静态数据约 1 秒后重建', 'ok');
       return loadComics();
     }).catch(function (e) {
-      if (!deny(e)) YY.toast('保存失败：' + e.message);
+      if (!deny(e)) YY.toast('保存失败：' + e.message, 'err');
     }).then(function () {
       btn.disabled = false;
       btn.textContent = '保存';
@@ -598,10 +601,13 @@
 
     api('/api/admin/comics/' + deleting.id, { method: 'DELETE' }).then(function (d) {
       $('#adDelDlg').close();
-      YY.toast('已删除 #' + deleting.id + '，清理收藏 ' + (d.favorites || 0) + ' 条；静态数据重建中');
+      // 说清楚「删了什么、连带影响多少收藏」，比只说「删除成功」有用
+      var favN = d.favorites || 0;
+      YY.toast('已删除 #' + deleting.id + '《' + deleting.title + '》'
+        + (favN ? '，连带清理 ' + favN + ' 条用户收藏' : '，没有用户收藏受影响'), 'ok');
       return loadComics();
     }).catch(function (e) {
-      if (!deny(e)) YY.toast('删除失败：' + e.message);
+      if (!deny(e)) YY.toast('删除失败：' + e.message, 'err');
     }).then(function () {
       btn.disabled = false;
       btn.textContent = '确认删除';
@@ -665,10 +671,10 @@
 
     req.then(function () {
       $('#usDlg').close();
-      YY.toast(userDlgMode === 'new' ? '已创建用户' : '已保存修改');
+      YY.toast(userDlgMode === 'new' ? '已创建用户' : '已保存修改', 'ok');
       return loadUsers();
     }).catch(function (e) {
-      if (!deny(e)) YY.toast('保存失败：' + e.message);
+      if (!deny(e)) YY.toast('保存失败：' + e.message, 'err');
     }).then(function () {
       btn.disabled = false;
       btn.textContent = '保存';
@@ -690,10 +696,10 @@
     btn.textContent = '删除中…';
     api('/api/admin/users/' + userDeleting.id, { method: 'DELETE' }).then(function (d) {
       $('#usDelDlg').close();
-      YY.toast('已删除用户 ' + userDeleting.username);
+      YY.toast('已删除用户 ' + userDeleting.username, 'ok');
       return loadUsers();
     }).catch(function (e) {
-      if (!deny(e)) YY.toast('删除失败：' + e.message);
+      if (!deny(e)) YY.toast('删除失败：' + e.message, 'err');
     }).then(function () {
       btn.disabled = false;
       btn.textContent = '确认删除';
@@ -739,13 +745,13 @@
         YY.toast('已提交，但没有拿到任务号');
         return;
       }
-      YY.toast('已提交导入任务');
+      YY.toast('已提交导入任务，可稍后在下方任务列表查看', 'ok');
       loadTasks();
       pollTask(task.id, btn);
     }).catch(function (e) {
       btn.disabled = false;
       btn.textContent = '触发导入数据';
-      if (!deny(e)) YY.toast('触发失败：' + e.message);
+      if (!deny(e)) YY.toast('触发失败：' + e.message, 'err');
     });
   }
 
@@ -942,9 +948,9 @@
     var btn = this;
     btn.disabled = true;
     api('/api/admin/rebuild', { method: 'POST' }).then(function () {
-      YY.toast('已触发重建，约 1 秒后完成');
+      YY.toast('已触发重建，约 1 秒后完成', 'ok');
     }).catch(function (e) {
-      if (!deny(e)) YY.toast('触发失败：' + e.message);
+      if (!deny(e)) YY.toast('触发失败：' + e.message, 'err');
     }).then(function () {
       setTimeout(function () { btn.disabled = false; }, 2500);
     });

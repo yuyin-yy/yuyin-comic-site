@@ -164,9 +164,11 @@ body.ad-body {
 /* 工具条 */
 .ad-bar {
   display: flex;
-  flex-wrap: wrap;
+  /* 默认挤在一行：腾空间的任务交给搜索框缩小，而不是让按钮掉到下一行。
+     窄屏（≤980）在下面的断点里放开换行，避免横向溢出。 */
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding-bottom: 13px;
   border-bottom: 1px solid var(--line);
   margin-bottom: 4px;
@@ -181,7 +183,18 @@ body.ad-body {
   color: var(--ink);
   outline: none;
 }
-.ad-bar input[type="search"] { width: 240px; }
+/* 搜索框是唯一可以「牺牲」的控件：有内容时优先保住，没内容时缩到 90px */
+.ad-bar input[type="search"] {
+  flex: 1 1 150px;
+  width: auto;
+  min-width: 90px;
+  max-width: 280px;
+}
+.ad-bar select { flex: 0 0 auto; }
+/* 按钮不压缩内容，只收内边距——文字必须完整显示 */
+.ad-bar .ad-btn { flex: 0 0 auto; padding-left: 10px; padding-right: 10px; }
+/* 「批量管理」永远贴在本行最右，不参与前面的挤压 */
+#adBatchMode { margin-left: auto; }
 .ad-bar input[type="search"]:focus, .ad-bar select:focus { border-color: var(--accent); }
 .ad-bar .spacer { margin-left: auto; }
 .ad-tip { font-size: 12.5px; color: var(--muted); }
@@ -507,6 +520,62 @@ table.ad-table.is-selecting .ad-col-pick { display: table-cell; }
   color: var(--ink-soft);
 }
 
+@media (max-width: 1180px) {
+  /* 内容区（去掉 200px 侧栏）不足 ~900px 时，一行确实放不下九个控件，
+     这时放开换行比强行压缩更可读；「批量管理」回到自然位置。 */
+  .ad-bar { flex-wrap: wrap; }
+  #adBatchMode { margin-left: 0; }
+  .ad-bar input[type="search"] { max-width: none; }
+}
+
 @media (max-width: 980px) {
   .ad-charts { grid-template-columns: 1fr; }
+}
+
+/* ==================== Toast（后台此前缺失） ====================
+   core.js 的 YY.toast 会生成 .toast-wrap > .toast，样式原本只在
+   components.css 里，而 admin.html 没有引入那个文件 —— 结果提示是个
+   裸 div，堆在 body 末尾，等于「点了没反应」。这里补齐一套后台专用的。 */
+.toast-wrap {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(20, 22, 28, 0.94);
+  color: #fff;
+  font-size: 13.5px;
+  line-height: 1.4;
+  box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  animation: adToastIn 0.24s var(--ease);
+}
+.toast.out { animation: adToastOut 0.24s var(--ease) forwards; }
+.toast-ico { width: 15px; height: 15px; flex: 0 0 auto; }
+.toast-ok .toast-ico { color: #4ade80; }
+.toast-err .toast-ico { color: #fb7185; }
+
+@keyframes adToastIn {
+  from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes adToastOut {
+  to { opacity: 0; transform: translateY(-6px) scale(0.97); }
+}
+
+@media (max-width: 720px) {
+  .toast-wrap { left: 16px; right: 16px; transform: none; }
+  .toast { width: 100%; justify-content: flex-start; }
 }
