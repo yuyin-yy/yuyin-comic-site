@@ -52,16 +52,22 @@ cd "$ROOT" || exit 1
     exit 1
   fi
 
-  echo "--- 1/4 抓取（上限 100 部）---"
+  echo "--- 1/5 抓取（上限 100 部）---"
   "$SCRAPE_PY" tools/update_recent.py --limit 100
 
-  echo "--- 2/4 封面本地化 ---"
+  echo "--- 2/5 封面本地化 ---"
   "$SCRAPE_PY" tools/localize_covers.py --limit 200
   "$SCRAPE_PY" tools/recompress_new_covers.py
   # 压缩后内容变 WebP、后缀可能还是 .jpg/.png，统一改名并回写 JSON
   "$SCRAPE_PY" tools/normalize_covers.py
 
-  echo "--- 3/4 导出归档名单并重建静态数据 ---"
+  echo "--- 3/5 刷新人气榜热度 ---"
+  # 上面只抓了「最近更新」列表，热度字段会一直停在抓取那一刻，
+  # 导致人气榜头部永远是那几部老作品。这里按人气榜顺序补刷一遍。
+  # 失败不影响主流程：热度旧一点可以接受，数据没入库才是问题。
+  "$SCRAPE_PY" tools/refresh_heat.py 2 || echo "  ! 热度刷新失败，沿用旧值"
+
+  echo "--- 4/5 导出归档名单并重建静态数据 ---"
   # 后台「归档」只改数据库，JSON 里仍有这些作品。
   # 重建 data.js 前先把 src_id 名单导出，build_data.py 会按它剔掉，
   # 否则归档的作品会被静态数据又加回前台（API 已过滤，但首屏会闪一下）。
@@ -76,7 +82,7 @@ with conn() as c:
   echo "  归档名单 $(wc -l < "$ROOT/data/archived_src_ids.txt" 2>/dev/null || echo 0) 条"
   "$SCRAPE_PY" tools/build_data.py
 
-  echo "--- 4/4 导入数据库 ---"
+  echo "--- 5/5 导入数据库 ---"
   ( cd api && "$API_PY" -c '
 import json
 from app.services.comics import import_from_json

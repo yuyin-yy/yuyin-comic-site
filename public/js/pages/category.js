@@ -237,6 +237,16 @@
 
     // 列数变化后每页条数与总页数都变了，重画一次（页码会被 paint 夹回合法范围）
     YY.card.watchCols(paint);
+
+    /* 接口数据到达后重画：state 与页码都保留，用户不会被弹回第一页。
+       hero 背景取自热度第一的作品，数据换了也让它跟着换。 */
+    YY.pages.category.repaint = function () {
+      var heroBg2 = $('#catHeroBg');
+      if (heroBg2 && YY.data[0]) {
+        heroBg2.style.backgroundImage = 'url("' + YY.data[0].cover + '")';
+      }
+      paint();
+    };
   }
 
   YY.pages = YY.pages || {};

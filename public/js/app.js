@@ -63,6 +63,25 @@
     }
   }
 
+  /* 接口数据到达后，把当前页面重画一遍。
+     store.js 会把 YY.data 原地替换掉并派发 yy:data，但此前没有任何页面监听，
+     导致「接口刷新」实际上不生效——用户必须手动刷新页面才能看到新数据。
+     这里统一转给页面的 repaint()（只重画内容，不重复绑定事件）；
+     没有实现 repaint 的页面（updates / detail / my）会被自动跳过。 */
+  document.addEventListener('yy:data', function () {
+    var route = ROUTES[document.body.getAttribute('data-page') || ''];
+    if (!route) return;
+    var mod = YY.pages[route.page];
+    if (mod && typeof mod.repaint === 'function') {
+      try {
+        mod.repaint();
+      } catch (err) {
+        // 重画失败不应该影响已经渲染好的静态内容
+        console.warn('[app] 页面重画失败：' + err.message);
+      }
+    }
+  });
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);
   } else {
