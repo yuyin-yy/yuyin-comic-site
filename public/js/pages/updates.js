@@ -5,7 +5,7 @@
  *    悬停暂停、箭头/圆点/左右键可切，底部有一条与计时同步的进度条。
  *    除第一张外都先只带 data-src，轮到它前面一张时才真正下载。
  * 2. 本周热门：按热度取前 3。
- * 3. 更新流：**近一个季度**用完整列表（按天分组），**更早**的折成一行五列的卡片墙，
+ * 3. 更新流：**最近 7 天**用完整列表（按天分组，最多 FEED_MAX 条），其余折成卡片墙，
  *    这样长列表不会一直拉下去，老作品也能带图露出。
  *
  * 依赖：YY
@@ -18,7 +18,12 @@
   var IMG_FALLBACK = 'onerror="this.onerror=null;this.src=\'imgs/placeholder.svg\'"';
 
   var AUTOPLAY = 4500;   // 自动轮播间隔（毫秒），进度条同步这个时长
-  var QUARTER = 90;      // 「近一个季度」的天数，超出后改用卡片墙
+  // 更新流的两个闸门，缺一不可：
+  //   FEED_DAYS 控制时间范围，FEED_MAX 控制条数。
+  // 只改天数是不够的——站点每个凌晨会灌进 40~60 部新作，
+  // 近 7 天就可能有 300 部，光按时间切分仍然会拉出几十屏。
+  var FEED_DAYS = 7;     // 完整列表覆盖的天数
+  var FEED_MAX = 40;     // 完整列表最多展示条数，其余进卡片墙
 
   // 轮播插画：public/imgs/banner/art-01…0N，每张两档（1600 / 900）。
   // 换图只要按同样命名丢进去，再改这里的张数。
@@ -214,9 +219,13 @@
     /* ------------------------- 更新流 ------------------------- */
     var feed = $('#updBody');
 
-    // near：近一个季度，用完整列表；old：更早，用卡片墙
-    var nearItems = byFresh.filter(function (x) { return within(x.updated, QUARTER); });
-    var oldItems = byFresh.filter(function (x) { return !within(x.updated, QUARTER); });
+    // near：最近 FEED_DAYS 天、且不超过 FEED_MAX 条，用完整列表；
+    // old：剩下的全部进卡片墙（卡片墙本身按列数分批加载，不会一次铺开）
+    var recent = byFresh.filter(function (x) { return within(x.updated, FEED_DAYS); });
+    var nearItems = recent.slice(0, FEED_MAX);
+    var nearId = Object.create(null);
+    nearItems.forEach(function (x) { nearId[x.id] = 1; });
+    var oldItems = byFresh.filter(function (x) { return !nearId[x.id]; });
     var shownOld = cardStep();
 
     function rowHTML(x) {
@@ -254,19 +263,25 @@
       var html = '';
       var lastDay = null;
 
-      // 近一个季度：按天分组，信息完整
+      // 最近 7 天：按天分组，信息完整
       nearItems.forEach(function (x) {
         var label = dayLabel(x.updated);
         if (label !== lastDay) {
-          var count = nearItems.filter(function (y) { return dayLabel(y.updated) === label; }).length;
-          html += '<div class="upd-day">' + label + '<i>' + count + ' 部更新</i></div>';
+          // 计数要基于完整的 7 天数据（recent），不能用截断后的 nearItems，
+          // 否则「昨天 47 部」会显示成「36 部」。若该天被 FEED_MAX 截断，额外说明显示了多少。
+          var actual = recent.filter(function (y) { return dayLabel(y.updated) === label; }).length;
+          var shown = nearItems.filter(function (y) { return dayLabel(y.updated) === label; }).length;
+          var note = actual > shown
+            ? actual + ' 部更新，显示其中 ' + shown + ' 部'
+            : actual + ' 部更新';
+          html += '<div class="upd-day">' + label + '<i>' + note + '</i></div>';
           lastDay = label;
         }
         html += rowHTML(x);
       });
 
       if (!nearItems.length) {
-        html += '<div class="upd-day">近三个月暂无更新<i>下面按时间倒序列出更早的作品</i></div>';
+        html += '<div class="upd-day">近 7 天暂无更新<i>下面按时间倒序列出更早的作品</i></div>';
       }
 
       // 更早：卡片墙
@@ -276,8 +291,10 @@
       }
 
       feed.innerHTML = html;
-      $('#updCount').textContent =
-        '近三个月 ' + nearItems.length + ' 部 · 更早 ' + oldItems.length + ' 部';
+      // 说清「实际有多少」和「这里显示了多」，否则用户会以为 7 天只有 40 部
+      $('#updCount').textContent = recent.length > nearItems.length
+        ? '近 7 天 ' + recent.length + ' 部（显示最近 ' + nearItems.length + ' 部）· 更早 ' + oldItems.length + ' 部'
+        : '近 7 天 ' + nearItems.length + ' 部 · 更早 ' + oldItems.length + ' 部';
       $('#updMore').style.display = shownOld < oldItems.length ? 'flex' : 'none';
     }
 
