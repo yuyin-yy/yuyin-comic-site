@@ -571,6 +571,9 @@
 }
 
 .toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 11px 20px;
   border-radius: 999px;
   background: rgba(20, 22, 28, 0.94);
@@ -582,6 +585,12 @@
 }
 
 .toast.out { animation: toastOut 0.24s var(--ease) forwards; }
+
+/* 带类型的提示：ok 显示绿勾、err 显示红叉。
+   图标是 core.js 里内联的 SVG，没有这组尺寸约束会被撑成默认大小。 */
+.toast-ico { width: 15px; height: 15px; flex: 0 0 auto; }
+.toast-ok .toast-ico { color: #4ade80; }
+.toast-err .toast-ico { color: #fb7185; }
 
 @keyframes toastIn {
   from { opacity: 0; transform: translateY(10px); }

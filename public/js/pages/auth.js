@@ -189,7 +189,7 @@
           if (data.user) YY.user.saveProfile(data.user);
           // 先把本地匿名清单并入账号（内部已兜底，失败也不挡登录）
           YY.favs.onLogin().then(function () {
-            YY.toast('登录成功，正在跳转');
+            YY.toast('登录成功，正在跳转', 'ok');
             // 从管理后台跳来的会带 ?next=admin.html，登录后回原处
             var next = YY.param('next');
             var target = next === 'admin.html' ? 'admin.html' : 'my.html';

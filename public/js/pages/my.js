@@ -65,7 +65,7 @@
       logout.addEventListener('click', function () {
         YY.user.clear();
         YY.favs.onLogout();
-        YY.toast('已退出登录');
+        YY.toast('已退出登录', 'ok');
         setTimeout(function () { location.href = 'index.html'; }, 500);
       });
 
@@ -117,7 +117,7 @@
       }
       if (!confirm('确定清空全部追漫记录吗？')) return;
       YY.favs.save([]);
-      YY.toast('已清空追漫记录');
+      YY.toast('已清空追漫记录', 'ok');
     });
 
     /* ------------------------- 推荐补充 ------------------------- */
