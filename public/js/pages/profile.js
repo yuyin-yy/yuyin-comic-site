@@ -159,6 +159,57 @@
         btnSave.textContent = '保存修改';
       });
     });
+
+    /* ------------------------- 修改密码 ------------------------- */
+    var pwdForm = $('#pfPwdForm');
+    if (pwdForm) {
+      var elOldP = $('#pfOldPwd');
+      var elNewP = $('#pfNewPwd');
+      var elNewP2 = $('#pfNewPwd2');
+      var btnPwd = $('#pfPwdSave');
+
+      // 输入即清错，避免改一个字段还留着上一个字段的红字
+      [elOldP, elNewP, elNewP2].forEach(function (el) {
+        el.addEventListener('input', function () { setErr('#' + el.id, ''); });
+      });
+
+      pwdForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        clearErrors();
+
+        var oldP = elOldP.value;
+        var newP = elNewP.value;
+        var newP2 = elNewP2.value;
+
+        if (!oldP) { setErr('#pfOldPwd', '请输入当前密码'); return; }
+        if (newP.length < 6 || newP.length > 64) {
+          setErr('#pfNewPwd', '新密码需为 6-64 位'); return;
+        }
+        if (newP !== newP2) { setErr('#pfNewPwd2', '两次输入的新密码不一致'); return; }
+        if (oldP === newP) { setErr('#pfNewPwd', '新密码不能与当前密码相同'); return; }
+
+        btnPwd.disabled = true;
+        btnPwd.textContent = '提交中…';
+
+        api('/api/profile/password', {
+          method: 'POST',
+          body: { oldPassword: oldP, newPassword: newP }
+        }).then(function () {
+          // 密码变了，本地 token 没有意义了：直接清掉要求重新登录
+          YY.toast('密码已修改，请重新登录', 'ok');
+          YY.user.clear();
+          setTimeout(function () { location.href = 'Login.html'; }, 1200);
+        }).catch(function (err) {
+          var msg = err.message || '修改失败';
+          if (/当前密码/.test(msg)) setErr('#pfOldPwd', msg);
+          else if (/新密码/.test(msg)) setErr('#pfNewPwd', msg);
+          else YY.toast('修改失败：' + msg, 'err');
+
+          btnPwd.disabled = false;
+          btnPwd.textContent = '修改密码';
+        });
+      });
+    }
   }
 
   YY.pages = YY.pages || {};

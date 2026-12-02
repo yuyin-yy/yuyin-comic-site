@@ -83,6 +83,44 @@
 
         </form>
 
+        <!-- 修改密码：只验当前密码，不需要邮箱 -->
+        <form class="pf-card pf-card--single" id="pfPwdForm" novalidate>
+          <div class="pf-sec-head">
+            <h2>修改密码</h2>
+            <p>需要先输入当前密码确认是你本人。修改后本设备需要重新登录。</p>
+          </div>
+
+          <div class="pf-fields">
+            <div class="form-field">
+              <label for="pfOldPwd">当前密码</label>
+              <div class="input-wrap">
+                <input id="pfOldPwd" type="password" placeholder="请输入现在的密码" autocomplete="current-password">
+              </div>
+              <div class="form-error"></div>
+            </div>
+
+            <div class="form-field">
+              <label for="pfNewPwd">新密码</label>
+              <div class="input-wrap">
+                <input id="pfNewPwd" type="password" placeholder="6-64 位" autocomplete="new-password">
+              </div>
+              <div class="form-error"></div>
+            </div>
+
+            <div class="form-field">
+              <label for="pfNewPwd2">确认新密码</label>
+              <div class="input-wrap">
+                <input id="pfNewPwd2" type="password" placeholder="再次输入新密码" autocomplete="new-password">
+              </div>
+              <div class="form-error"></div>
+            </div>
+          </div>
+
+          <div class="pf-actions">
+            <button class="btn btn-dark" type="submit" id="pfPwdSave">修改密码</button>
+          </div>
+        </form>
+
         <p class="pf-tip">
           用户名与邮箱是账号的唯一标识，用户名同时也是你在站内显示的名字。
           修改用户名后，请用新用户名登录；邮箱登录不受影响。

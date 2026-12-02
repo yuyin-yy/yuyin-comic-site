@@ -182,3 +182,24 @@
   .my-actions { width: 100%; }
   .my-actions .btn { flex: 1 1 auto; text-align: center; }
 }
+
+/* ==================== 修改密码区块 ====================
+   复用 .pf-card 的卡片外观，但它是单列表单，不需要头像那一栏。 */
+.pf-card--single {
+  grid-template-columns: 1fr;
+  margin-top: 16px;
+}
+
+.pf-sec-head h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink, #14161c);
+}
+
+.pf-sec-head p {
+  margin: 0 0 18px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted, #8a8a8a);
+}

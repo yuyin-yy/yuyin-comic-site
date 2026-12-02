@@ -548,6 +548,35 @@ app.post('/api/profile', auth, rateLimit('profile', 30, 60 * 1000), async (req, 
   }
 });
 
+/* ---------------- 修改密码 ----------------
+   只验「当前密码」，不发邮件 —— 这是已登录状态下的标准做法。
+   改完后前端会清掉本地 token 要求重新登录；其他设备上的旧 token 仍会自然过期，
+   要做到「立即踢下线」需要额外的 token 版本号机制，对当前规模不值得。 */
+app.post('/api/profile/password', auth, rateLimit('pwd-change', 10, 60 * 1000), async (req, res, next) => {
+  const body = req.body || {};
+  const oldPwd = String(body.oldPassword || '');
+  const newPwd = String(body.newPassword || '');
+
+  if (!oldPwd || !newPwd) return bad(res, 400, '请填写当前密码与新密码');
+  if (newPwd.length < 6 || newPwd.length > 64) return bad(res, 400, '新密码长度需为 6-64 位');
+  if (oldPwd === newPwd) return bad(res, 400, '新密码不能与当前密码相同');
+
+  try {
+    const [rows] = await pool.execute('SELECT password FROM users WHERE id = ? LIMIT 1', [req.user.id]);
+    if (!rows.length) return bad(res, 401, '账户不存在');
+
+    // 限流 10 次/分钟 + 这里比对旧密码：即使 token 被盗也无法无限试密码
+    const valid = await bcrypt.compare(oldPwd, rows[0].password);
+    if (!valid) return bad(res, 400, '当前密码不正确');
+
+    const hash = await bcrypt.hash(newPwd, 10);
+    await pool.execute('UPDATE users SET password = ? WHERE id = ?', [hash, req.user.id]);
+
+    console.log('[profile] %s 修改了登录密码', req.user.username);
+    res.json({ success: true, message: '密码已修改，请重新登录' });
+  } catch (err) { next(err); }
+});
+
 /* 邮箱换绑：接口留位，暂不开放（需要验证码/邮件确认才算安全） */
 app.post('/api/profile/email', auth, (_req, res) => {
   return bad(res, 403, '邮箱换绑功能尚未开放');
