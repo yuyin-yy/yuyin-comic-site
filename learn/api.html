@@ -220,7 +220,7 @@ GET /api/comics?tag=恋爱      ← 查询参数：我要「符合条件的一�
       </tr>
       <tr>
         <td><span class="badge write">写入</span>账号/收藏</td>
-        <td><code>GET /api/captcha</code><br><code>POST /api/register</code><br><code>POST /api/login</code><br><code>GET /api/me</code><br><code>GET /api/favs</code><br><code>POST /api/favs/sync</code></td>
+        <td><code>GET /api/captcha</code><br><code>POST /api/register</code><br><code>POST /api/login</code><br><code>GET /api/me</code><br><code>POST /api/profile</code><br><code>GET /api/favs</code><br><code>POST /api/favs/sync</code></td>
         <td>验证码/注册/登录不用；其余要</td><td>✅ 是</td>
       </tr>
       <tr>
@@ -353,19 +353,28 @@ GET /api/comics?tag=恋爱      ← 查询参数：我要「符合条件的一�
     <h3>① 注册 <span class="badge write">POST</span></h3>
     <pre><span class="lang">bash</span><code>curl -X POST "http://103.236.89.123:46974/api/register" \
   -H "Content-Type: application/json" \
-  -d '{"username":"your_name","password":"your_pass_123"}'</code></pre>
+  -d '{"username":"your_name","email":"you@example.com","password":"your_pass_123"}'</code></pre>
 
     <table>
       <tr><th>规则</th><th>值</th></tr>
-      <tr><td>用户名</td><td>3–20 位，中文 / 字母 / 数字 / 下划线</td></tr>
+      <tr><td>用户名</td><td>2–20 位，中文 / 字母 / 数字 / 下划线，<b>全局唯一</b></td></tr>
+      <tr><td>邮箱</td><td><b>必填</b>，格式合法，<b>全局唯一</b></td></tr>
       <tr><td>密码</td><td>6–64 位（存的是 bcrypt 哈希，不存明文）</td></tr>
       <tr><td>成功</td><td><code>201</code> <code>{"success":true,"message":"注册成功"}</code></td></tr>
-      <tr><td>重名</td><td><code>409</code> <code>该用户名已被注册</code></td></tr>
+      <tr><td>用户名重名</td><td><code>409</code> <code>该用户名已被注册</code></td></tr>
+      <tr><td>邮箱已用</td><td><code>409</code> <code>该邮箱已被注册</code></td></tr>
       <tr><td>格式不对</td><td><code>400</code> 并说明哪一项不合格</td></tr>
       <tr><td>太频繁</td><td><code>429</code> 同一 IP 每分钟最多 10 次</td></tr>
     </table>
 
+    <div class="tip">
+      <b>两种冲突要分开提示。</b>注册时先查用户名、再查邮箱，两个 <code>409</code> 的 message 不同
+      （「该用户名已被注册」/「该邮箱已被注册」）。如果都笼统说「已被占用」，用户不知道该改哪一个。
+    </div>
+
     <h3>② 登录 <span class="badge write">POST</span></h3>
+    <p><b>登录账号可以是用户名，也可以是邮箱</b>——两者都唯一，后端用同一句
+      <code>WHERE username = ? OR email = ?</code> 匹配。请求字段名仍叫 <code>username</code>，填邮箱即可。</p>
     <p>登录需要图形验证码：先 <code>GET /api/captcha</code> 拿 <code>id</code> 与图片，再把用户看到的 4 位字符一起提交。</p>
     <pre><span class="lang">bash</span><code># 1) 取验证码（返回 {id, image(data URI)}）
 curl "http://103.236.89.123:46974/api/captcha"
@@ -378,7 +387,15 @@ curl -X POST "http://103.236.89.123:46974/api/login" \
   "success": true,
   "message": "登录成功",
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwidXNlcm5hbWUiOiJ5dXlpbiIsImlhdCI6MTc2NDMyMDAwMCwiZXhwIjoxNzY0OTI0ODAwfQ.xxxxx",
-  "user": {"id": 1, "username": "yuyin"}
+  "user": {
+    "id": 1,
+    "username": "yuyin",
+    "email": "3078480339@qq.com",
+    "nickname": "余音",
+    "avatar": "",
+    "bio": "站长，偶尔写点代码",
+    "admin": true
+  }
 }</code></pre>
     <p>登录现在先校验<b>图形验证码</b>，再区分两种失败：<code>code=USER_NOT_FOUND</code> 提示「账户不存在」，
     <code>code=WRONG_PASSWORD</code> 提示「密码错误」。验证码错误返回 <code>CAPTCHA_INVALID</code>。</p>
@@ -390,7 +407,14 @@ curl -X POST "http://103.236.89.123:46974/api/login" \
     <h3>③ 我是谁 <span class="badge auth">需登录</span></h3>
     <pre><span class="lang">bash</span><code>TOKEN="把登录拿到的 token 粘在这里"
 curl "http://103.236.89.123:46974/api/me" -H "Authorization: Bearer $TOKEN"</code></pre>
-    <pre><span class="lang">json</span><code>{"success": true, "user": {"id": 1, "username": "yuyin"}}</code></pre>
+    <pre><span class="lang">json</span><code>{"success": true, "user": {
+  "id": 1, "username": "yuyin", "email": "3078480339@qq.com",
+  "nickname": "余音", "avatar": "", "bio": "站长，偶尔写点代码", "admin": true
+}}</code></pre>
+    <div class="note">
+      <code>/api/me</code> 每次都<b>回库读</b>，不是从 token 解出来的。因为 token 里只有
+      <code>id</code> 与 <code>username</code>，昵称、头像、简介都在库里——改完立刻生效，不用等 token 过期。
+    </div>
 
     <h3>④ 我的追漫 <span class="badge auth">需登录</span></h3>
     <pre><span class="lang">bash</span><code>curl "http://103.236.89.123:46974/api/favs" -H "Authorization: Bearer $TOKEN"</code></pre>
@@ -419,6 +443,74 @@ curl "http://103.236.89.123:46974/api/me" -H "Authorization: Bearer $TOKEN"</cod
       <b>为什么用「sync」而不是「toggle」？</b> 手机端可能先离线收藏、联网后一次性提交；
       一次请求同时表达增和删，天然幂等，重试不会把数据搞乱。
     </div>
+
+    <h3>⑥ 修改个人资料 <span class="badge auth">需登录</span></h3>
+    <p>只提交要改的字段，没传的字段保持原样。</p>
+    <pre><span class="lang">bash</span><code>curl -X POST "http://103.236.89.123:46974/api/profile" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"nickname":"余音","bio":"站长，偶尔写点代码"}'</code></pre>
+    <pre><span class="lang">json</span><code>{
+  "success": true,
+  "user": { "id": 1, "username": "yuyin", "nickname": "余音", "bio": "站长，偶尔写点代码", "...": "..." },
+  "token": null
+}</code></pre>
+
+    <table>
+      <tr><th>字段</th><th>限制</th><th>说明</th></tr>
+      <tr><td><code>nickname</code></td><td>≤ 32 字，可空</td><td>空值表示回落显示用户名</td></tr>
+      <tr><td><code>bio</code></td><td>≤ 160 字，可空</td><td>一句话简介</td></tr>
+      <tr><td><code>username</code></td><td>2–20 位，全局唯一</td><td><b>改了会返回新 token</b></td></tr>
+    </table>
+
+    <div class="warn">
+      <b>改用户名的连带影响：</b>JWT 载荷里带着 <code>username</code>，改名后旧 token 仍能通过验签，
+      但里面是旧名字。所以接口会<b>返回一个新 token</b>，前端必须替换掉本地的旧值，
+      否则导航栏会一直显示改名前的称呼。
+    </div>
+
+    <h3>账号体系的三个名字</h3>
+    <p>这套系统把「标识」和「称呼」拆开了，各司其职：</p>
+    <table>
+      <tr><th>字段</th><th>作用</th><th>可改</th><th>唯一</th></tr>
+      <tr><td><code>username</code></td><td>登录名，用于登录与 @ 展示</td><td>✅ 可改</td><td>✅ 唯一</td></tr>
+      <tr><td><code>email</code></td><td>登录与找回凭证</td><td>❌ 暂未开放换绑</td><td>✅ 唯一</td></tr>
+      <tr><td><code>nickname</code></td><td>页面展示的名字</td><td>✅ 可改</td><td>❌ 允许重名</td></tr>
+    </table>
+
+    <pre><span class="lang">对比</span><code>登录名 yuyin      → 用来登录，全局不能撞
+邮箱   3078...@qq  → 也能用来登录，全局不能撞
+昵称   余音         → 只是显示，别人叫「余音」也完全可以</code></pre>
+
+    <div class="tip">
+      <b>为什么不干脆让用户名 = 昵称？</b>因为两者冲突时的处理方式完全不同：
+      用户名撞了必须拦下（否则无法登录），昵称撞了根本不用管。拆开之后，
+      「改显示名」就变成一个零风险操作，不需要任何唯一性校验。
+    </div>
+
+    <h3>一次修改的完整链路</h3>
+    <pre><span class="lang">链路</span><code>登录成功
+  └→ 服务端返回 { token, user }
+       └→ 前端存两份：token 存登录凭证，user 存昵称/头像/简介（供页面直接渲染）
+
+打开任意页面
+  └→ 导航栏读本地缓存 → 显示头像与昵称
+       缓存没有时回落到「token 里的用户名 + 默认头像」
+
+修改资料
+  └→ POST /api/profile { nickname, bio }
+       ├→ 服务端 UPDATE users
+       ├→ 返回最新 user（改用户名时附带新 token）
+       └→ 前端覆盖缓存 → 追漫页 / 导航栏重绘
+
+头像与邮箱
+  └→ 界面已备好，但按钮与输入框是禁用态
+       /api/profile/email 直接返回 403，避免「看起来能用、点了才报错」</code></pre>
+
+    <h3>为什么邮箱换绑先不开放</h3>
+    <p>换邮箱涉及「证明这个新邮箱确实是你的」，通常需要往新邮箱发一封带验证码的邮件。
+      在没有邮件服务之前开放这个入口，等于让任何人都能把自己的账号绑到别人的邮箱上。</p>
+    <p>所以当前只做三件事：注册时校验唯一、登录时支持邮箱、界面预留位置。</p>
   </section>
 
   <section id="s5">
@@ -1018,6 +1110,10 @@ UPDATE comics SET archived = 0 WHERE id IN (...);</code></pre>
       <tr><td>硬删除</td><td>真的从表里 DELETE，不可恢复。批量删除走的就是这条路</td></tr>
       <tr><td>bcrypt</td><td>专为存密码设计的哈希算法，自带加盐、故意算得慢</td></tr>
       <tr><td>幂等</td><td>同样的请求做多次，结果和做一次一样</td></tr>
+      <tr><td>唯一索引</td><td>数据库层面的强制约束：这一列不允许出现重复值，插入冲突会报 <code>ER_DUP_ENTRY</code></td></tr>
+      <tr><td>登录名</td><td><code>username</code>，用来登录，全局唯一，可修改但要重签 token</td></tr>
+      <tr><td>昵称</td><td><code>nickname</code>，只用于页面展示，允许重名，留空则回落到登录名</td></tr>
+      <tr><td>id 序列</td><td><code>id_seq</code> 表，保证 id 单调递增；删除记录后号段也不回退，避免旧 token 指到新用户</td></tr>
     </table>
 
     <div class="note">
