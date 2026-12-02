@@ -87,7 +87,7 @@
     var host = $('#app-nav');
     if (!host) return;
 
-    var user = YY.user.name();
+    var loggedIn = !!YY.user.token();
     var navLinks = LINKS.map(function (n) {
       var cur = n.key === active ? ' aria-current="page"' : '';
       return '<a class="nav-link" href="' + n.href + '"' + cur + '>' + n.label + '</a>';
@@ -113,13 +113,13 @@
             '</label>' +
             '<a class="nav-icon" href="#" data-random="1" title="随便看一部" aria-label="随便看一部">' +
               icons.dice + '</a>' +
-            '<a class="btn btn-sm ' + (user ? 'btn-ghost' : 'btn-dark') + '" ' +
-              'href="' + (user ? 'my.html' : 'Login.html') + '">' +
-              // 登录后统一用默认头像（imgs/offen/blblfmj.webp），未登录仍是人形图标
-              (user
-                ? '<img class="nav-avatar" src="imgs/offen/blblfmj.webp" alt="" width="22" height="22">'
+            '<a class="btn btn-sm ' + (loggedIn ? 'btn-ghost' : 'btn-dark') + '" ' +
+              'href="' + (loggedIn ? 'my.html' : 'Login.html') + '">' +
+              // 已登录：用缓存的头像与昵称；没有资料时回落默认头像 + 登录名
+              (loggedIn
+                ? '<img class="nav-avatar" src="' + esc(YY.user.avatar()) + '" alt="" width="22" height="22">'
                 : icons.user) +
-              '<span>' + (user ? esc(user) : '登录') + '</span>' +
+              '<span>' + esc(loggedIn ? YY.user.displayName() : '登录') + '</span>' +
             '</a>' +
             '<button class="nav-toggle" type="button" aria-label="展开菜单" aria-expanded="false">' +
               '<span></span></button>' +

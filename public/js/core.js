@@ -252,6 +252,9 @@ window.YY = (function () {
   };
 
   /* ------------------------------ 登录态 ------------------------------ */
+  var PROFILE_KEY = 'yy-profile';
+  var DEFAULT_AVATAR = 'imgs/offen/blblfmj.webp';
+
   var user = {
     token: function () { return localStorage.getItem(TOKEN_KEY) || ''; },
     /** 解析 JWT payload 取用户名（仅用于显示，鉴权以后端为准） */
@@ -264,8 +267,39 @@ window.YY = (function () {
         return payload.username || '';
       } catch (e) { return ''; }
     },
+
+    /**
+     * 完整资料缓存（昵称/头像/简介/邮箱）。
+     * token 里只有 id 和 username，头像昵称拿不到，所以登录或改资料后存一份在这里，
+     * 页面渲染直接读，不用每次都打接口。读不到就回落到 token 里的用户名 + 默认头像。
+     */
+    profile: function () {
+      try {
+        return JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+      } catch (e) { return null; }
+    },
+    saveProfile: function (p) {
+      if (!p) return;
+      try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (e) { /* 配额满，忽略 */ }
+    },
+    /** 页面上显示的名字：优先昵称，没有再退回登录名 */
+    displayName: function () {
+      var p = user.profile();
+      return (p && p.nickname) || user.name();
+    },
+    /** 头像地址：没设置就统一用站内默认头像 */
+    avatar: function () {
+      var p = user.profile();
+      return (p && p.avatar) || DEFAULT_AVATAR;
+    },
+    /** 登录名（不可改，用于 @ 展示） */
+    loginName: function () { return user.name(); },
+
     save: function (token) { localStorage.setItem(TOKEN_KEY, token); },
-    clear: function () { localStorage.removeItem(TOKEN_KEY); }
+    clear: function () {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(PROFILE_KEY);
+    }
   };
 
   /* ------------------------------ Toast ------------------------------ */

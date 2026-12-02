@@ -1,0 +1,184 @@
+/* ==========================================================================
+ * profile.css · 个人资料编辑页
+ * --------------------------------------------------------------------------
+ * 只放这一页独有的样式；表单控件（.form-field / .input-wrap / .form-error）
+ * 复用 pages.css 里登录页那一套，保证两处输入框观感一致。
+ * ========================================================================== */
+
+.pf-head {
+  padding: 40px 0 26px;
+  background: var(--surface, #fff);
+  border-bottom: 1px solid var(--line, #e7e2d6);
+}
+
+.pf-back {
+  display: inline-block;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--muted, #8a8a8a);
+  text-decoration: none;
+}
+
+.pf-back:hover { color: var(--accent, #e5323f); }
+
+.pf-head h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--ink, #14161c);
+}
+
+.pf-head p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-soft, #5a5246);
+}
+
+.pf-body { padding: 26px 0 60px; }
+
+.pf-card {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 32px;
+  padding: 28px 30px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #e7e2d6);
+  border-radius: 16px;
+}
+
+/* ---------------- 左侧头像 ---------------- */
+.pf-avatar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.pf-avatar {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #eef2f7;
+  border: 2px solid var(--line, #e7e2d6);
+}
+
+.pf-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pf-avatar-col .pf-hint {
+  text-align: center;
+  line-height: 1.6;
+}
+
+/* ---------------- 右侧字段 ---------------- */
+.pf-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.pf-fields .form-field { margin: 0; }
+
+.pf-hint {
+  margin: 5px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted, #8a8a8a);
+}
+
+/* 禁用态字段：灰底 + 不响应指针，明确表达「现在改不了」 */
+.pf-fields .is-locked .input-wrap {
+  background: #f6f4f0;
+  border-radius: 10px;
+}
+
+.pf-fields .is-locked input {
+  color: var(--muted, #8a8a8a);
+  cursor: not-allowed;
+}
+
+/* ---------------- 底部操作 ---------------- */
+.pf-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line, #e7e2d6);
+}
+
+.pf-tip {
+  max-width: 720px;
+  margin: 16px 0 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--muted, #8a8a8a);
+}
+
+/* ---------------- 响应式 ---------------- */
+@media (max-width: 720px) {
+  .pf-head { padding: 26px 0 18px; }
+  .pf-head h1 { font-size: 20px; }
+  .pf-body { padding: 18px 0 44px; }
+
+  .pf-card {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 20px 16px;
+  }
+
+  .pf-avatar-col {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 14px;
+    padding-top: 0;
+  }
+
+  .pf-avatar { width: 72px; height: 72px; flex: 0 0 auto; }
+
+  .pf-avatar-col .pf-hint {
+    text-align: left;
+    margin: 0;
+  }
+
+  .pf-actions { flex-direction: column-reverse; }
+  .pf-actions .btn { width: 100%; text-align: center; }
+}
+
+/* ==================== 我的追漫页头部的小改动 ====================
+   标题改为昵称、副标题挂 @登录名、简介独立一行。
+   这些规则放在这里而不是 pages.css，是因为 my.html 已经引入了本文件，
+   改动的元素也只在这两处出现，集中在一起更好找。 */
+.my-id-text { min-width: 0; }
+
+.my-sub {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-soft, #5a5246);
+}
+
+.my-bio {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted, #8a8a8a);
+}
+
+.my-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .my-actions { width: 100%; }
+  .my-actions .btn { flex: 1 1 auto; text-align: center; }
+}

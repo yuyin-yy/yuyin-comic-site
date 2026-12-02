@@ -1,0 +1,153 @@
+/* ==========================================================================
+ * pages/profile.js · 个人资料编辑
+ * --------------------------------------------------------------------------
+ * 只做三件事：读资料填表、校验、提交保存。
+ * 头像与邮箱目前是「界面可见、能力未开放」：按钮与输入框都是禁用态，
+ * 后端 /api/profile/email 也直接返回 403，避免前端看起来能用、点了才报错。
+ *
+ * 依赖：YY、YY.user
+ * 暴露：YY.pages.profile.init()
+ * ========================================================================== */
+(function (YY) {
+  'use strict';
+
+  var $ = YY.$;
+  var USERNAME_RE = /^[\w\u4e00-\u9fa5]{2,20}$/;
+
+  /** 带 token 的请求；失败时把服务端 message 包成 Error 抛出 */
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = { Authorization: 'Bearer ' + YY.user.token() };
+    if (opts.body) headers['Content-Type'] = 'application/json';
+    return fetch(YY.api + path, {
+      method: opts.method || 'GET',
+      headers: headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (res.ok) return data;
+        var err = new Error(data.message || ('请求失败（HTTP ' + res.status + '）'));
+        err.status = res.status;
+        throw err;
+      });
+    });
+  }
+
+  function init() {
+    if (!YY.user.token()) {
+      YY.toast('请先登录', 'err');
+      setTimeout(function () {
+        location.href = 'Login.html?next=profile.html';
+      }, 600);
+      return;
+    }
+
+    var form = $('#pfForm');
+    var elNick = $('#pfNickname');
+    var elBio = $('#pfBio');
+    var elUser = $('#pfUsername');
+    var elMail = $('#pfEmail');
+    var elAvatar = $('#pfAvatar');
+    var btnSave = $('#pfSave');
+
+    // 最近一次从服务端确认过的资料，用于判断「到底改了什么」
+    var saved = null;
+
+    function fill(u) {
+      saved = u;
+      elNick.value = u.nickname || '';
+      elBio.value = u.bio || '';
+      elUser.value = u.username || '';
+      elMail.value = u.email || '（未绑定）';
+      elNick.placeholder = u.username || '昵称';
+      if (u.avatar) elAvatar.src = u.avatar;
+    }
+
+    function clearErrors() {
+      YY.$$('.form-error', form).forEach(function (n) { n.textContent = ''; });
+    }
+
+    function setErr(sel, msg) {
+      var box = $(sel, form);
+      if (box) box.textContent = msg;
+    }
+
+    // ① 先用本地缓存填一遍，避免白屏
+    var cached = YY.user.profile();
+    if (cached) fill(cached);
+
+    // ② 再向服务端要一次最新的（可能是别的设备改过）
+    api('/api/me').then(function (d) {
+      if (d.success && d.user) {
+        YY.user.saveProfile(d.user);
+        fill(d.user);
+      }
+    }).catch(function (err) {
+      if (err.status === 401 || err.status === 403) {
+        YY.user.clear();
+        YY.toast('登录已失效，请重新登录', 'err');
+        setTimeout(function () { location.href = 'Login.html?next=profile.html'; }, 800);
+      }
+    });
+
+    // ③ 提交
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      clearErrors();
+
+      var nickname = elNick.value.trim();
+      var bio = elBio.value.trim();
+      var username = elUser.value.trim();
+
+      if (nickname.length > 32) { setErr('#pfNickname', '昵称最多 32 个字'); return; }
+      if (bio.length > 160) { setErr('#pfBio', '简介最多 160 个字'); return; }
+      if (!USERNAME_RE.test(username)) {
+        setErr('#pfUsername', '用户名需为 2-20 位中文、字母、数字或下划线');
+        return;
+      }
+
+      // 只提交真正改动过的字段，避免把未变的值也写一遍
+      var payload = {};
+      if (!saved || nickname !== (saved.nickname || '')) payload.nickname = nickname;
+      if (!saved || bio !== (saved.bio || '')) payload.bio = bio;
+      if (!saved || username !== saved.username) payload.username = username;
+
+      if (!Object.keys(payload).length) {
+        YY.toast('没有需要保存的修改');
+        return;
+      }
+
+      btnSave.disabled = true;
+      btnSave.textContent = '保存中…';
+
+      api('/api/profile', { method: 'POST', body: payload }).then(function (d) {
+        if (d.user) {
+          YY.user.saveProfile(d.user);
+          fill(d.user);
+        }
+        // 改了用户名：服务端会重签 token，必须换掉旧的，否则导航栏还显示旧名
+        if (d.token) YY.user.save(d.token);
+
+        YY.toast(payload.username ? '已保存，下次请用新用户名登录' : '资料已保存', 'ok');
+
+        setTimeout(function () {
+          location.href = 'my.html';
+        }, 900);
+      }).catch(function (err) {
+        if (err.status === 409) {
+          setErr('#pfUsername', err.message);
+        } else if (err.status === 401 || err.status === 403) {
+          YY.toast('登录已失效，请重新登录', 'err');
+        } else {
+          YY.toast('保存失败：' + err.message, 'err');
+        }
+      }).then(function () {
+        btnSave.disabled = false;
+        btnSave.textContent = '保存修改';
+      });
+    });
+  }
+
+  YY.pages = YY.pages || {};
+  YY.pages.profile = { init: init };
+})(window.YY);

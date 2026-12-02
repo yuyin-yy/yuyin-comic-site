@@ -18,19 +18,43 @@
 
   function init() {
     /* ------------------------- 顶部账号区 ------------------------- */
-    var name = YY.user.name();
+    // 登录名用于 @ 展示，昵称用于标题；资料缓存在本地，登录或改资料时写入
+    var loggedIn = !!YY.user.token();
+    var profile = YY.user.profile();
+    var displayName = YY.user.displayName();
+    var loginName = YY.user.loginName();
     var avatar = $('#myAvatar');
     if (avatar) {
-      if (name) {
-        avatar.innerHTML = '<img src="' + DEFAULT_AVATAR + '" alt="' + esc(name) + ' 的头像">';
+      if (loggedIn) {
+        avatar.innerHTML = '<img src="' + esc(YY.user.avatar()) + '" alt="' + esc(displayName) + ' 的头像">';
       } else {
         avatar.className = 'my-avatar is-guest';
         avatar.innerHTML = YY.icons.user;
       }
     }
 
-    if (name) {
-      $('#myUser').textContent = name;
+    if (loggedIn) {
+      // 标题显示昵称（没有昵称时 displayName 已回落到登录名）
+      var titleEl = $('#myTitle');
+      if (titleEl) titleEl.textContent = displayName || '我的追漫';
+
+      // 副标题保留 #myCount 节点，后面统计收藏数还要写它
+      var subEl = $('#mySub');
+      if (subEl) {
+        subEl.innerHTML = '共 <b id="myCount">0</b> 部作品'
+          + (loginName ? ' · @' + esc(loginName) : '');
+      }
+
+      // 简介：有才显示，空就不留一行空白
+      if (profile && profile.bio) {
+        var bioEl = $('#myBio');
+        if (bioEl) { bioEl.textContent = profile.bio; bioEl.hidden = false; }
+      }
+
+      // 编辑资料入口
+      var editBtn = $('#myEditBtn');
+      if (editBtn) editBtn.hidden = false;
+
       var loginBtn = $('#myLoginBtn');
       var logout = document.createElement('button');
       logout.className = 'btn btn-ghost btn-sm';

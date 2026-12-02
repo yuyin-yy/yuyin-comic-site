@@ -18,7 +18,8 @@
     updates: { page: 'updates', nav: 'fresh' },
     detail: { page: 'detail', nav: 'category' },
     auth: { page: 'auth', nav: '' },
-    my: { page: 'my', nav: 'mine' }
+    my: { page: 'my', nav: 'mine' },
+    profile: { page: 'profile', nav: 'mine' }
   };
 
   function start() {

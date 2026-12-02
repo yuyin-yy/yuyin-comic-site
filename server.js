@@ -125,6 +125,9 @@ app.use(express.static(path.join(__dirname, 'public'), {
 
 /* ---------------- 工具 ---------------- */
 const USERNAME_RE = /^[\w\u4e00-\u9fa5]{2,20}$/;
+// 邮箱只做基础格式校验：不允许空白、必须有 @ 和带点的域名。
+// 不做 DNS 验证，也不发验证邮件 —— 现阶段邮箱只用于唯一标识与后续找回。
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
 /**
  * 分配新用户 id：MAX(id) + 1。
@@ -141,8 +144,13 @@ const USERNAME_RE = /^[\w\u4e00-\u9fa5]{2,20}$/;
  * 注册接口与后台「新增用户」共用这个函数，保证两条路径行为一致。
  */
 async function nextUserId() {
-  const [rows] = await pool.execute('SELECT COALESCE(MAX(id), 0) AS mx FROM users');
-  return Number(rows[0].mx) + 1;
+  // 用独立的 id_seq 保证「单调递增、删除后不回退」。
+  // 原实现读 MAX(id)+1，删掉末尾几个号之后新用户会拿到被删的号；
+  // 而 JWT 里带着旧 id 且 2 小时内不失效，复用 id 等于把旧 token 指向新用户。
+  // 先自增再取值：UPDATE ... +1 是行级原子操作，并发下不会拿到同一个号。
+  await pool.execute("UPDATE id_seq SET val = val + 1 WHERE name = 'user'");
+  const [rows] = await pool.execute("SELECT val FROM id_seq WHERE name = 'user'");
+  return Number(rows[0].val);
 }
 
 /**
@@ -150,26 +158,29 @@ async function nextUserId() {
  * 撞号（两个人同时算出同一个 MAX+1）时重算重试，连续 3 次失败才退回自增。
  * 注意要区分「id 撞了」和「用户名撞了」——后者重试多少次都没用，直接抛给上层。
  */
-async function insertNewUser(username, passwordHash, isAdmin) {
+async function insertNewUser(username, email, passwordHash, isAdmin) {
+  // 昵称默认取用户名：登录名不可改、昵称可改，注册时先保持一致，用户可自行调整
+  const nickname = username;
+  const mail = email || null;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const id = await nextUserId();
     try {
       const [result] = await pool.execute(
-        'INSERT INTO users (id, username, password, is_admin) VALUES (?, ?, ?, ?)',
-        [id, username, passwordHash, isAdmin]
+        'INSERT INTO users (id, username, email, nickname, password, is_admin) VALUES (?, ?, ?, ?, ?, ?)',
+        [id, username, mail, nickname, passwordHash, isAdmin]
       );
       return result;
     } catch (err) {
       if (!err || err.code !== 'ER_DUP_ENTRY') throw err;
-      // Duplicate entry 'x' for key 'users.username' → 用户名冲突，重试无意义
-      if (/username/i.test(err.message || '')) throw err;
+      // 用户名或邮箱冲突重试无意义，直接抛给调用方
+      if (/username|email/i.test(err.message || '')) throw err;
       // 否则是 id 撞了，重算再来
     }
   }
   // 极端情况：连续三次撞号，交给数据库自增兜底
   const [result] = await pool.execute(
-    'INSERT INTO users (username, password, is_admin) VALUES (?, ?, ?)',
-    [username, passwordHash, isAdmin]
+    'INSERT INTO users (username, email, nickname, password, is_admin) VALUES (?, ?, ?, ?, ?)',
+    [username, mail, nickname, passwordHash, isAdmin]
   );
   return result;
 }
@@ -290,29 +301,42 @@ app.get('/api/captcha', rateLimit('captcha', 60, 60 * 1000), (_req, res) => {
 // 每 IP 每分钟最多 10 次，防批量注册
 app.post('/api/register', rateLimit('register', 10, 60 * 1000), async (req, res, next) => {
   const username = String((req.body && req.body.username) || '').trim();
+  const email = String((req.body && req.body.email) || '').trim().toLowerCase();
   const password = String((req.body && req.body.password) || '');
 
   if (!USERNAME_RE.test(username)) {
     return bad(res, 400, '用户名需为 2-20 位中文、字母、数字或下划线');
+  }
+  if (!EMAIL_RE.test(email)) {
+    return bad(res, 400, '邮箱格式不正确');
   }
   if (password.length < 6 || password.length > 64) {
     return bad(res, 400, '密码长度需为 6-64 位');
   }
 
   try {
-    const [exists] = await pool.execute(
-      'SELECT id FROM users WHERE username = ? LIMIT 1',
-      [username]
+    // 用户名与邮箱分别判定，提示要能区分开，否则用户不知道该改哪个
+    const [sameUser] = await pool.execute(
+      'SELECT id FROM users WHERE username = ? LIMIT 1', [username]
     );
-    if (exists.length) return bad(res, 409, '该用户名已被注册');
+    if (sameUser.length) return bad(res, 409, '该用户名已被注册');
+
+    const [sameMail] = await pool.execute(
+      'SELECT id FROM users WHERE email = ? LIMIT 1', [email]
+    );
+    if (sameMail.length) return bad(res, 409, '该邮箱已被注册');
 
     const hashed = await bcrypt.hash(password, 10);
-    // 与后台「新增用户」共用同一套 id 分配（MAX+1），两条路径行为必须一致
-    const created = await insertNewUser(username, hashed, 0);
+    const created = await insertNewUser(username, email, hashed, 0);
 
-    console.log('[register] 新用户：%s（id=%s）', username, created.insertId);
+    console.log('[register] 新用户：%s <%s>（id=%s）', username, email, created.insertId);
     return res.status(201).json({ success: true, message: '注册成功' });
   } catch (err) {
+    if (err && err.code === 'ER_DUP_ENTRY') {
+      const m = String(err.message || '');
+      if (/email/i.test(m)) return bad(res, 409, '该邮箱已被注册');
+      if (/username/i.test(m)) return bad(res, 409, '该用户名已被注册');
+    }
     return next(err);
   }
 });
@@ -320,10 +344,11 @@ app.post('/api/register', rateLimit('register', 10, 60 * 1000), async (req, res,
 /* ---------------- 登录 ---------------- */
 // 每 IP 每分钟最多 10 次，防撞库
 app.post('/api/login', rateLimit('login', 10, 60 * 1000), async (req, res, next) => {
-  const username = String((req.body && req.body.username) || '').trim();
+  // 前端字段仍叫 username，但内容可以是用户名，也可以是邮箱 —— 两者都唯一
+  const account = String((req.body && (req.body.username || req.body.account)) || '').trim();
   const password = String((req.body && req.body.password) || '');
 
-  if (!username || !password) return bad(res, 400, '用户名和密码不能为空');
+  if (!account || !password) return bad(res, 400, '账号和密码不能为空');
 
   // 先过验证码：拦掉脚本撞库，也避免把“账户是否存在”直接喂给机器
   if (!verifyCaptcha(req.body && req.body.captchaId, req.body && req.body.captchaCode)) {
@@ -336,8 +361,9 @@ app.post('/api/login', rateLimit('login', 10, 60 * 1000), async (req, res, next)
 
   try {
     const [rows] = await pool.execute(
-      'SELECT id, username, password FROM users WHERE username = ? LIMIT 1',
-      [username]
+      'SELECT id, username, email, nickname, avatar, bio, password, is_admin FROM users'
+      + ' WHERE username = ? OR email = ? LIMIT 1',
+      [account, account.toLowerCase()]
     );
     // 注意：按站长要求，这里区分了「账户不存在 / 密码错误」。
     // 代价是能被用来枚举用户名——已有验证码 + 每分钟 10 次限流兜底。
@@ -360,11 +386,20 @@ app.post('/api/login', rateLimit('login', 10, 60 * 1000), async (req, res, next)
       { expiresIn: JWT_EXPIRES }
     );
 
+    const u = rows[0];
     return res.json({
       success: true,
       message: '登录成功',
       token,
-      user: { id: rows[0].id, username: rows[0].username }
+      user: {
+        id: u.id,
+        username: u.username,
+        email: u.email || '',
+        nickname: u.nickname || u.username,
+        avatar: u.avatar || '',
+        bio: u.bio || '',
+        admin: !!u.is_admin
+      }
     });
   } catch (err) {
     return next(err);
@@ -384,18 +419,103 @@ function auth(req, res, next) {
   });
 }
 
+/** 统一的资料查询：/api/me 与 /api/profile 都用它，避免两处字段不一致 */
+async function loadProfile(userId) {
+  const [rows] = await pool.execute(
+    'SELECT id, username, email, nickname, avatar, bio, is_admin FROM users WHERE id = ? LIMIT 1',
+    [userId]
+  );
+  if (!rows.length) return null;
+  const u = rows[0];
+  return {
+    id: u.id,
+    username: u.username,
+    email: u.email || '',
+    // 昵称留空时回落到用户名，页面永远有东西可显示
+    nickname: u.nickname || u.username,
+    avatar: u.avatar || '',
+    bio: u.bio || '',
+    admin: !!u.is_admin
+  };
+}
+
 app.get('/api/me', auth, async (req, res, next) => {
   try {
-    res.json({
-      success: true,
-      user: {
-        id: req.user.id,
-        username: req.user.username,
-        // 前端据此决定要不要显示「数据管理」入口；真正的鉴权在 adminOnly
-        admin: await isAdminUser(req.user)
-      }
-    });
+    const user = await loadProfile(req.user.id);
+    if (!user) return bad(res, 401, '账户不存在');
+    res.json({ success: true, user });
   } catch (err) { next(err); }
+});
+
+/* ---------------- 修改个人资料 ----------------
+   只做「能安全改的」三项：昵称、简介、用户名。
+   用户名改动会重签 token —— 旧 token 里带着旧名字，不换的话界面会一直显示旧值到过期。
+   邮箱修改刻意没开放：它涉及换绑验证，先留接口占位。 */
+app.post('/api/profile', auth, rateLimit('profile', 30, 60 * 1000), async (req, res, next) => {
+  const body = req.body || {};
+  const sets = [];
+  const params = [];
+  let newUsername = null;
+
+  if (Object.prototype.hasOwnProperty.call(body, 'nickname')) {
+    const nickname = String(body.nickname || '').trim();
+    if (nickname.length > 32) return bad(res, 400, '昵称最多 32 个字');
+    sets.push('nickname = ?');
+    params.push(nickname || null);
+  }
+
+  if (Object.prototype.hasOwnProperty.call(body, 'bio')) {
+    const bio = String(body.bio || '').trim();
+    if (bio.length > 160) return bad(res, 400, '简介最多 160 个字');
+    sets.push('bio = ?');
+    params.push(bio || null);
+  }
+
+  if (Object.prototype.hasOwnProperty.call(body, 'username')) {
+    const username = String(body.username || '').trim();
+    if (!USERNAME_RE.test(username)) {
+      return bad(res, 400, '用户名需为 2-20 位中文、字母、数字或下划线');
+    }
+    // 只在「换成了别人的名字」时报错；改成自己原本的名字应该放行
+    const [taken] = await pool.execute(
+      'SELECT id FROM users WHERE username = ? AND id <> ? LIMIT 1',
+      [username, req.user.id]
+    );
+    if (taken.length) return bad(res, 409, '该用户名已被使用');
+    sets.push('username = ?');
+    params.push(username);
+    newUsername = username;
+  }
+
+  if (!sets.length) return bad(res, 400, '没有要修改的内容');
+
+  try {
+    await pool.execute(
+      'UPDATE users SET ' + sets.join(', ') + ' WHERE id = ?',
+      params.concat([req.user.id])
+    );
+
+    let token;
+    if (newUsername) {
+      token = jwt.sign(
+        { id: req.user.id, username: newUsername },
+        JWT_SECRET,
+        { expiresIn: JWT_EXPIRES }
+      );
+    }
+
+    const user = await loadProfile(req.user.id);
+    console.log('[profile] %s 更新资料：%s', req.user.username, sets.join(' / '));
+    res.json({ success: true, user, token });
+  } catch (err) {
+    if (err && err.code === 'ER_DUP_ENTRY') return bad(res, 409, '该用户名已被使用');
+    next(err);
+  }
+});
+
+/* 邮箱换绑：接口留位，暂不开放（需要验证码/邮件确认才算安全） */
+app.post('/api/profile/email', auth, (_req, res) => {
+  return bad(res, 403, '邮箱换绑功能尚未开放');
 });
 
 // 兼容旧版前端调用的受保护路由
@@ -1218,19 +1338,26 @@ app.get('/api/admin/users', adminOnly, rateLimit('admin-users', 120, 60 * 1000),
 app.post('/api/admin/users', adminOnly, rateLimit('admin-user-new', 20, 60 * 1000), async (req, res, next) => {
   const body = req.body || {};
   const username = String(body.username || '').trim();
+  const email = String(body.email || '').trim().toLowerCase();
   const password = String(body.password || '');
   const isAdmin = body.is_admin === true || body.is_admin === 1 || body.is_admin === '1' ? 1 : 0;
 
   if (!USERNAME_RE.test(username)) return bad(res, 400, '用户名需为 2-20 位中文、字母、数字或下划线');
+  // 后台建号时邮箱选填；填了就必须合法
+  if (email && !EMAIL_RE.test(email)) return bad(res, 400, '邮箱格式不正确');
   if (password.length < 6 || password.length > 64) return bad(res, 400, '密码长度需为 6-64 位');
 
   try {
     const [exists] = await pool.execute('SELECT id FROM users WHERE username = ? LIMIT 1', [username]);
     if (exists.length) return bad(res, 409, '该用户名已被注册');
+    if (email) {
+      const [mailTaken] = await pool.execute('SELECT id FROM users WHERE email = ? LIMIT 1', [email]);
+      if (mailTaken.length) return bad(res, 409, '该邮箱已被注册');
+    }
     const hash = await bcrypt.hash(password, 10);
 
-    // id 由 insertNewUser 统一分配（MAX+1，含并发撞号重试），与注册接口共用同一套逻辑
-    const result = await insertNewUser(username, hash, isAdmin);
+    // id 由 insertNewUser 统一分配（id_seq 单调递增），与注册接口共用同一套逻辑
+    const result = await insertNewUser(username, email || null, hash, isAdmin);
 
     console.log('[admin] %s 新建用户 %s（id=%s, admin=%d）', req.user.username, username, result.insertId, isAdmin);
     res.status(201).json({

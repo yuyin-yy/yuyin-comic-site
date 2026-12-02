@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>编辑个人资料 · 余音的小破站</title>
+  <meta name="description" content="修改昵称、简介与用户名。">
+  <meta name="theme-color" content="#f5f3ef">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/profile.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="icon" href="imgs/offen/favicon.png" sizes="any">
+</head>
+
+<!-- 个人资料：逻辑见 js/pages/profile.js -->
+<body data-page="profile">
+  <header id="app-nav"></header>
+
+  <main>
+    <section class="pf-head">
+      <div class="container">
+        <a class="pf-back" href="my.html">← 返回我的追漫</a>
+        <h1>编辑个人资料</h1>
+        <p>昵称与简介随时可改；用户名用于登录，改动后请用新名字登录。</p>
+      </div>
+    </section>
+
+    <section class="pf-body">
+      <div class="container">
+        <form class="pf-card" id="pfForm" novalidate>
+
+          <!-- 左：头像（本轮仅完成界面，上传能力后续开放） -->
+          <div class="pf-avatar-col">
+            <div class="pf-avatar">
+              <img id="pfAvatar" src="imgs/offen/blblfmj.webp" alt="当前头像" width="104" height="104">
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="pfAvatarBtn" disabled
+              title="头像上传功能开发中">更换头像</button>
+            <p class="pf-hint">头像上传即将开放，<br>当前使用站内默认头像。</p>
+          </div>
+
+          <!-- 右：资料表单 -->
+          <div class="pf-fields">
+
+            <div class="form-field">
+              <label for="pfNickname">昵称</label>
+              <div class="input-wrap">
+                <input id="pfNickname" type="text" maxlength="32" placeholder="展示用，可与他人重名"
+                  autocomplete="nickname">
+              </div>
+              <p class="pf-hint">留空则显示用户名。最多 32 个字。</p>
+              <div class="form-error"></div>
+            </div>
+
+            <div class="form-field">
+              <label for="pfBio">个人简介</label>
+              <div class="input-wrap">
+                <input id="pfBio" type="text" maxlength="160" placeholder="一句话介绍自己（选填）">
+              </div>
+              <p class="pf-hint">最多 160 个字。</p>
+              <div class="form-error"></div>
+            </div>
+
+            <div class="form-field">
+              <label for="pfUsername">用户名</label>
+              <div class="input-wrap">
+                <input id="pfUsername" type="text" maxlength="20" placeholder="2-20 位中文 / 字母 / 数字 / 下划线"
+                  autocomplete="username">
+              </div>
+              <p class="pf-hint">用于登录，不能与他人重复。修改后需要重新登录才会生效于其他设备。</p>
+              <div class="form-error"></div>
+            </div>
+
+            <div class="form-field is-locked">
+              <label for="pfEmail">邮箱</label>
+              <div class="input-wrap">
+                <input id="pfEmail" type="email" disabled placeholder="邮箱">
+              </div>
+              <p class="pf-hint" id="pfEmailHint">换绑功能开发中，暂时不可修改。</p>
+            </div>
+
+          </div>
+
+          <div class="pf-actions">
+            <a class="btn btn-ghost" href="my.html">取消</a>
+            <button class="btn btn-dark" type="submit" id="pfSave">保存修改</button>
+          </div>
+
+        </form>
+
+        <p class="pf-tip">
+          登录名与邮箱是账号的唯一标识，昵称只是展示名。
+          如果只想换个显示的名字，改昵称就够了，不必动用户名。
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script src="js/core.js"></script>
+  <script src="js/ui/nav.js"></script>
+  <script src="js/ui/footer.js"></script>
+  <script src="js/ui/mascot.js"></script>
+  <script src="js/pages/profile.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>

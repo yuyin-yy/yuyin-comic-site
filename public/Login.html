@@ -67,13 +67,13 @@
 
       <form id="loginForm" data-pane="login" novalidate>
         <div class="form-field">
-          <label for="loginUsername">用户名</label>
+          <label for="loginUsername">用户名 / 邮箱</label>
           <div class="input-wrap">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
               <circle cx="12" cy="8" r="3.6" />
               <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
             </svg>
-            <input id="loginUsername" type="text" placeholder="请输入用户名" autocomplete="username" required>
+            <input id="loginUsername" type="text" placeholder="用户名或邮箱地址" autocomplete="username" required>
           </div>
           <div class="form-error"></div>
         </div>
@@ -129,7 +129,19 @@
               <circle cx="12" cy="8" r="3.6" />
               <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
             </svg>
-            <input id="regUsername" type="text" placeholder="2-20 位中文 / 字母 / 数字" autocomplete="username" required>
+            <input id="regUsername" type="text" placeholder="2-20 位中文 / 字母 / 数字，不可与现有用户重复" autocomplete="username" required>
+          </div>
+          <div class="form-error"></div>
+        </div>
+
+        <div class="form-field">
+          <label for="regEmail">邮箱</label>
+          <div class="input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5.5" width="18" height="13" rx="2.6" />
+              <path d="m3.9 7.2 8.1 5.9 8.1-5.9" />
+            </svg>
+            <input id="regEmail" type="email" placeholder="用于登录与找回，不会公开" autocomplete="email" required>
           </div>
           <div class="form-error"></div>
         </div>
