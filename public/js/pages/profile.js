@@ -43,7 +43,6 @@
     }
 
     var form = $('#pfForm');
-    var elNick = $('#pfNickname');
     var elBio = $('#pfBio');
     var elUser = $('#pfUsername');
     var elMail = $('#pfEmail');
@@ -55,11 +54,9 @@
 
     function fill(u) {
       saved = u;
-      elNick.value = u.nickname || '';
       elBio.value = u.bio || '';
       elUser.value = u.username || '';
       elMail.value = u.email || '（未绑定）';
-      elNick.placeholder = u.username || '昵称';
       if (u.avatar) elAvatar.src = u.avatar;
     }
 
@@ -90,16 +87,33 @@
       }
     });
 
-    // ③ 提交
+    // ③ 用户名失焦就查一次重名，不用等到点保存才被打回
+    elUser.addEventListener('blur', function () {
+      var v = elUser.value.trim();
+      if (!v || (saved && v === saved.username)) { setErr('#pfUsername', ''); return; }
+      if (!USERNAME_RE.test(v)) {
+        setErr('#pfUsername', '用户名需为 2-20 位中文、字母、数字或下划线');
+        return;
+      }
+      fetch(YY.api + '/api/check-username?username=' + encodeURIComponent(v))
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (elUser.value.trim() !== v) return;
+          setErr('#pfUsername', d.available === false ? (d.message || '该用户名已被使用') : '');
+        })
+        .catch(function () { /* 网络问题不打扰输入 */ });
+    });
+
+    elUser.addEventListener('input', function () { setErr('#pfUsername', ''); });
+
+    // ④ 提交
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       clearErrors();
 
-      var nickname = elNick.value.trim();
       var bio = elBio.value.trim();
       var username = elUser.value.trim();
 
-      if (nickname.length > 32) { setErr('#pfNickname', '昵称最多 32 个字'); return; }
       if (bio.length > 160) { setErr('#pfBio', '简介最多 160 个字'); return; }
       if (!USERNAME_RE.test(username)) {
         setErr('#pfUsername', '用户名需为 2-20 位中文、字母、数字或下划线');
@@ -108,7 +122,6 @@
 
       // 只提交真正改动过的字段，避免把未变的值也写一遍
       var payload = {};
-      if (!saved || nickname !== (saved.nickname || '')) payload.nickname = nickname;
       if (!saved || bio !== (saved.bio || '')) payload.bio = bio;
       if (!saved || username !== saved.username) payload.username = username;
 

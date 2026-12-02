@@ -282,10 +282,13 @@ window.YY = (function () {
       if (!p) return;
       try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (e) { /* 配额满，忽略 */ }
     },
-    /** 页面上显示的名字：优先昵称，没有再退回登录名 */
+    /**
+     * 页面上显示的名字。
+     * 用户名本身就是显示名（不再区分「登录名 / 昵称」），所以直接取 token 里的值。
+     * 改了用户名会重签 token，这里自然跟着变。
+     */
     displayName: function () {
-      var p = user.profile();
-      return (p && p.nickname) || user.name();
+      return user.name();
     },
     /** 头像地址：没设置就统一用站内默认头像 */
     avatar: function () {

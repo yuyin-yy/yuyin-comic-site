@@ -1136,9 +1136,16 @@
 /* 头像 + 标题：登录后是站娘默认头像，未登录是人形占位 */
 .my-id {
   display: flex;
-  align-items: center;
+  /* 头像顶部与标题顶部对齐：用户名是这一块的主标题，
+     之前的 center 会让头像对齐到「共 N 部作品」那一行，标题反而显得悬空 */
+  align-items: flex-start;
   gap: 16px;
   min-width: 0;
+}
+
+.my-id-text h1 {
+  margin: 4px 0 0;
+  line-height: 1.25;
 }
 
 .my-avatar {

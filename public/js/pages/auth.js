@@ -84,6 +84,43 @@
       return !msg;
     }
 
+    /**
+     * 输入框失焦时查一次服务端：格式先在前端挡，格式没问题再问「有没有被占用」。
+     * 这样用户不用等填完整张表才被打回，注册失败的原因也直接落在对应输入框下方。
+     */
+    function bindRemoteCheck(inputSel, url, param, formatTest, formatMsg) {
+      var el = $(inputSel);
+      if (!el) return;
+      var timer = null;
+
+      function check() {
+        var v = el.value.trim();
+        if (!v) { setErr(inputSel, ''); return; }
+        if (formatTest && !formatTest.test(v)) { setErr(inputSel, formatMsg); return; }
+
+        fetch(YY.api + url + '?' + param + '=' + encodeURIComponent(v))
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            // 只有还停在同一个值上才写提示，避免快速输入时旧结果覆盖新内容
+            if (el.value.trim() !== v) return;
+            setErr(inputSel, d.available === false ? (d.message || '已被占用') : '');
+          })
+          .catch(function () { /* 网络问题不打扰输入 */ });
+      }
+
+      el.addEventListener('blur', check);
+      // 输入过程中先清掉上一次的报错，别让用户边改边看到红字
+      el.addEventListener('input', function () {
+        setErr(inputSel, '');
+        clearTimeout(timer);
+      });
+    }
+
+    bindRemoteCheck('#regUsername', '/api/check-username', 'username',
+      /^[\w\u4e00-\u9fa5]{2,20}$/, '用户名需为 2-20 位中文、字母、数字或下划线');
+    bindRemoteCheck('#regEmail', '/api/check-email', 'email',
+      /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/, '邮箱格式不正确');
+
     function friendly(err) {
       return err.message === 'Failed to fetch'
         ? '无法连接后端服务，请先启动 node server.js'

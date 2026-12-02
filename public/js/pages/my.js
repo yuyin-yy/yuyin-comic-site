@@ -38,11 +38,11 @@
       var titleEl = $('#myTitle');
       if (titleEl) titleEl.textContent = displayName || '我的追漫';
 
-      // 副标题保留 #myCount 节点，后面统计收藏数还要写它
+      // 副标题保留 #myCount 节点，后面统计收藏数还要写它。
+      // 不再挂 @用户名：标题本身就是用户名，重复一次没有信息量。
       var subEl = $('#mySub');
       if (subEl) {
-        subEl.innerHTML = '共 <b id="myCount">0</b> 部作品'
-          + (loginName ? ' · @' + esc(loginName) : '');
+        subEl.innerHTML = '共 <b id="myCount">0</b> 部作品';
       }
 
       // 简介：有才显示，空就不留一行空白

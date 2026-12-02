@@ -297,6 +297,48 @@ app.get('/api/captcha', rateLimit('captcha', 60, 60 * 1000), (_req, res) => {
   res.json({ success: true, id: c.id, image: captchaSvg(c.code), ttl: CAPTCHA_TTL / 1000 });
 });
 
+/* ---------------- 注册前置校验 ----------------
+   注册页在用户输入时就查一次重名，避免填完整张表才被打回。
+   注意：这两个接口是公开的（注册前不可能有 token），
+   所以限流给得比较紧，防止被当成「批量探测用户名」的工具。 */
+app.get('/api/check-username', rateLimit('check-username', 60, 60 * 1000), async (req, res, next) => {
+  const username = String(req.query.username || '').trim();
+  if (!USERNAME_RE.test(username)) {
+    return res.json({
+      success: true, available: false, reason: 'invalid',
+      message: '用户名需为 2-20 位中文、字母、数字或下划线'
+    });
+  }
+  try {
+    const [rows] = await pool.execute('SELECT id FROM users WHERE username = ? LIMIT 1', [username]);
+    return res.json({
+      success: true,
+      available: !rows.length,
+      reason: rows.length ? 'taken' : 'ok',
+      message: rows.length ? '该用户名已被使用' : ''
+    });
+  } catch (err) { next(err); }
+});
+
+app.get('/api/check-email', rateLimit('check-email', 60, 60 * 1000), async (req, res, next) => {
+  const email = String(req.query.email || '').trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) {
+    return res.json({
+      success: true, available: false, reason: 'invalid',
+      message: '邮箱格式不正确'
+    });
+  }
+  try {
+    const [rows] = await pool.execute('SELECT id FROM users WHERE email = ? LIMIT 1', [email]);
+    return res.json({
+      success: true,
+      available: !rows.length,
+      reason: rows.length ? 'taken' : 'ok',
+      message: rows.length ? '该邮箱已被注册' : ''
+    });
+  } catch (err) { next(err); }
+});
+
 /* ---------------- 注册 ---------------- */
 // 每 IP 每分钟最多 10 次，防批量注册
 app.post('/api/register', rateLimit('register', 10, 60 * 1000), async (req, res, next) => {
@@ -456,13 +498,6 @@ app.post('/api/profile', auth, rateLimit('profile', 30, 60 * 1000), async (req, 
   const sets = [];
   const params = [];
   let newUsername = null;
-
-  if (Object.prototype.hasOwnProperty.call(body, 'nickname')) {
-    const nickname = String(body.nickname || '').trim();
-    if (nickname.length > 32) return bad(res, 400, '昵称最多 32 个字');
-    sets.push('nickname = ?');
-    params.push(nickname || null);
-  }
 
   if (Object.prototype.hasOwnProperty.call(body, 'bio')) {
     const bio = String(body.bio || '').trim();

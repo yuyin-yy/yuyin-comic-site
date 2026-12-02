@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>编辑个人资料 · 余音的小破站</title>
-  <meta name="description" content="修改昵称、简介与用户名。">
+  <meta name="description" content="修改用户名与个人简介。">
   <meta name="theme-color" content="#f5f3ef">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
@@ -26,7 +26,7 @@
       <div class="container">
         <a class="pf-back" href="my.html">← 返回我的追漫</a>
         <h1>编辑个人资料</h1>
-        <p>昵称与简介随时可改；用户名用于登录，改动后请用新名字登录。</p>
+        <p>用户名同时用于登录和页面展示，可以修改；简介随时可改。</p>
       </div>
     </section>
 
@@ -48,12 +48,12 @@
           <div class="pf-fields">
 
             <div class="form-field">
-              <label for="pfNickname">昵称</label>
+              <label for="pfUsername">用户名</label>
               <div class="input-wrap">
-                <input id="pfNickname" type="text" maxlength="32" placeholder="展示用，可与他人重名"
-                  autocomplete="nickname">
+                <input id="pfUsername" type="text" maxlength="20" placeholder="2-20 位中文 / 字母 / 数字 / 下划线"
+                  autocomplete="username">
               </div>
-              <p class="pf-hint">留空则显示用户名。最多 32 个字。</p>
+              <p class="pf-hint">既是登录名，也是页面显示的名字。不能与他人重复；修改后其他设备需要重新登录。</p>
               <div class="form-error"></div>
             </div>
 
@@ -63,16 +63,6 @@
                 <input id="pfBio" type="text" maxlength="160" placeholder="一句话介绍自己（选填）">
               </div>
               <p class="pf-hint">最多 160 个字。</p>
-              <div class="form-error"></div>
-            </div>
-
-            <div class="form-field">
-              <label for="pfUsername">用户名</label>
-              <div class="input-wrap">
-                <input id="pfUsername" type="text" maxlength="20" placeholder="2-20 位中文 / 字母 / 数字 / 下划线"
-                  autocomplete="username">
-              </div>
-              <p class="pf-hint">用于登录，不能与他人重复。修改后需要重新登录才会生效于其他设备。</p>
               <div class="form-error"></div>
             </div>
 
@@ -94,8 +84,8 @@
         </form>
 
         <p class="pf-tip">
-          登录名与邮箱是账号的唯一标识，昵称只是展示名。
-          如果只想换个显示的名字，改昵称就够了，不必动用户名。
+          用户名与邮箱是账号的唯一标识，用户名同时也是你在站内显示的名字。
+          修改用户名后，请用新用户名登录；邮箱登录不受影响。
         </p>
       </div>
     </section>
