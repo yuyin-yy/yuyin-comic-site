@@ -560,13 +560,20 @@
 /* ---------- Toast ---------- */
 .toast-wrap {
   position: fixed;
-  left: 50%;
-  bottom: 34px;
+  /* 左右贴边而不是 left:50% + translateX：
+     定位在 50% 的固定元素只能按「剩下的一半宽度」计算自身尺寸，
+     手机上长文案会被压成窄条折三四行。左右撑满后由子项自己居中。 */
+  left: 0;
+  right: 0;
+  /* 提示统一在顶部：贴在导航下沿，既不会被误认为页面底部内容，
+     也不会盖住站点导航。+12px 是留白。
+     用 --nav-h 而不是写死 68px，以后调导航高度提示会自动跟随。 */
+  top: calc(var(--nav-h) + 12px);
   z-index: 1200;
-  transform: translateX(-50%);
   display: grid;
   gap: 8px;
   justify-items: center;
+  padding: 0 16px;
   pointer-events: none;
 }
 
@@ -574,11 +581,13 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
   padding: 11px 20px;
   border-radius: 999px;
   background: rgba(20, 22, 28, 0.94);
   color: #fff;
   font-size: 13.5px;
+  line-height: 1.5;
   box-shadow: var(--shadow-md);
   animation: toastIn 0.24s var(--ease);
   backdrop-filter: blur(6px);
@@ -592,13 +601,15 @@
 .toast-ok .toast-ico { color: #4ade80; }
 .toast-err .toast-ico { color: #fb7185; }
 
+/* 提示在顶部，所以从上方落入、向上淡出；
+   沿用原来的下移动画会显得方向反了。 */
 @keyframes toastIn {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(-10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes toastOut {
-  to { opacity: 0; transform: translateY(8px); }
+  to { opacity: 0; transform: translateY(-8px); }
 }
 
 /* ---------- 滚动进场（渐进增强：默认可见，不依赖 JS） ---------- */
