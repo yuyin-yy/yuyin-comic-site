@@ -10,8 +10,10 @@ from typing import Optional
 import bcrypt
 import jwt
 from fastapi import Depends, Header, HTTPException
+from sqlalchemy import text
 
 from .config import settings
+from .db import conn
 
 ALGO = "HS256"
 
@@ -66,3 +68,22 @@ def admin_guard(payload: dict = Depends(optional_user)) -> Optional[dict]:
     if settings.require_admin and not payload:
         raise HTTPException(status_code=401, detail="需要登录后才能操作")
     return payload
+
+
+def require_admin(payload: dict = Depends(current_user)) -> dict:
+    """真正的管理员判定：回库查 users.is_admin，与 Node 的 adminOnly 一致。
+
+    为什么不把 is_admin 写进 token：撤权之后旧 token 仍能通过验签，
+    最长要到过期才失效 —— 那是一个真实的安全缺口，宁可每次多查一次库。
+    """
+    try:
+        with conn() as c:
+            row = c.execute(
+                text("SELECT is_admin FROM users WHERE id = :id LIMIT 1"),
+                {"id": int(payload["id"])},
+            ).first()
+    except Exception:  # noqa: BLE001
+        row = None
+    if row and int(row[0]) == 1:
+        return payload
+    raise HTTPException(status_code=403, detail="没有管理权限")

@@ -634,15 +634,18 @@ table.ad-table.is-selecting .ad-col-pick { display: table-cell; }
   #adTable th:nth-child(8), #adTable td:nth-child(8) { display: none; }
   #adTable .t-title { max-width: none; }
 
-  /* 用户表：保留 用户名 / 角色 / 操作（ID、收藏数、注册时间、最后登录 先藏起来） */
+  /* 用户表：保留 用户名 / 角色 / 操作
+     （ID、邮箱、收藏数、注册时间、最后登录 先藏起来；邮箱在桌面端才看） */
   section[data-panel="users"] .ad-table th:nth-child(1),
   section[data-panel="users"] .ad-table td:nth-child(1),
-  section[data-panel="users"] .ad-table th:nth-child(4),
-  section[data-panel="users"] .ad-table td:nth-child(4),
+  section[data-panel="users"] .ad-table th:nth-child(3),
+  section[data-panel="users"] .ad-table td:nth-child(3),
   section[data-panel="users"] .ad-table th:nth-child(5),
   section[data-panel="users"] .ad-table td:nth-child(5),
   section[data-panel="users"] .ad-table th:nth-child(6),
-  section[data-panel="users"] .ad-table td:nth-child(6) { display: none; }
+  section[data-panel="users"] .ad-table td:nth-child(6),
+  section[data-panel="users"] .ad-table th:nth-child(7),
+  section[data-panel="users"] .ad-table td:nth-child(7) { display: none; }
 
   /* ---------- 统计卡片 ---------- */
   .ad-cards, .ad-cards.three { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -679,4 +682,13 @@ table.ad-table.is-selecting .ad-col-pick { display: table-cell; }
   .ad-nav button { font-size: 12.5px; padding: 6px 9px; }
   .chart-box { height: 150px; }
   .chart-box.tall { height: 200px; }
+}
+
+/* 邮箱列：等宽展示，过长时省略；完整值放 title 里，悬停可看 */
+.t-mail {
+  max-width: 196px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-soft, #4a4a4a);
 }

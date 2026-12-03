@@ -47,6 +47,10 @@
     var elUser = $('#pfUsername');
     var elMail = $('#pfEmail');
     var elAvatar = $('#pfAvatar');
+    var elBirth = $('#pfBirthday');
+    var birthField = $('#pfBirthField');
+    var birthTrigger = $('#pfBirthTrigger');
+    var birthPicker = $('#pfBirthPicker');
     var btnSave = $('#pfSave');
 
     // 最近一次从服务端确认过的资料，用于判断「到底改了什么」
@@ -57,6 +61,7 @@
       elBio.value = u.bio || '';
       elUser.value = u.username || '';
       elMail.value = u.email || '（未绑定）';
+      if (elBirth) elBirth.value = u.birthday || '';
       if (u.avatar) elAvatar.src = u.avatar;
     }
 
@@ -64,9 +69,14 @@
       YY.$$('.form-error', form).forEach(function (n) { n.textContent = ''; });
     }
 
+    /** 把提示写到输入框所属 .form-field 里的 .form-error 上 */
     function setErr(sel, msg) {
-      var box = $(sel, form);
+      var input = $(sel, form);
+      if (!input) return;
+      var field = input.closest('.form-field');
+      var box = field && field.querySelector('.form-error');
       if (box) box.textContent = msg;
+      input.classList.toggle('is-error', !!msg);
     }
 
     // ① 先用本地缓存填一遍，避免白屏
@@ -106,6 +116,164 @@
 
     elUser.addEventListener('input', function () { setErr('#pfUsername', ''); });
 
+    /* ------------------------- 生日滚轮 -------------------------
+       三列都是「滚动 + 吸附」：鼠标滚轮、触屏滑动、键盘上下键都能选。
+       列高与单项高在 CSS/JS 里必须一致（170 / 34，手机端 160 / 34），
+       这里只认单项高，因为读数用的是 scrollTop / 34，与列高无关。 */
+    var WHEEL_H = 34;
+    var MIN_YEAR = 1900;
+    var thisYear = new Date().getFullYear();
+    var wheelTimer = null;
+
+    function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+    function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+
+    /** 往一列里填候选值，并滚到选中项 */
+    function fillWheel(el, values, unit, selected) {
+      el.innerHTML = values.map(function (v) {
+        return '<div class="pf-wheel-item' + (v === selected ? ' is-on' : '') + '">'
+          + v + unit + '</div>';
+      }).join('');
+      var idx = values.indexOf(selected);
+      el.scrollTop = (idx < 0 ? 0 : idx) * WHEEL_H;
+    }
+
+    /** 当前停在第一项（下标从 0 算） */
+    function wheelIndex(el) {
+      var i = Math.round(el.scrollTop / WHEEL_H);
+      return Math.max(0, Math.min(el.children.length - 1, i));
+    }
+
+    /** 当前停在哪一项的数值（文本形如「2026年」，parseInt 直接取数字） */
+    function wheelValue(el) {
+      var child = el.children[wheelIndex(el)];
+      return child ? parseInt(child.textContent, 10) : NaN;
+    }
+
+    /** 高亮当前项 */
+    function markWheel(el) {
+      var idx = wheelIndex(el);
+      Array.prototype.forEach.call(el.children, function (child, i) {
+        child.classList.toggle('is-on', i === idx);
+      });
+    }
+
+    /** 从输入框现值解析出年月日；空值给一个合理的起点 */
+    function birthParts() {
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((elBirth.value || '').trim());
+      if (!m) return { year: 2000, month: 1, day: 1 };
+      return { year: parseInt(m[1], 10), month: parseInt(m[2], 10), day: parseInt(m[3], 10) };
+    }
+
+    /** 年月变了就重建日列：2 月只有 28/29 天，不能留着 31 号 */
+    function syncDays() {
+      var y = wheelValue(birthWheels.year);
+      var m = wheelValue(birthWheels.month);
+      if (!y || !m) return;
+      var maxD = daysInMonth(y, m);
+      var cur = Math.min(wheelValue(birthWheels.day) || 1, maxD);
+
+      if (birthWheels.day.children.length === maxD) {
+        birthWheels.day.scrollTop = (cur - 1) * WHEEL_H;
+        markWheel(birthWheels.day);
+        return;
+      }
+      var days = [];
+      for (var d = 1; d <= maxD; d += 1) days.push(d);
+      fillWheel(birthWheels.day, days, '日', cur);
+    }
+
+    function openPicker() {
+      var p = birthParts();
+      var years = [];
+      var months = [];
+      var days = [];
+      var i;
+      for (i = MIN_YEAR; i <= thisYear; i += 1) years.push(i);
+      for (i = 1; i <= 12; i += 1) months.push(i);
+      var maxD = daysInMonth(p.year, p.month);
+      for (i = 1; i <= maxD; i += 1) days.push(i);
+
+      birthPicker.hidden = false;
+      birthTrigger.setAttribute('aria-expanded', 'true');
+
+      // 面板从 display:none 变可见后 scrollTop 才有意义，顺序不能颠倒
+      fillWheel(birthWheels.year, years, '年', p.year);
+      fillWheel(birthWheels.month, months, '月', p.month);
+      fillWheel(birthWheels.day, days, '日', Math.min(p.day, maxD));
+
+      // 面板比字段高，小屏上展开后底部按钮会落到视口外。
+      // block:'nearest' 只滚最小距离：面板已在视口内时不动，否则刚好露出底部。
+      setTimeout(function () {
+        birthPicker.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }, 30);
+    }
+
+    function closePicker() {
+      birthPicker.hidden = true;
+      birthTrigger.setAttribute('aria-expanded', 'false');
+    }
+
+    function confirmBirth() {
+      var y = wheelValue(birthWheels.year);
+      var m = wheelValue(birthWheels.month);
+      var d = Math.min(wheelValue(birthWheels.day), daysInMonth(y, m));
+      elBirth.value = y + '-' + pad2(m) + '-' + pad2(d);
+      setErr('#pfBirthday', '');
+      closePicker();
+    }
+
+    var birthWheels = birthPicker ? {
+      year: birthPicker.querySelector('[data-wheel="year"]'),
+      month: birthPicker.querySelector('[data-wheel="month"]'),
+      day: birthPicker.querySelector('[data-wheel="day"]')
+    } : null;
+
+    if (birthPicker && birthWheels) {
+      birthTrigger.addEventListener('click', function () {
+        if (birthPicker.hidden) openPicker(); else closePicker();
+      });
+
+      birthTrigger.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); birthTrigger.click(); }
+        if (e.key === 'Escape') closePicker();
+      });
+
+      Object.keys(birthWheels).forEach(function (key) {
+        var el = birthWheels[key];
+
+        // scroll 事件在滚动过程中高频触发，这里只做高亮；
+        // 日列重建要等滚动停下（去抖 90ms），否则会边滚边重建，手感很差。
+        el.addEventListener('scroll', function () {
+          markWheel(el);
+          if (key === 'day') return;
+          clearTimeout(wheelTimer);
+          wheelTimer = setTimeout(syncDays, 90);
+        }, { passive: true });
+
+        el.addEventListener('keydown', function (e) {
+          var step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+          if (!step) return;
+          e.preventDefault();
+          el.scrollTo({ top: (wheelIndex(el) + step) * WHEEL_H, behavior: 'smooth' });
+        });
+      });
+
+      $('#pfBirthOk').addEventListener('click', confirmBirth);
+      $('#pfBirthClear').addEventListener('click', function () {
+        elBirth.value = '';
+        setErr('#pfBirthday', '');
+        closePicker();
+      });
+
+      // 点面板外面收起。点在字段内部（含输入框）不算外面。
+      document.addEventListener('click', function (e) {
+        if (birthPicker.hidden) return;
+        if (birthField.contains(e.target)) return;
+        closePicker();
+      });
+    }
+
     // ④ 提交
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -124,6 +292,9 @@
       var payload = {};
       if (!saved || bio !== (saved.bio || '')) payload.bio = bio;
       if (!saved || username !== saved.username) payload.username = username;
+      if (!saved || (elBirth.value || '') !== (saved.birthday || '')) {
+        payload.birthday = elBirth.value || '';
+      }
 
       if (!Object.keys(payload).length) {
         YY.toast('没有需要保存的修改');

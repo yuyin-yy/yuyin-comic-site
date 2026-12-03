@@ -66,6 +66,44 @@
               <div class="form-error"></div>
             </div>
 
+            <!-- 生日：点击展开三列滚轮，上下滑动选择。用自绘滚轮而不是
+                 input[type=date]，是因为后者在桌面端是日历弹窗、手机上才是滚轮，
+                 两端交互不一致；自绘的鼠标滚轮与手指滑动都能用。 -->
+            <div class="form-field" id="pfBirthField">
+              <label for="pfBirthday">生日</label>
+              <div class="input-wrap pf-date" id="pfBirthTrigger" role="button" tabindex="0"
+                aria-haspopup="dialog" aria-expanded="false" aria-controls="pfBirthPicker">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3.5" y="5" width="17" height="16" rx="2.5" />
+                  <path d="M8 3v4M16 3v4M3.5 10h17" />
+                </svg>
+                <input id="pfBirthday" type="text" readonly placeholder="点击选择（选填）"
+                  autocomplete="bday" aria-label="生日">
+                <span class="pf-date-caret" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </span>
+              </div>
+              <p class="pf-hint">点击后上下滑动选择年、月、日，可随时清除。</p>
+              <div class="form-error"></div>
+
+              <div class="pf-picker" id="pfBirthPicker" role="dialog" aria-label="选择生日" hidden>
+                <div class="pf-wheels">
+                  <div class="pf-wheel" data-wheel="year" tabindex="0" aria-label="年份"></div>
+                  <div class="pf-wheel" data-wheel="month" tabindex="0" aria-label="月份"></div>
+                  <div class="pf-wheel" data-wheel="day" tabindex="0" aria-label="日期"></div>
+                  <div class="pf-wheel-band" aria-hidden="true"></div>
+                </div>
+                <div class="pf-picker-foot">
+                  <button type="button" class="pf-pick-btn" id="pfBirthClear">清除</button>
+                  <button type="button" class="pf-pick-btn is-primary" id="pfBirthOk">确定</button>
+                </div>
+              </div>
+            </div>
+
             <div class="form-field is-locked">
               <label for="pfEmail">邮箱</label>
               <div class="input-wrap">

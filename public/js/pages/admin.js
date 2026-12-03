@@ -327,20 +327,23 @@
     var qs = '?page=' + users.page + '&page_size=' + users.size
       + '&in=' + users.in + '&order=' + users.order
       + (users.q ? '&q=' + encodeURIComponent(users.q) : '');
-    $('#usBody').innerHTML = '<tr><td colspan="6" class="ad-empty">加载中…</td></tr>';
+    $('#usBody').innerHTML = '<tr><td colspan="8" class="ad-empty">加载中…</td></tr>';
 
     return api('/api/admin/users' + qs).then(function (d) {
       var list = d.list || [];
       users.list = list;      // 编辑/删除时按 id 回查
       users.total = d.total || 0;
       if (!list.length) {
-        $('#usBody').innerHTML = '<tr><td colspan="7" class="ad-empty">没有用户</td></tr>';
+        $('#usBody').innerHTML = '<tr><td colspan="8" class="ad-empty">没有用户</td></tr>';
       } else {
         $('#usBody').innerHTML = list.map(function (u) {
           var role = u.admin ? '<span class="pill admin">管理员</span>' : '<span class="pill">普通用户</span>';
           return '<tr>'
             + '<td class="num">' + u.id + '</td>'
             + '<td><b>' + esc(u.username) + '</b></td>'
+            // 邮箱只读展示：换绑要验证所有权，后台不提供修改入口
+            + '<td class="t-mail" title="' + esc(u.email || '') + '">'
+            + (u.email ? esc(u.email) : '—') + '</td>'
             + '<td>' + role + '</td>'
             + '<td class="num">' + fmtInt(u.favs) + '</td>'
             + '<td class="num">' + fmtTime(u.created_at) + '</td>'
@@ -358,7 +361,7 @@
       $('#usPrev').disabled = d.page <= 1;
       $('#usNext').disabled = d.page >= pages;
     }).catch(function (e) {
-      if (!deny(e)) $('#usBody').innerHTML = '<tr><td colspan="6" class="ad-empty">' + esc(e.message) + '</td></tr>';
+      if (!deny(e)) $('#usBody').innerHTML = '<tr><td colspan="8" class="ad-empty">' + esc(e.message) + '</td></tr>';
     });
   }
 

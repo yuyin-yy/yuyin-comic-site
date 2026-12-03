@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数据管理 · 余音的小破站</title>
 <link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/admin.css?v=20261130f">
+<link rel="stylesheet" href="css/admin.css?v=20261203a">
 </head>
 <body class="ad-body">
 
@@ -166,13 +166,14 @@
         <div class="spacer"></div>
         <button type="button" class="ad-btn primary" id="usNew">新增用户</button>
       </div>
-      <p class="ad-tip" style="padding:10px 2px 0">权限保存在数据库 <code>users.is_admin</code>；新注册用户默认是普通用户，可在「编辑」里勾成管理员。管理员账号与当前登录账号不能删除。<br>编号规则：新用户接在<strong>最大 ID 之后</strong>（如现有 1 和 11，下一个是 12）；删掉末尾的号下次会复用，<strong>中间的号不复用</strong>（避免 id 复用让旧登录凭证指错人）。</p>
+      <p class="ad-tip" style="padding:10px 2px 0">权限保存在数据库 <code>users.is_admin</code>；新注册用户默认是普通用户，可在「编辑」里勾成管理员。管理员账号与当前登录账号不能删除。<br>编号规则：id 由独立的 <code>id_seq</code> 序列<strong>单调递增</strong>分配，删除任何用户后号段都<strong>不回退</strong>（避免 id 被复用后，旧登录凭证指向新用户）。</p>
       <div class="ad-tablewrap">
         <table class="ad-table">
           <thead>
             <tr>
               <th style="width:64px">ID</th>
               <th>用户名</th>
+              <th style="width:196px">邮箱</th>
               <th style="width:96px">角色</th>
               <th style="width:90px">收藏数</th>
               <th style="width:150px">注册时间</th>
@@ -400,6 +401,6 @@
 <!-- Chart.js 只在后台加载：访客页面保持零依赖，后台换来现成的交互与自适应 -->
 <script src="vendor/chart.umd.min.js"></script>
 <script src="js/ui/chart.js?v=20261130a"></script>
-<script src="js/pages/admin.js?v=20261130h"></script>
+<script src="js/pages/admin.js?v=20261203a"></script>
 </body>
 </html>

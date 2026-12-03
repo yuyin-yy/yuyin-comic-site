@@ -882,7 +882,7 @@ app.get('/api/admin/users', adminOnly, rateLimit('admin-users', 120, 60 * 1000),
     const [countRows] = await pool.execute('SELECT COUNT(*) AS n FROM users u' + whereSql, params);
     const offset = (page - 1) * size;
     const [rows] = await pool.query(
-      'SELECT u.id, u.username, u.is_admin,'
+      'SELECT u.id, u.username, u.email, u.is_admin,'
       + " DATE_FORMAT(CONVERT_TZ(u.created_at, '+00:00', '+08:00'), '%Y-%m-%d %H:%i') AS created_at,"
       + " DATE_FORMAT(CONVERT_TZ(u.last_login, '+00:00', '+08:00'), '%Y-%m-%d %H:%i') AS last_login,"
       + ' (SELECT COUNT(*) FROM favorites f WHERE f.user_id = u.id) AS favs'
@@ -895,6 +895,8 @@ app.get('/api/admin/users', adminOnly, rateLimit('admin-users', 120, 60 * 1000),
       list: rows.map((r) => ({
         id: r.id,
         username: r.username,
+        // 邮箱只读展示：换绑涉及所有权验证，后台不提供编辑入口
+        email: r.email || '',
         is_admin: Number(r.is_admin) === 1 ? 1 : 0,
         admin: Number(r.is_admin) === 1,
         created_at: r.created_at,

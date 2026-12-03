@@ -229,6 +229,11 @@ GET /api/comics?tag=恋爱      ← 查询参数：我要「符合条件的一�
         <td><b>要管理员</b></td><td>✅ 是（非管理员会被 403 挡掉）</td>
       </tr>
       <tr>
+        <td><span class="badge auth">管理</span>后台只读</td>
+        <td><code>GET /api/admin/overview</code><br><code>GET /api/admin/users</code></td>
+        <td><b>要管理员</b></td><td>FastAPI 侧同名接口，语义与 Node 一致</td>
+      </tr>
+      <tr>
         <td>运维脚本</td>
         <td><code>/api/ops/*</code>、<code>/api/files/*</code></td>
         <td>本机</td><td>❌ 404（FastAPI 没反代到公网）</td>
@@ -460,6 +465,7 @@ curl "http://103.236.89.123:46974/api/me" -H "Authorization: Bearer $TOKEN"</cod
       <tr><th>字段</th><th>限制</th><th>说明</th></tr>
       <tr><td><code>nickname</code></td><td>≤ 32 字，可空</td><td>空值表示回落显示用户名</td></tr>
       <tr><td><code>bio</code></td><td>≤ 160 字，可空</td><td>一句话简介</td></tr>
+      <tr><td><code>birthday</code></td><td><code>YYYY-MM-DD</code>，可空</td><td>空字符串表示清除；不能晚于今天</td></tr>
       <tr><td><code>username</code></td><td>2–20 位，全局唯一</td><td><b>改了会返回新 token</b></td></tr>
     </table>
 
@@ -506,6 +512,21 @@ curl "http://103.236.89.123:46974/api/me" -H "Authorization: Bearer $TOKEN"</cod
 头像与邮箱
   └→ 界面已备好，但按钮与输入框是禁用态
        /api/profile/email 直接返回 403，避免「看起来能用、点了才报错」</code></pre>
+
+    <h3>生日为什么自绘滚轮</h3>
+    <p>页面没直接用 <code>&lt;input type="date"&gt;</code>，而是画了三列可吸附的滚动列表。原因是原生控件的交互在两端不一致：</p>
+    <table>
+      <tr><th></th><th>桌面浏览器</th><th>手机浏览器</th></tr>
+      <tr><td><code>input[type=date]</code></td><td>弹出日历面板，点选</td><td>底部滚轮</td></tr>
+      <tr><td>自绘滚轮</td><td colspan="2" style="text-align:center">都是「上下滚动 + 吸附」</td></tr>
+    </table>
+    <p>自绘版的读数很简单：列高 170px、单项 34px、上下各留 68px 空白，
+      于是第 n 项的 <code>scrollTop</code> 恰好是 <code>n × 34</code>，不需要任何偏移补偿。
+      年或月变化时会重建「日」列，避免出现 2 月 31 日这种值。</p>
+    <div class="tip">
+      <b>联动细节：</b>重建日列要等滚动停下（去抖 90ms）再做，
+      否则边滚边重建，滚动条位置会被反复重置，手感很差。
+    </div>
 
     <h3>为什么邮箱换绑先不开放</h3>
     <p>换邮箱涉及「证明这个新邮箱确实是你的」，通常需要往新邮箱发一封带验证码的邮件。
@@ -1043,10 +1064,10 @@ UPDATE comics SET archived = 0 WHERE id IN (...);</code></pre>
       <tr><th></th><th>Node（server.js，:3000）</th><th>FastAPI（api/，:8001）</th></tr>
       <tr><td>对公网</td><td><b>是</b>，46974 端口直连</td><td>否，只监听 <code>127.0.0.1</code></td></tr>
       <tr><td>静态文件</td><td>托管整个 <code>public/</code></td><td>不涉及</td></tr>
-      <tr><td>账号体系</td><td>注册 / 登录 / JWT / 验证码</td><td>只复用同一张 users 表</td></tr>
-      <tr><td>收藏</td><td><b>全部逻辑</b>，含事件流水</td><td>只读查询</td></tr>
+      <tr><td>账号体系</td><td><b>前台在用的那份</b></td><td>已补齐同样的一套（备用）</td></tr>
+      <tr><td>收藏</td><td><b>全部逻辑</b>，含事件流水</td><td>同样完整，含事件流水</td></tr>
       <tr><td>漫画数据</td><td>反代转发到 8001</td><td><b>真正的 SQL 查询</b></td></tr>
-      <tr><td>后台管理</td><td><b>全部 20+ 接口</b></td><td>无</td></tr>
+      <tr><td>后台管理</td><td><b>全部 20+ 接口</b>（含写操作）</td><td>只读两个：概览、用户列表</td></tr>
       <tr><td>数据管线</td><td>不涉及</td><td>导入任务、脚本封装、定时作业</td></tr>
     </table>
 
@@ -1068,6 +1089,24 @@ UPDATE comics SET archived = 0 WHERE id IN (...);</code></pre>
         <li>后台某个功能报错 → 基本都在 <b>Node</b></li>
       </ul>
     </div>
+
+    <h3>两套认证并存，token 互通</h3>
+    <p>FastAPI 侧现在也有完整的注册、登录、验证码、资料修改、改密码与收藏同步，
+      接口路径与字段名和 Node <b>完全一致</b>，前端只要把请求地址换掉就能切过去。</p>
+    <table>
+      <tr><th>项目</th><th>Node</th><th>FastAPI</th><th>说明</th></tr>
+      <tr><td>接口路径</td><td colspan="2" style="text-align:center">完全相同</td><td>如 <code>POST /api/profile</code></td></tr>
+      <tr><td>JWT</td><td colspan="2" style="text-align:center">同一 secret、HS256、载荷 <code>{id, username}</code></td><td>互相可验证</td></tr>
+      <tr><td>密码哈希</td><td colspan="2" style="text-align:center">bcrypt cost=10</td><td>同一个哈希两边都能校验</td></tr>
+      <tr><td>验证码</td><td>进程内存</td><td>进程内存</td><td><b>不互通</b>：从哪边取图就交给哪边</td></tr>
+    </table>
+    <div class="warn">
+      <b>验证码是唯一不能混用的部分。</b>两边各自把题目存在自己的内存里，
+      拿 Node 发的 <code>id</code> 去调 FastAPI 的登录接口，一定会返回「验证码错误」。
+      切换后端时，取图与登录必须指向同一个服务。
+    </div>
+    <p>保留两套的价值在于<b>可替换性</b>：Node 出问题时，FastAPI 能顶上前台账号体系；
+      做数据分析时，又可以直接用同一份 token 调 Python 的只读接口，不必再登录一次。</p>
 
     <h3>为什么不合并成一个</h3>
     <table>

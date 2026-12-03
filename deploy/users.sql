@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `nickname`   VARCHAR(32)  NULL                    COMMENT '显示名，可重复，留空回落 username',
   `avatar`     VARCHAR(160) NULL                    COMMENT '头像路径，空则用站内默认头像',
   `bio`        VARCHAR(160) NULL                    COMMENT '一句话简介',
+  `birthday`   DATE         NULL                    COMMENT '生日，个人资料页用滚轮选择',
   `password`   VARCHAR(100) NOT NULL                COMMENT 'bcrypt 哈希，固定 60 字符，留余量',
   `is_admin`   TINYINT(1)   NOT NULL DEFAULT 0      COMMENT '是否管理员',
   `created_at` TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '注册时间',

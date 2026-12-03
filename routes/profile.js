@@ -31,6 +31,30 @@ router.post('/api/profile', auth, rateLimit('profile', 30, 60 * 1000), async (re
     params.push(bio || null);
   }
 
+  if (Object.prototype.hasOwnProperty.call(body, 'birthday')) {
+    const birthday = String(body.birthday || '').trim();
+    if (!birthday) {
+      // 空字符串表示清除生日，写 NULL 而不是空串（DATE 列不接受 ''）
+      sets.push('birthday = NULL');
+    } else {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(birthday)) {
+        return bad(res, 400, '生日格式需为 YYYY-MM-DD');
+      }
+      // 反向格式化比对，挡掉 2026-02-31 这种会被 Date 自动进位的假日期
+      const d = new Date(birthday + 'T00:00:00Z');
+      if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== birthday) {
+        return bad(res, 400, '生日不是有效日期');
+      }
+      const year = Number(birthday.slice(0, 4));
+      const today = new Date().toISOString().slice(0, 10);
+      if (year < 1900 || birthday > today) {
+        return bad(res, 400, '生日需在 1900 年之后且不能晚于今天');
+      }
+      sets.push('birthday = ?');
+      params.push(birthday);
+    }
+  }
+
   if (Object.prototype.hasOwnProperty.call(body, 'username')) {
     const username = String(body.username || '').trim();
     if (!USERNAME_RE.test(username)) {

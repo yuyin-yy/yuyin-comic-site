@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .core import errors, scheduler
 from .core.config import settings
-from .routers import auth, comics, favs, files, health, ops
+from .routers import admin, auth, comics, favs, files, health, ops, profile
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("api")
@@ -26,7 +26,7 @@ DESCRIPTION = """
 
 | 落点 | 位置 | 说明 |
 |---|---|---|
-| ① 站点接口 | `/api/health` `/api/register` `/api/login` `/api/me` `/api/favs` | 与 Node 版接口语义一致（前台登录仍走 Node） |
+| ① 站点接口 | `/api/captcha` `/api/register` `/api/login` `/api/me` `/api/profile` `/api/favs` `/api/admin/overview` | 与 Node 版接口语义一致（前台登录仍走 Node） |
 | ② 数据管线 | `/api/ops/scripts` | 把 `tools/` 的 Python 脚本包装成任务（默认 dry-run） |
 | ③ 任务与定时 | `/api/ops/tasks` `/api/ops/scheduler/jobs` | 后台任务状态、定时作业 |
 | ④ 文件上传 | `/api/files/upload` | 白名单 + 大小限制 + 随机文件名 |
@@ -95,6 +95,8 @@ errors.install(app)
 # ① 站点接口
 app.include_router(health.router)
 app.include_router(auth.router)
+app.include_router(profile.router)
+app.include_router(admin.router)
 app.include_router(comics.router)
 app.include_router(favs.router)
 

@@ -128,7 +128,8 @@ router.post('/api/login', rateLimit('login', 10, 60 * 1000), async (req, res, ne
 
   try {
     const [rows] = await pool.execute(
-      'SELECT id, username, email, nickname, avatar, bio, password, is_admin FROM users'
+      "SELECT id, username, email, nickname, avatar, bio,"
+      + " DATE_FORMAT(birthday, '%Y-%m-%d') AS birthday, password, is_admin FROM users"
       + ' WHERE username = ? OR email = ? LIMIT 1',
       [account, account.toLowerCase()]
     );
@@ -160,6 +161,7 @@ router.post('/api/login', rateLimit('login', 10, 60 * 1000), async (req, res, ne
         nickname: u.nickname || u.username,
         avatar: u.avatar || '',
         bio: u.bio || '',
+        birthday: u.birthday || '',
         admin: !!u.is_admin
       }
     });
