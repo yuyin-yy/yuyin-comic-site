@@ -91,7 +91,6 @@ class UserOut(BaseModel):
     id: int
     username: str
     email: str = ""
-    nickname: str = ""
     avatar: str = ""
     bio: str = ""
     birthday: str = ""

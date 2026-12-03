@@ -3,7 +3,7 @@
 与 Node 对齐的几点：
   - id 走 id_seq 单调递增，取「最大值 +1」删号后会复用被删的号；
   - 生日用 DATE_FORMAT 取字符串，避免 DATE 被驱动转成 datetime 后少一天；
-  - 资料字段固定为 id/username/email/nickname/avatar/bio/birthday/admin。
+  - 资料字段固定为 id/username/email/avatar/bio/birthday/admin。
 """
 from typing import Dict, Optional
 
@@ -13,7 +13,7 @@ from ..core.db import conn, tx
 from ..core.security import hash_password
 
 _PROFILE_SQL = (
-    'SELECT id, username, email, nickname, avatar, bio,'
+    'SELECT id, username, email, avatar, bio,'
     " DATE_FORMAT(birthday, '%Y-%m-%d') AS birthday, is_admin"
     ' FROM users'
 )
@@ -29,8 +29,6 @@ def _to_profile(row) -> dict:
         "id": int(m["id"]),
         "username": m["username"],
         "email": m["email"] or "",
-        # 昵称字段已废弃，仍留回落逻辑，老数据不会显示空白
-        "nickname": m["nickname"] or m["username"],
         "avatar": m["avatar"] or "",
         "bio": m["bio"] or "",
         "birthday": m["birthday"] or "",
@@ -104,14 +102,13 @@ def create(username: str, email: str, raw_password: str, is_admin: int = 0) -> i
         uid = _next_user_id(c)
         c.execute(
             text(
-                "INSERT INTO users (id, username, email, nickname, password, is_admin)"
-                " VALUES (:id, :u, :e, :n, :p, :a)"
+                "INSERT INTO users (id, username, email, password, is_admin)"
+                " VALUES (:id, :u, :e, :p, :a)"
             ),
             {
                 "id": uid,
                 "u": username,
                 "e": email or None,
-                "n": username,      # 昵称默认取用户名（字段已废弃，仅兼容老逻辑）
                 "p": hashed,
                 "a": is_admin,
             },

@@ -396,9 +396,9 @@ curl -X POST "http://103.236.89.123:46974/api/login" \
     "id": 1,
     "username": "yuyin",
     "email": "3078480339@qq.com",
-    "nickname": "余音",
     "avatar": "",
     "bio": "站长，偶尔写点代码",
+    "birthday": "2004-02-29",
     "admin": true
   }
 }</code></pre>
@@ -414,11 +414,11 @@ curl -X POST "http://103.236.89.123:46974/api/login" \
 curl "http://103.236.89.123:46974/api/me" -H "Authorization: Bearer $TOKEN"</code></pre>
     <pre><span class="lang">json</span><code>{"success": true, "user": {
   "id": 1, "username": "yuyin", "email": "3078480339@qq.com",
-  "nickname": "余音", "avatar": "", "bio": "站长，偶尔写点代码", "admin": true
+  "avatar": "", "bio": "站长，偶尔写点代码", "birthday": "2004-02-29", "admin": true
 }}</code></pre>
     <div class="note">
       <code>/api/me</code> 每次都<b>回库读</b>，不是从 token 解出来的。因为 token 里只有
-      <code>id</code> 与 <code>username</code>，昵称、头像、简介都在库里——改完立刻生效，不用等 token 过期。
+      <code>id</code> 与 <code>username</code>，头像、简介、生日都在库里——改完立刻生效，不用等 token 过期。
     </div>
 
     <h3>④ 我的追漫 <span class="badge auth">需登录</span></h3>
@@ -454,16 +454,15 @@ curl "http://103.236.89.123:46974/api/me" -H "Authorization: Bearer $TOKEN"</cod
     <pre><span class="lang">bash</span><code>curl -X POST "http://103.236.89.123:46974/api/profile" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"nickname":"余音","bio":"站长，偶尔写点代码"}'</code></pre>
+  -d '{"bio":"站长，偶尔写点代码","birthday":"2004-02-29"}'</code></pre>
     <pre><span class="lang">json</span><code>{
   "success": true,
-  "user": { "id": 1, "username": "yuyin", "nickname": "余音", "bio": "站长，偶尔写点代码", "...": "..." },
+  "user": { "id": 1, "username": "yuyin", "bio": "站长，偶尔写点代码", "birthday": "2004-02-29", "...": "..." },
   "token": null
 }</code></pre>
 
     <table>
       <tr><th>字段</th><th>限制</th><th>说明</th></tr>
-      <tr><td><code>nickname</code></td><td>≤ 32 字，可空</td><td>空值表示回落显示用户名</td></tr>
       <tr><td><code>bio</code></td><td>≤ 160 字，可空</td><td>一句话简介</td></tr>
       <tr><td><code>birthday</code></td><td><code>YYYY-MM-DD</code>，可空</td><td>空字符串表示清除；不能晚于今天</td></tr>
       <tr><td><code>username</code></td><td>2–20 位，全局唯一</td><td><b>改了会返回新 token</b></td></tr>
@@ -475,36 +474,35 @@ curl "http://103.236.89.123:46974/api/me" -H "Authorization: Bearer $TOKEN"</cod
       否则导航栏会一直显示改名前的称呼。
     </div>
 
-    <h3>账号体系的三个名字</h3>
-    <p>这套系统把「标识」和「称呼」拆开了，各司其职：</p>
+    <h3>账号体系的两个标识</h3>
+    <p>用户名负责「称呼」，邮箱负责「找回」，两者都唯一：</p>
     <table>
       <tr><th>字段</th><th>作用</th><th>可改</th><th>唯一</th></tr>
-      <tr><td><code>username</code></td><td>登录名，用于登录与 @ 展示</td><td>✅ 可改</td><td>✅ 唯一</td></tr>
-      <tr><td><code>email</code></td><td>登录与找回凭证</td><td>❌ 暂未开放换绑</td><td>✅ 唯一</td></tr>
-      <tr><td><code>nickname</code></td><td>页面展示的名字</td><td>✅ 可改</td><td>❌ 允许重名</td></tr>
+      <tr><td><code>username</code></td><td>登录名，同时也是页面显示的名字</td><td>✅ 可改</td><td>✅ 唯一</td></tr>
+      <tr><td><code>email</code></td><td>登录与找回凭证，不在页面展示</td><td>❌ 暂未开放换绑</td><td>✅ 唯一</td></tr>
     </table>
 
-    <pre><span class="lang">对比</span><code>登录名 yuyin      → 用来登录，全局不能撞
-邮箱   3078...@qq  → 也能用来登录，全局不能撞
-昵称   余音         → 只是显示，别人叫「余音」也完全可以</code></pre>
+    <pre><span class="lang">对比</span><code>用户名 yuyin      → 既能登录，也是页面上显示的名字
+邮箱   3078...@qq  → 也能用来登录，不对外展示</code></pre>
 
     <div class="tip">
-      <b>为什么不干脆让用户名 = 昵称？</b>因为两者冲突时的处理方式完全不同：
-      用户名撞了必须拦下（否则无法登录），昵称撞了根本不用管。拆开之后，
-      「改显示名」就变成一个零风险操作，不需要任何唯一性校验。
+      <b>为什么不保留独立的「昵称」？</b>两个名字会让「该改哪一个」变成一道选择题，
+      而昵称又不承担任何登录职责。合并成一个之后，改用户名就是改显示名，
+      规则只剩「必须唯一」一条。
+      代价是站内称呼必须全局唯一 —— 对个人站点可以接受。
     </div>
 
     <h3>一次修改的完整链路</h3>
     <pre><span class="lang">链路</span><code>登录成功
   └→ 服务端返回 { token, user }
-       └→ 前端存两份：token 存登录凭证，user 存昵称/头像/简介（供页面直接渲染）
+       └→ 前端存两份：token 存登录凭证，user 存头像/简介/生日（供页面直接渲染）
 
 打开任意页面
-  └→ 导航栏读本地缓存 → 显示头像与昵称
+  └→ 导航栏读本地缓存 → 显示头像与用户名
        缓存没有时回落到「token 里的用户名 + 默认头像」
 
 修改资料
-  └→ POST /api/profile { nickname, bio }
+  └→ POST /api/profile { username, bio, birthday }
        ├→ 服务端 UPDATE users
        ├→ 返回最新 user（改用户名时附带新 token）
        └→ 前端覆盖缓存 → 追漫页 / 导航栏重绘
@@ -1151,7 +1149,6 @@ UPDATE comics SET archived = 0 WHERE id IN (...);</code></pre>
       <tr><td>幂等</td><td>同样的请求做多次，结果和做一次一样</td></tr>
       <tr><td>唯一索引</td><td>数据库层面的强制约束：这一列不允许出现重复值，插入冲突会报 <code>ER_DUP_ENTRY</code></td></tr>
       <tr><td>登录名</td><td><code>username</code>，用来登录，全局唯一，可修改但要重签 token</td></tr>
-      <tr><td>昵称</td><td><code>nickname</code>，只用于页面展示，允许重名，留空则回落到登录名</td></tr>
       <tr><td>id 序列</td><td><code>id_seq</code> 表，保证 id 单调递增；删除记录后号段也不回退，避免旧 token 指到新用户</td></tr>
     </table>
 

@@ -14,12 +14,10 @@ USE `yuyin_comic`;
 -- 三个唯一标识的分工：
 --   username = 登录名，可修改但不可重复
 --   email    = 登录/找回凭证，注册必填，全局唯一
---   nickname = 显示名，可重复、可留空（留空则界面回落到 username）
 CREATE TABLE IF NOT EXISTS `users` (
   `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
   `username`   VARCHAR(20)  NOT NULL                COMMENT '登录名，2-20 位中英文数字下划线',
   `email`      VARCHAR(120) NULL                    COMMENT '邮箱，唯一；管理员账号必填',
-  `nickname`   VARCHAR(32)  NULL                    COMMENT '显示名，可重复，留空回落 username',
   `avatar`     VARCHAR(160) NULL                    COMMENT '头像路径，空则用站内默认头像',
   `bio`        VARCHAR(160) NULL                    COMMENT '一句话简介',
   `birthday`   DATE         NULL                    COMMENT '生日，个人资料页用滚轮选择',
