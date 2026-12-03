@@ -58,7 +58,7 @@ class ProfileIn(BaseModel):
         pattern=USERNAME_PATTERN,
         description="2-20 位；改了会返回新 token",
     )
-    bio: Optional[str] = Field(default=None, max_length=160, description="一句话简介")
+    bio: Optional[str] = Field(default=None, max_length=50, description="一句话简介，最多 50 字")
     birthday: Optional[str] = Field(
         default=None,
         description="YYYY-MM-DD；传空字符串表示清除",

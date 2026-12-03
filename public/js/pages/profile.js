@@ -282,7 +282,7 @@
       var bio = elBio.value.trim();
       var username = elUser.value.trim();
 
-      if (bio.length > 160) { setErr('#pfBio', '简介最多 160 个字'); return; }
+      if (bio.length > 50) { setErr('#pfBio', '简介最多 50 个字'); return; }
       if (!USERNAME_RE.test(username)) {
         setErr('#pfUsername', '用户名需为 2-20 位中文、字母、数字或下划线');
         return;

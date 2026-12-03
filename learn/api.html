@@ -463,7 +463,7 @@ curl "http://103.236.89.123:46974/api/me" -H "Authorization: Bearer $TOKEN"</cod
 
     <table>
       <tr><th>字段</th><th>限制</th><th>说明</th></tr>
-      <tr><td><code>bio</code></td><td>≤ 160 字，可空</td><td>一句话简介</td></tr>
+      <tr><td><code>bio</code></td><td>≤ 50 字，可空</td><td>一句话简介</td></tr>
       <tr><td><code>birthday</code></td><td><code>YYYY-MM-DD</code>，可空</td><td>空字符串表示清除；不能晚于今天</td></tr>
       <tr><td><code>username</code></td><td>2–20 位，全局唯一</td><td><b>改了会返回新 token</b></td></tr>
     </table>

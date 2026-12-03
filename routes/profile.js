@@ -26,7 +26,7 @@ router.post('/api/profile', auth, rateLimit('profile', 30, 60 * 1000), async (re
 
   if (Object.prototype.hasOwnProperty.call(body, 'bio')) {
     const bio = String(body.bio || '').trim();
-    if (bio.length > 160) return bad(res, 400, '简介最多 160 个字');
+    if (bio.length > 50) return bad(res, 400, '简介最多 50 个字');
     sets.push('bio = ?');
     params.push(bio || null);
   }

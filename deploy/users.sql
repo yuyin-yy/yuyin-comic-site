@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `username`   VARCHAR(20)  NOT NULL                COMMENT '登录名，2-20 位中英文数字下划线',
   `email`      VARCHAR(120) NULL                    COMMENT '邮箱，唯一；管理员账号必填',
   `avatar`     VARCHAR(160) NULL                    COMMENT '头像路径，空则用站内默认头像',
-  `bio`        VARCHAR(160) NULL                    COMMENT '一句话简介',
+  `bio`        VARCHAR(160) NULL                    COMMENT '一句话简介，应用层限 50 字（列宽留余量）',
   `birthday`   DATE         NULL                    COMMENT '生日，个人资料页用滚轮选择',
   `password`   VARCHAR(100) NOT NULL                COMMENT 'bcrypt 哈希，固定 60 字符，留余量',
   `is_admin`   TINYINT(1)   NOT NULL DEFAULT 0      COMMENT '是否管理员',

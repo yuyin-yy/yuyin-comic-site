@@ -6,7 +6,7 @@
  * ========================================================================== */
 
 .pf-head {
-  padding: 40px 0 26px;
+  padding: 30px 0 20px;
   background: var(--surface, #fff);
   border-bottom: 1px solid var(--line, #e7e2d6);
 }
@@ -34,13 +34,13 @@
   color: var(--ink-soft, #5a5246);
 }
 
-.pf-body { padding: 26px 0 60px; }
+.pf-body { padding: 18px 0 44px; }
 
 .pf-card {
   display: grid;
   grid-template-columns: 180px minmax(0, 1fr);
-  gap: 32px;
-  padding: 28px 30px;
+  gap: 24px;
+  padding: 22px 26px;
   background: var(--surface, #fff);
   border: 1px solid var(--line, #e7e2d6);
   border-radius: 16px;
@@ -80,15 +80,15 @@
 .pf-fields {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 11px;
 }
 
 .pf-fields .form-field { margin: 0; }
 
 .pf-hint {
-  margin: 5px 0 0;
+  margin: 4px 0 0;
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 1.5;
   color: var(--muted, #8a8a8a);
 }
 
@@ -109,14 +109,14 @@
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 4px;
-  padding-top: 20px;
+  margin-top: 2px;
+  padding-top: 14px;
   border-top: 1px solid var(--line, #e7e2d6);
 }
 
 .pf-tip {
   max-width: 720px;
-  margin: 16px 0 0;
+  margin: 12px 0 0;
   font-size: 12.5px;
   line-height: 1.7;
   color: var(--muted, #8a8a8a);
@@ -124,14 +124,14 @@
 
 /* ---------------- 响应式 ---------------- */
 @media (max-width: 720px) {
-  .pf-head { padding: 26px 0 18px; }
+  .pf-head { padding: 20px 0 14px; }
   .pf-head h1 { font-size: 20px; }
-  .pf-body { padding: 18px 0 44px; }
+  .pf-body { padding: 14px 0 36px; }
 
   .pf-card {
     grid-template-columns: 1fr;
-    gap: 22px;
-    padding: 20px 16px;
+    gap: 16px;
+    padding: 18px 14px;
   }
 
   .pf-avatar-col {
@@ -148,6 +148,7 @@
     margin: 0;
   }
 
+  .pf-fields { gap: 10px; }
   .pf-actions { flex-direction: column-reverse; }
   .pf-actions .btn { width: 100%; text-align: center; }
 }
@@ -187,18 +188,18 @@
    复用 .pf-card 的卡片外观，但它是单列表单，不需要头像那一栏。 */
 .pf-card--single {
   grid-template-columns: 1fr;
-  margin-top: 16px;
+  margin-top: 12px;
 }
 
 .pf-sec-head h2 {
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   font-size: 16px;
   font-weight: 500;
   color: var(--ink, #14161c);
 }
 
 .pf-sec-head p {
-  margin: 0 0 18px;
+  margin: 0 0 12px;
   font-size: 12.5px;
   line-height: 1.6;
   color: var(--muted, #8a8a8a);
