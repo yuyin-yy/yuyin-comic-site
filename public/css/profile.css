@@ -6,7 +6,7 @@
  * ========================================================================== */
 
 .pf-head {
-  padding: 30px 0 20px;
+  padding: 22px 0 14px;
   background: var(--surface, #fff);
   border-bottom: 1px solid var(--line, #e7e2d6);
 }
@@ -34,13 +34,13 @@
   color: var(--ink-soft, #5a5246);
 }
 
-.pf-body { padding: 18px 0 44px; }
+.pf-body { padding: 12px 0 14px; }
 
 .pf-card {
   display: grid;
   grid-template-columns: 180px minmax(0, 1fr);
-  gap: 24px;
-  padding: 22px 26px;
+  gap: 20px;
+  padding: 16px 20px;
   background: var(--surface, #fff);
   border: 1px solid var(--line, #e7e2d6);
   border-radius: 16px;
@@ -80,15 +80,20 @@
 .pf-fields {
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 8px;
 }
 
 .pf-fields .form-field { margin: 0; }
 
+/* 登录页那套控件默认偏松（label 下 7px、输入框 46px）；
+   资料页字段多，密度优先，这里覆盖成本页专用值。 */
+.pf-fields .form-field label { margin-bottom: 4px; }
+.pf-fields .input-wrap input { height: 40px; }
+
 .pf-hint {
-  margin: 4px 0 0;
-  font-size: 12px;
-  line-height: 1.5;
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  line-height: 1.4;
   color: var(--muted, #8a8a8a);
 }
 
@@ -109,14 +114,14 @@
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 2px;
-  padding-top: 14px;
+  margin-top: 0;
+  padding-top: 10px;
   border-top: 1px solid var(--line, #e7e2d6);
 }
 
 .pf-tip {
   max-width: 720px;
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   font-size: 12.5px;
   line-height: 1.7;
   color: var(--muted, #8a8a8a);
@@ -124,14 +129,14 @@
 
 /* ---------------- 响应式 ---------------- */
 @media (max-width: 720px) {
-  .pf-head { padding: 20px 0 14px; }
+  .pf-head { padding: 16px 0 10px; }
   .pf-head h1 { font-size: 20px; }
-  .pf-body { padding: 14px 0 36px; }
+  .pf-body { padding: 10px 0 10px; }
 
   .pf-card {
     grid-template-columns: 1fr;
-    gap: 16px;
-    padding: 18px 14px;
+    gap: 12px;
+    padding: 14px 12px;
   }
 
   .pf-avatar-col {
@@ -148,7 +153,7 @@
     margin: 0;
   }
 
-  .pf-fields { gap: 10px; }
+  .pf-fields { gap: 7px; }
   .pf-actions { flex-direction: column-reverse; }
   .pf-actions .btn { width: 100%; text-align: center; }
 }
@@ -188,18 +193,18 @@
    复用 .pf-card 的卡片外观，但它是单列表单，不需要头像那一栏。 */
 .pf-card--single {
   grid-template-columns: 1fr;
-  margin-top: 12px;
+  margin-top: 8px;
 }
 
 .pf-sec-head h2 {
-  margin: 0 0 4px;
+  margin: 0 0 2px;
   font-size: 16px;
   font-weight: 500;
   color: var(--ink, #14161c);
 }
 
 .pf-sec-head p {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   font-size: 12.5px;
   line-height: 1.6;
   color: var(--muted, #8a8a8a);
