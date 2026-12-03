@@ -31,15 +31,15 @@ CREATE TABLE IF NOT EXISTS `users` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
   COMMENT='站点账号';
 
--- 单调递增的 id 序列
--- 为什么单独建表：users.id 用 MAX(id)+1 分配时，删掉末尾几个用户会让新用户
--- 拿到被删的号；而 JWT 里带着旧 id 且 2 小时内不失效，复用 id 等于把旧 token
--- 指向新用户。这张表只增不减，删除用户后号段也不会回退。
+-- id 序列表（已停用，仅保留以兼容已有数据库）
+-- 早期为「删除用户后 id 也不回退」引入；站长确认不会随意删用户，
+-- 用户 id 已改回 MAX(id) + 1（末尾加），代码不再读写本表。
+-- 若将来想恢复「号段永不回退」，把 lib/users.js 的 nextUserId 改回读这里即可。
 CREATE TABLE IF NOT EXISTS `id_seq` (
   `name` VARCHAR(24) NOT NULL PRIMARY KEY COMMENT '序列名，如 user',
   `val`  INT UNSIGNED NOT NULL            COMMENT '已分配到的最大值'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
-  COMMENT='单调递增的 id 序列';
+  COMMENT='单调递增的 id 序列（已停用）';
 
 INSERT INTO `id_seq` (`name`, `val`) VALUES ('user', 0)
   ON DUPLICATE KEY UPDATE `val` = `val`;

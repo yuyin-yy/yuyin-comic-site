@@ -166,7 +166,7 @@
         <div class="spacer"></div>
         <button type="button" class="ad-btn primary" id="usNew">新增用户</button>
       </div>
-      <p class="ad-tip" style="padding:10px 2px 0">权限保存在数据库 <code>users.is_admin</code>；新注册用户默认是普通用户，可在「编辑」里勾成管理员。管理员账号与当前登录账号不能删除。<br>编号规则：id 由独立的 <code>id_seq</code> 序列<strong>单调递增</strong>分配，删除任何用户后号段都<strong>不回退</strong>（避免 id 被复用后，旧登录凭证指向新用户）。</p>
+      <p class="ad-tip" style="padding:10px 2px 0">权限保存在数据库 <code>users.is_admin</code>；新注册用户默认是普通用户，可在「编辑」里勾成管理员。管理员账号与当前登录账号不能删除。<br>编号规则：新用户接在<strong>当前最大 ID 之后</strong>（如现有 1 和 8，下一个是 9）。删掉末尾的用户后，该号会在下次建号时被复用；<strong>中间的号不复用</strong>。</p>
       <div class="ad-tablewrap">
         <table class="ad-table">
           <thead>

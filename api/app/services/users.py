@@ -87,12 +87,13 @@ def email_taken(email: str) -> bool:
 
 
 def _next_user_id(c) -> int:
-    """在事务里自增 id_seq 并取值。UPDATE ... +1 是行级原子操作。"""
-    c.execute(text("UPDATE id_seq SET val = val + 1 WHERE name = 'user'"))
-    row = c.execute(text("SELECT val FROM id_seq WHERE name = 'user'")).first()
-    if not row:
-        raise RuntimeError("id_seq 缺少 user 序列，请先执行 deploy/users.sql")
-    return int(row[0])
+    """取「当前最大 id + 1」，与 Node 保持一致（末尾加）。
+
+    站长确认不会随意删用户，因此不再使用 id_seq 表。
+    代价：删掉末尾用户后，下一个新用户会复用那个号。
+    """
+    row = c.execute(text("SELECT COALESCE(MAX(id), 0) AS mx FROM users")).first()
+    return int(row[0]) + 1
 
 
 def create(username: str, email: str, raw_password: str, is_admin: int = 0) -> int:

@@ -1149,7 +1149,7 @@ UPDATE comics SET archived = 0 WHERE id IN (...);</code></pre>
       <tr><td>幂等</td><td>同样的请求做多次，结果和做一次一样</td></tr>
       <tr><td>唯一索引</td><td>数据库层面的强制约束：这一列不允许出现重复值，插入冲突会报 <code>ER_DUP_ENTRY</code></td></tr>
       <tr><td>登录名</td><td><code>username</code>，用来登录，全局唯一，可修改但要重签 token</td></tr>
-      <tr><td>id 序列</td><td><code>id_seq</code> 表，保证 id 单调递增；删除记录后号段也不回退，避免旧 token 指到新用户</td></tr>
+      <tr><td>id 分配</td><td>新用户取 <code>MAX(id) + 1</code>（末尾加）。删掉末尾用户后该号会被复用，中间的号不复用</td></tr>
     </table>
 
     <div class="note">
