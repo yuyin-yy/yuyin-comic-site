@@ -45,10 +45,9 @@ const TOUCH = flag('touch');
 const DPR = parseFloat(arg('dpr', TOUCH ? '2' : '1'));
 const REDUCE = flag('reduce');
 
-// 浏览器候选：Edge 与 Chrome 都是 Chromium 内核，CDP 协议通用。
-// 默认用 Edge —— Windows 自带、不依赖用户装 Chrome；
-// Chrome 的 headless 在 Windows 上复用 --user-data-dir 时更容易残留锁，
-// 需要时可以 --browser chrome 切回去。
+// 浏览器候选：Chrome 与 Edge 都是 Chromium 内核，CDP 协议通用。
+// 默认用 Chrome（站长日常使用）；机器上没装 Chrome 时自动回退 Edge。
+// 需要强制指定时可加 --browser edge。
 const CANDIDATES = {
   edge: [
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -59,7 +58,7 @@ const CANDIDATES = {
     'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'
   ]
 };
-const PREFER = arg('browser', 'edge');
+const PREFER = arg('browser', 'chrome');
 const ORDER = PREFER === 'chrome' ? ['chrome', 'edge'] : ['edge', 'chrome'];
 let CHROME = null;
 for (const name of ORDER) {
@@ -68,9 +67,11 @@ for (const name of ORDER) {
 }
 
 if (!CHROME) {
-  console.error('找不到 Edge / Chrome');
+  console.error('找不到 Chrome / Edge');
   process.exit(1);
 }
+
+console.log('浏览器：' + path.basename(CHROME));
 
 const PORT = 9333 + Math.floor(Math.random() * 200);
 // --profile 固定住 user-data-dir：用于「先登录再操作」这类多步截图。
