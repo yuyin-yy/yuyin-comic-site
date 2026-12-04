@@ -644,35 +644,55 @@
     var isRoot = !!(user && user.id === 1);   // 站长账号：只能改用户名
     $('#usDlgTitle').textContent = mode === 'new' ? '新增用户' : ('编辑用户 #' + user.id);
     $('#uName').value = user ? user.username : '';
+    $('#uMail').value = user ? (user.email || '') : '';
     $('#uPass').value = '';
     $('#uAdmin').checked = !!(user && user.admin);
     // 站长账号：权限复选框锁定为管理员、密码栏也锁定（避免误动自己唯一的登入凭据）
     $('#uAdmin').disabled = isRoot;
     $('#uPass').disabled = isRoot;
-    $('#uPass').placeholder = isRoot ? '站长账号不在此修改密码' : '6-64 位，留空不修改';
+    $('#uPass').placeholder = isRoot
+      ? '站长账号不在此修改密码'
+      : (mode === 'new' ? '6-64 位，必填' : '6-64 位，留空不修改');
+    // 站长邮箱是找回账号的最后凭据，界面锁定（服务端也会拒绝）
+    $('#uMail').disabled = isRoot;
+    $('#uMail').placeholder = isRoot ? '站长邮箱不在此修改' : '用于登录与找回，必填';
     $('#usDlgHint').textContent = mode === 'new'
-      ? '密码 6-64 位；勾选管理员后该账号也能进入本后台。'
+      ? '邮箱必填（用于登录与找回）；密码 6-64 位；勾选管理员后该账号也能进入本后台。'
       : (isRoot
-        ? '站长账号始终是管理员，此处只能修改用户名。'
-        : '密码留空表示不修改；改用户名后该账号需重新登录。');
+        ? '站长账号始终是管理员，此处只能改用户名；密码与邮箱锁定。'
+        : '密码留空表示不修改；邮箱留空表示保留原邮箱；改用户名后该账号需重新登录。');
     $('#usDlg').showModal();
   }
 
   function saveUser() {
     var name = $('#uName').value.trim();
+    var mail = $('#uMail').value.trim();
     var pass = $('#uPass').value;
     var isAdmin = $('#uAdmin').checked;
     if (!name) { YY.toast('请输入用户名', 'err'); return; }
 
     var isRoot = !!(userEditing && userEditing.id === 1);
 
+    // 站长账号的邮箱由界面锁定，前端也不再提交
+    if (!isRoot) {
+      if (userDlgMode === 'new' && !mail) { YY.toast('请填写邮箱', 'err'); return; }
+      if (mail && !/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(mail)) {
+        YY.toast('邮箱格式不正确', 'err');
+        return;
+      }
+    }
+
     var btn = $('#usSave');
     btn.disabled = true;
     btn.textContent = '保存中…';
 
     var body = { username: name };
-    // 站长账号只提交用户名，不碰权限与密码
-    if (!isRoot) body.is_admin = isAdmin ? 1 : 0;
+    // 站长账号只提交用户名，不碰邮箱、权限与密码
+    if (!isRoot) {
+      body.is_admin = isAdmin ? 1 : 0;
+      // 留空表示保留原邮箱（已有账号可能本来就没有邮箱）
+      if (mail) body.email = mail;
+    }
     if (pass && !isRoot) body.password = pass;
     if (userDlgMode === 'new' && !pass) {
       btn.disabled = false; btn.textContent = '保存';

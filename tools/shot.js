@@ -20,6 +20,7 @@
 
 const { spawn } = require('child_process');
 const fs = require('fs');
+const { execFileSync } = require('child_process');
 const path = require('path');
 const os = require('os');
 
@@ -44,13 +45,30 @@ const TOUCH = flag('touch');
 const DPR = parseFloat(arg('dpr', TOUCH ? '2' : '1'));
 const REDUCE = flag('reduce');
 
-const CHROME = [
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
-].find((p) => fs.existsSync(p));
+// 浏览器候选：Edge 与 Chrome 都是 Chromium 内核，CDP 协议通用。
+// 默认用 Edge —— Windows 自带、不依赖用户装 Chrome；
+// Chrome 的 headless 在 Windows 上复用 --user-data-dir 时更容易残留锁，
+// 需要时可以 --browser chrome 切回去。
+const CANDIDATES = {
+  edge: [
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Microsoft/Edge/Application/msedge.exe'
+  ],
+  chrome: [
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'
+  ]
+};
+const PREFER = arg('browser', 'edge');
+const ORDER = PREFER === 'chrome' ? ['chrome', 'edge'] : ['edge', 'chrome'];
+let CHROME = null;
+for (const name of ORDER) {
+  CHROME = CANDIDATES[name].find((p) => fs.existsSync(p));
+  if (CHROME) break;
+}
 
 if (!CHROME) {
-  console.error('找不到 Chrome / Edge');
+  console.error('找不到 Edge / Chrome');
   process.exit(1);
 }
 
@@ -60,6 +78,13 @@ const PORT = 9333 + Math.floor(Math.random() * 200);
 const PROFILE = arg('profile', '')
   ? path.join(os.tmpdir(), 'shot-profile-' + arg('profile', ''))
   : path.join(os.tmpdir(), 'shot-profile-' + PORT);
+
+// 上次退出时 Chrome 可能没来得及释放 profile 锁，
+// 复用同一个 --profile 会直接起不来（现象是「Chrome 没起来」且没有任何报错）。
+// 这里把已知的几种锁全部清掉再启动。
+for (const name of ['SingletonLock', 'SingletonCookie', 'SingletonSocket', 'lockfile']) {
+  try { fs.rmSync(path.join(PROFILE, name), { force: true }); } catch (_) { /* 忽略 */ }
+}
 
 const child = spawn(CHROME, [
   '--headless=new',
@@ -71,19 +96,39 @@ const child = spawn(CHROME, [
   '--remote-debugging-port=' + PORT,
   '--user-data-dir=' + PROFILE,
   'about:blank'
-], { stdio: 'ignore' });
+], { stdio: ['ignore', 'ignore', 'pipe'] });
+
+// 保留最后一段 stderr：headless 启动失败时（锁文件、权限、资源不足）
+// 原因都写在这里，之前 stdio:'ignore' 让它完全不可见。
+let chromeErr = '';
+child.stderr.on('data', (buf) => {
+  chromeErr = (chromeErr + buf.toString()).slice(-1200);
+});
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** 结束整个 Chrome 进程树。
+    Windows 下 child.kill() 只结束主进程，GPU/渲染子进程会继续占着 user-data-dir，
+    下一次用同一个 --profile 就起不来（表现为「Chrome 没起来」且无任何报错）。 */
+function killTree(pid) {
+  try {
+    if (process.platform === 'win32') {
+      execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
+    } else {
+      process.kill(pid, 'SIGKILL');
+    }
+  } catch (_) { /* 已经退出 */ }
+}
+
 
 async function version() {
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 130; i++) {
     try {
       const r = await fetch('http://127.0.0.1:' + PORT + '/json/version');
       if (r.ok) return r.json();
     } catch (e) { /* 还没起来 */ }
     await sleep(150);
   }
-  throw new Error('Chrome 没起来');
+  throw new Error('Chrome 没起来' + (chromeErr ? ('：' + chromeErr.trim().slice(-400)) : ''));
 }
 
 (async () => {
@@ -209,11 +254,17 @@ async function version() {
   }, sessionId);
   console.log('saved', OUT, '|', metrics.result.value);
 
+  /* 先让浏览器正常退出：强杀会在写 profile 的中途打断，
+     留下半损坏的目录 —— 表现就是「第一次能截，之后用同一个 --profile 永远起不来」。
+     Browser.close 走正常关闭流程，锁与 Local State 都会被正确释放。 */
+  try { await send('Browser.close', {}); } catch (_) { /* 忽略 */ }
+  await sleep(700);
   ws.close();
-  child.kill();
+  killTree(child.pid);      // 兜底：正常关闭失败时清理残留
+  await sleep(200);
   process.exit(0);
 })().catch((e) => {
   console.error('失败：', e.message);
-  try { child.kill(); } catch (_) { /* 忽略 */ }
+  killTree(child.pid);
   process.exit(1);
 });

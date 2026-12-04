@@ -852,10 +852,10 @@ function adminOnly(req, res, next) {
       <tr><td><code>GET /api/admin/stats</code></td><td>轻量计数，供轮询用（走 30 秒缓存）</td></tr>
       <tr>
         <td rowspan="3">用户</td>
-        <td><code>GET /api/admin/users</code></td><td>分页列表</td>
+        <td><code>GET /api/admin/users</code></td><td>分页列表，<code>in</code> 可取 <code>username</code> / <code>email</code> / <code>id</code></td>
       </tr>
-      <tr><td><code>POST /api/admin/users</code></td><td>新增用户</td></tr>
-      <tr><td><code>POST /api/admin/users/:id</code><br><code>DELETE /api/admin/users/:id</code></td><td>改用户名 / 权限 / 重置密码；删除用户</td></tr>
+      <tr><td><code>POST /api/admin/users</code></td><td>新增用户（<b>邮箱必填</b>）</td></tr>
+      <tr><td><code>POST /api/admin/users/:id</code><br><code>DELETE /api/admin/users/:id</code></td><td>改用户名 / 邮箱 / 权限 / 重置密码；删除用户</td></tr>
       <tr>
         <td rowspan="3">运维</td>
         <td><code>POST /api/admin/import</code></td><td>把 JSON 重新导入数据库（异步任务）</td>
@@ -863,6 +863,18 @@ function adminOnly(req, res, next) {
       <tr><td><code>POST /api/admin/rebuild</code></td><td>重建 <code>public/js/data.js</code></td></tr>
       <tr><td><code>GET /api/admin/logs</code></td><td>读日志尾部</td></tr>
     </table>
+
+    <h3>用户管理里的三条硬规则</h3>
+    <table>
+      <tr><th>规则</th><th>为什么</th></tr>
+      <tr><td>新增用户<b>必须填邮箱</b></td><td>邮箱是登录与找回凭证；当前没有「用户自己补邮箱」的入口（换绑返回 403），建号不填就会留下无法找回的账号</td></tr>
+      <tr><td>站长（id=1）的<b>邮箱不可改</b></td><td>它是找回站长的最后凭据。界面锁定 + 服务端拒绝，两层都拦</td></tr>
+      <tr><td>其他用户（含管理员）<b>邮箱可改</b></td><td>换绑走后台，不需要用户自己操作；改后立即生效，登录时用新邮箱即可</td></tr>
+    </table>
+    <div class="warn">
+      <b>编辑时的空值语义：</b>邮箱留空表示<b>保留原邮箱</b>，不是清空。
+      数据库允许 <code>email IS NULL</code>（历史账号可能没有），所以不能把「留空」直接写成 NULL。
+    </div>
 
     <h3>健康度筛选：把「该不该清理」变成可查条件</h3>
     <p><code>GET /api/admin/comics</code> 支持一个额外参数 <code>health</code>，取值不是写死的日期，而是动态条件：</p>

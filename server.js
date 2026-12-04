@@ -861,7 +861,9 @@ app.get('/api/admin/users', adminOnly, rateLimit('admin-users', 120, 60 * 1000),
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const size = Math.min(50, Math.max(1, parseInt(req.query.page_size, 10) || 20));
   const keyword = String(req.query.q || '').trim();
-  const inField = String(req.query.in) === 'id' ? 'id' : 'username';
+  // 搜索范围：id / email / username（其他值一律回落到用户名）
+  const rawIn = String(req.query.in);
+  const inField = rawIn === 'id' || rawIn === 'email' ? rawIn : 'username';
   const orderSql = String(req.query.order).toLowerCase() === 'desc' ? 'DESC' : 'ASC';
 
   const where = [];
@@ -871,6 +873,9 @@ app.get('/api/admin/users', adminOnly, rateLimit('admin-users', 120, 60 * 1000),
       const num = parseInt(keyword, 10);
       where.push('u.id = ?');
       params.push(Number.isFinite(num) ? num : -1);
+    } else if (inField === 'email') {
+      where.push('u.email LIKE ?');
+      params.push('%' + keyword + '%');
     } else {
       where.push('u.username LIKE ?');
       params.push('%' + keyword + '%');
@@ -916,17 +921,17 @@ app.post('/api/admin/users', adminOnly, rateLimit('admin-user-new', 20, 60 * 100
   const isAdmin = body.is_admin === true || body.is_admin === 1 || body.is_admin === '1' ? 1 : 0;
 
   if (!USERNAME_RE.test(username)) return bad(res, 400, '用户名需为 2-20 位中文、字母、数字或下划线');
-  // 后台建号时邮箱选填；填了就必须合法
-  if (email && !EMAIL_RE.test(email)) return bad(res, 400, '邮箱格式不正确');
+  // 后台建号与前台注册保持一致：邮箱必填。
+  // 当前没有「用户自己补邮箱」的入口（换绑接口返回 403），建号不填就会留下无法找回的账号。
+  if (!email) return bad(res, 400, '请填写邮箱');
+  if (!EMAIL_RE.test(email)) return bad(res, 400, '邮箱格式不正确');
   if (password.length < 6 || password.length > 64) return bad(res, 400, '密码长度需为 6-64 位');
 
   try {
     const [exists] = await pool.execute('SELECT id FROM users WHERE username = ? LIMIT 1', [username]);
     if (exists.length) return bad(res, 409, '该用户名已被注册');
-    if (email) {
-      const [mailTaken] = await pool.execute('SELECT id FROM users WHERE email = ? LIMIT 1', [email]);
-      if (mailTaken.length) return bad(res, 409, '该邮箱已被注册');
-    }
+    const [mailTaken] = await pool.execute('SELECT id FROM users WHERE email = ? LIMIT 1', [email]);
+    if (mailTaken.length) return bad(res, 409, '该邮箱已被注册');
     const hash = await bcrypt.hash(password, 10);
 
     // id 由 insertNewUser 统一分配（id_seq 单调递增），与注册接口共用同一套逻辑
@@ -940,7 +945,7 @@ app.post('/api/admin/users', adminOnly, rateLimit('admin-user-new', 20, 60 * 100
   } catch (err) { next(err); }
 });
 
-/** 修改用户：用户名 / 权限 / 重置密码 */
+/** 修改用户：用户名 / 邮箱 / 权限 / 重置密码（站长账号只能改用户名） */
 app.post('/api/admin/users/:id', adminOnly, rateLimit('admin-user-edit', 40, 60 * 1000), async (req, res, next) => {
   const id = parseInt(req.params.id, 10);
   if (!Number.isFinite(id) || id <= 0) return bad(res, 400, 'id 不合法');
@@ -955,6 +960,13 @@ app.post('/api/admin/users/:id', adminOnly, rateLimit('admin-user-edit', 40, 60 
     if (!USERNAME_RE.test(v)) return bad(res, 400, '用户名需为 2-20 位中文、字母、数字或下划线');
     sets.push('username = ?'); params.push(v);
   }
+  if (has('email')) {
+    const v = String(body.email || '').trim().toLowerCase();
+    if (!v) return bad(res, 400, '邮箱不能为空');
+    if (!EMAIL_RE.test(v)) return bad(res, 400, '邮箱格式不正确');
+    sets.push('email = ?'); params.push(v);
+  }
+
   let nextAdmin = null;
   if (has('is_admin')) {
     nextAdmin = body.is_admin === true || body.is_admin === 1 || body.is_admin === '1' ? 1 : 0;
@@ -975,6 +987,8 @@ app.post('/api/admin/users/:id', adminOnly, rateLimit('admin-user-edit', 40, 60 
     const isRoot = id === 1;
     if (isRoot && nextAdmin === 0) return bad(res, 400, '站长账号不能取消管理员权限');
     if (isRoot && has('password')) return bad(res, 400, '站长账号不能在此修改密码');
+    // 站长邮箱是找回账号的最后凭据，界面已禁用，服务端再拦一次
+    if (isRoot && has('email')) return bad(res, 400, '站长账号的邮箱不能修改');
 
     // 两道保护：不能把自己降级；不能把最后一个管理员降级
     if (nextAdmin === 0) {
@@ -989,7 +1003,11 @@ app.post('/api/admin/users/:id', adminOnly, rateLimit('admin-user-edit', 40, 60 
     console.log('[admin] %s 修改用户 #%d（%s）', req.user.username, id, sets.join(', '));
     res.json({ success: true });
   } catch (err) {
-    if (err && err.code === 'ER_DUP_ENTRY') return bad(res, 409, '该用户名已被占用');
+    if (err && err.code === 'ER_DUP_ENTRY') {
+      const m = String(err.message || '');
+      if (/email/i.test(m)) return bad(res, 409, '该邮箱已被占用');
+      return bad(res, 409, '该用户名已被占用');
+    }
     next(err);
   }
 });

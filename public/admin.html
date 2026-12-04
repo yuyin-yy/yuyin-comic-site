@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数据管理 · 余音的小破站</title>
 <link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/admin.css?v=20261203a">
+<link rel="stylesheet" href="css/admin.css?v=20261204a">
 </head>
 <body class="ad-body">
 
@@ -155,6 +155,7 @@
       <div class="ad-bar">
         <select id="usIn" title="搜索范围">
           <option value="username">按用户名</option>
+          <option value="email">按邮箱</option>
           <option value="id">按 ID</option>
         </select>
         <input type="search" id="usQ" placeholder="输入关键词…" autocomplete="off">
@@ -366,6 +367,7 @@
     </div>
     <div class="ad-dlg-bd">
       <div class="ad-field"><label for="uName">用户名</label><input id="uName" maxlength="20" placeholder="2-20 位中文 / 字母 / 数字"></div>
+      <div class="ad-field"><label for="uMail">邮箱</label><input id="uMail" type="email" maxlength="120" placeholder="用于登录与找回，必填"></div>
       <div class="ad-field"><label for="uPass">密码</label><input id="uPass" type="text" maxlength="64" autocomplete="new-password" placeholder="6-64 位"></div>
       <label class="ad-check"><input type="checkbox" id="uAdmin"> 设为管理员（可进入本后台）</label>
       <div class="ad-hint" id="usDlgHint"></div>
@@ -401,6 +403,6 @@
 <!-- Chart.js 只在后台加载：访客页面保持零依赖，后台换来现成的交互与自适应 -->
 <script src="vendor/chart.umd.min.js"></script>
 <script src="js/ui/chart.js?v=20261130a"></script>
-<script src="js/pages/admin.js?v=20261203a"></script>
+<script src="js/pages/admin.js?v=20261204b"></script>
 </body>
 </html>
