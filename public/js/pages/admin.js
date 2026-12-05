@@ -489,10 +489,17 @@
     return api('/api/admin/logs').then(function (d) {
       // 排序：每日更新日志（update-*.log）排前面，其余（PM2 的 out/err）排后面。
       // 用户来这个页面就是想看「昨晚导入了什么」，不该一进来先看到 PM2 的访问日志。
+      // 排序：每日日志 → 历史归档 → PM2 日志。
+      // update-history.log 也以 update- 开头，必须单独识别，否则会被排到最新一天前面。
+      var rank = function (n) {
+        if (/^update-\d{4}-\d{2}-\d{2}\.log$/.test(n)) return 0;
+        if (n === 'update-history.log') return 1;
+        return 2;
+      };
       logFiles = (d.list || []).slice().sort(function (a, b) {
-        var au = /^update-/.test(a.name) ? 0 : 1;
-        var bu = /^update-/.test(b.name) ? 0 : 1;
-        if (au !== bu) return au - bu;
+        var ra = rank(a.name);
+        var rb = rank(b.name);
+        if (ra !== rb) return ra - rb;
         return b.mtime - a.mtime;
       });
       if (!logFiles.length) {
@@ -508,11 +515,14 @@
       if (still) {
         cur = prev;
       } else {
-        var daily = logFiles.filter(function (f) { return /^update-/.test(f.name); })[0];
+        var daily = logFiles.filter(function (f) { return rank(f.name) === 0; })[0];
         cur = (daily || logFiles[0]).name;
       }
       sel.innerHTML = logFiles.map(function (f) {
-        return '<option value="' + esc(f.name) + '">' + esc(f.name) + '</option>';
+        var label = f.name === 'update-history.log'
+          ? f.name + '（7 天前归档）'
+          : f.name;
+        return '<option value="' + esc(f.name) + '">' + esc(label) + '</option>';
       }).join('');
       sel.value = cur;
       return loadLogContent(cur);

@@ -123,7 +123,8 @@ footer{max-width:1180px;margin:0 auto;padding:0 22px 50px;color:var(--muted);fon
     <a href="#s15">15 · 限流</a>
     <a href="#s16">16 · 归档与删除</a>
     <a href="#s17">17 · 双后端</a>
-    <a href="#s18">18 · 术语表</a>
+    <a href="#s18">18 · 更新日志</a>
+    <a href="#s19">19 · 术语表</a>
   </nav>
 
   <main>
@@ -1133,7 +1134,40 @@ UPDATE comics SET archived = 0 WHERE id IN (...);</code></pre>
   </section>
 
   <section id="s18">
-    <h2><em>18</em>术语表</h2>
+    <h2><em>18</em>更新日志的生命周期</h2>
+    <p class="lead">每天一个文件、只留 7 天、更早并成一个归档 —— 三步决定了你在后台能看到什么。</p>
+
+    <table>
+      <tr><th>阶段</th><th>谁来做</th><th>结果</th></tr>
+      <tr><td>每天 04:30 生成</td><td><code>server_daily_update.sh</code></td><td><code>logs/update-YYYY-MM-DD.log</code>，约 20~50KB</td></tr>
+      <tr><td>列表只显示 7 天</td><td><code>GET /api/admin/logs</code></td><td>更早的文件即使还在磁盘上也不列出</td></tr>
+      <tr><td>7 天前归档</td><td><code>tools/archive_logs.js</code>（每日第 7 步）</td><td>并入 <code>logs/update-history.log</code>，删原文件</td></tr>
+    </table>
+
+    <pre><span class="lang">logs/</span><code>update-2026-11-30.log        ← 最近 7 天，各自独立
+update-2026-12-01.log
+...
+update-2026-12-05.log
+update-history.log           ← 更早的全部在这里（带文件名分隔）
+out.log / err.log / api-*.log ← PM2 的运行日志，不受 7 天规则影响</code></pre>
+
+    <div class="tip">
+      <b>归档是先写后删。</b>只有成功追加到 <code>update-history.log</code> 才会删除原文件，
+      中途失败不会丢日志；脚本可重复执行，已归档过的文件名会被识别并跳过。
+    </div>
+
+    <h3>为什么按「文件名里的日期」判断，而不是修改时间</h3>
+    <p>文件可能被编辑、被复制，<code>mtime</code> 会变；而 <code>update-2026-11-28.log</code>
+      里的日期是确定的事实。归档脚本与接口过滤都以文件名解析出的日期为准。</p>
+
+    <div class="warn">
+      <b>保留窗口含今天：</b>「最近 7 天」= 今天 + 前 6 天。所以 12-05 这天保留的是
+      11-29 起的文件，11-28 会被归入历史。
+    </div>
+  </section>
+
+  <section id="s19">
+    <h2><em>19</em>术语表</h2>
     <table>
       <tr><th>词</th><th>一句话解释</th></tr>
       <tr><td>API</td><td>程序之间约定好的调用入口，你给它参数，它还你数据</td></tr>

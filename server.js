@@ -1138,10 +1138,22 @@ app.get('/api/admin/logs', adminOnly, async (req, res, next) => {
       });
     }
     // 否则列出日志目录下的所有文件（按修改时间倒序）
+    // 每日更新日志只保留最近 7 天：更早的由 tools/archive_logs.js 并入 update-history.log。
+    // 这里再挡一次，避免归档脚本没跑时下拉被历史文件撑长。
+    const keepFrom = new Date();
+    keepFrom.setHours(0, 0, 0, 0);
+    keepFrom.setDate(keepFrom.getDate() - 6);      // 含今天共 7 天
+
     let names = [];
     if (fs.existsSync(LOG_DIR)) {
       names = fs.readdirSync(LOG_DIR)
         .filter((n) => /\.log$/.test(n))
+        .filter((n) => {
+          const m = /^update-(\d{4})-(\d{2})-(\d{2})\.log$/.exec(n);
+          if (!m) return true;                     // 归档文件与 PM2 日志不受限制
+          const day = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+          return day >= keepFrom;
+        })
         .map((n) => {
           const st = fs.statSync(path.join(LOG_DIR, n));
           return { name: n, size: st.size, mtime: st.mtimeMs };

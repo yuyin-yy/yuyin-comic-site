@@ -50,8 +50,15 @@
 
     /* ------------------------- 头部信息 ------------------------- */
     $('#dHeroBg').style.backgroundImage = 'url("' + item.cover + '")';
-    $('#dCover').src = item.cover;
-    $('#dCover').alt = '《' + item.title + '》封面';
+    // 封面可能加载失败：源站图床对少数作品返回 404（本地化也拿不到图）。
+    // 列表卡片有 onerror 兜底，详情页这里也必须兜，否则只剩一个空白灰框。
+    var cover = $('#dCover');
+    cover.onerror = function () {
+      this.onerror = null;                 // 防止占位图再次失败时死循环
+      this.src = 'imgs/placeholder.svg';
+    };
+    cover.src = item.cover;
+    cover.alt = '《' + item.title + '》封面';
     $('#dTitle').textContent = item.title;
     $('#dAuthor').textContent = item.author || '原站未标注';
     $('#dDesc').textContent = item.desc || fallbackDesc(item);
