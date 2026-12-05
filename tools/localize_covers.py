@@ -24,8 +24,12 @@ import json
 import os
 import sys
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+
+# 同目录导入：脚本以 python tools/xxx.py 运行时 sys.path[0] 就是 tools/
+from blacklist import block
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_JSON = os.path.join(ROOT, 'data', 'guazi_comics.json')
@@ -100,6 +104,16 @@ def main():
                 fh.write(body)
             x['cover'] = 'imgs/covers2/%s' % name
             return name
+        except urllib.error.HTTPError as exc:
+            # 404/410 = 源站确实没有这张图，属于永久缺失：
+            # 拉黑，后续不再抓取这部作品（省掉每天 3 秒的无效请求）。
+            # 其他状态码（403/5xx）与超时都是临时问题，不拉黑，下次还会重试。
+            if exc.code in (404, 410):
+                if block(sid, x.get('title'), '封面 HTTP %d' % exc.code):
+                    log('  ! %s 封面 %d，已加入黑名单（后续不再抓取）' % (sid, exc.code))
+            else:
+                log('  ! %s 下载失败 %s（不拉黑，下次重试）' % (sid, exc))
+            return None
         except Exception as exc:  # noqa: BLE001
             log('  ! %s 下载失败 %s' % (sid, exc))
             return None

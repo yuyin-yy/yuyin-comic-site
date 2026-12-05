@@ -27,9 +27,23 @@
 
   function init() {
     var id = YY.param('id');
-    var item = YY.byId(id) || YY.data[0];
+    var item = YY.byId(id);
+
+    // 找不到就明确说「不存在」，不要静默回落成 data[0]：
+    // 被清理的作品（封面永久缺失）和手输错号都会走这里，
+    // 回落会让用户以为点开的是另一部作品。
     if (!item) {
+      document.title = '作品不存在 · 余音的小破站';
       document.body.classList.remove('is-loading');
+      var main = document.querySelector('main');
+      if (main) {
+        main.innerHTML = '<section class="detail-missing-wrap"><div class="container">'
+          + '<div class="detail-missing">'
+          + '<b>作品不存在或已下架</b>'
+          + '<span>编号 ' + (id ? YY.esc(String(id)) : '（未提供）') + ' 的作品没有找到，可能已被清理。</span>'
+          + '<a class="btn btn-dark" href="category.html">去分类页找别的</a>'
+          + '</div></div></section>';
+      }
       return;
     }
 

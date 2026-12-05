@@ -41,6 +41,9 @@ import scrape_guazi as gz  # noqa: E402 复用详情解析（JSON-LD + 章节网
 ROOT = gz.ROOT
 BASE = gz.BASE
 DATA_JSON = os.path.join(ROOT, 'data', 'guazi_comics.json')
+
+# 同目录导入：黑名单里的作品不再抓取
+from blacklist import ids as blocked_ids
 STATE_JSON = os.path.join(ROOT, '.tmp', 'update_state.json')
 BACKUP_JSON = DATA_JSON + '.bak'
 
@@ -281,13 +284,21 @@ def main():
         cards = collect_cards(sess, args.limit)
         log('共拿到 %d 条候选（去重后）' % len(cards))
 
+        # 黑名单：封面永久缺失（404）的作品，列表里再出现也直接跳过
+        blocked = blocked_ids()
+        skip_blocked = 0
         todo = []
         for c in cards:
+            if int(c['srcId']) in blocked:
+                skip_blocked += 1
+                continue
             old = by_src.get(c['srcId'])
             if old is None:
                 todo.append(('new', c, None))
             elif chapter_no(c['chapter']) > chapter_no(old.get('chapter')):
                 todo.append(('update', c, old))
+        if skip_blocked:
+            log('跳过黑名单 %d 部（封面缺失，不再抓取）' % skip_blocked)
         log('需要抓详情：新增 %d 部 / 章节有更新 %d 部'
             % (sum(1 for t in todo if t[0] == 'new'), sum(1 for t in todo if t[0] == 'update')))
 

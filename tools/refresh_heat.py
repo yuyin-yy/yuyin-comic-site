@@ -117,7 +117,11 @@ def main():
     # ② 逐部进详情页取热度
     changed = same = failed = 0
     missing = []
+    blocked = blocked_ids()
     for idx, sid in enumerate(ids, 1):
+        # 黑名单里的作品不再请求详情：它们已从 JSON 移除，取热度没有意义
+        if int(sid) in blocked:
+            continue
         item = by_src.get(str(sid))
         if item is None:
             missing.append(sid)

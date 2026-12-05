@@ -1455,3 +1455,25 @@
   .poem-hint { display: none; }
   .poem-fx { display: none; }
 }
+
+/* 详情页：作品不存在（已下架 / 被清理）时的空态 */
+.detail-missing-wrap {
+  min-height: 52vh;
+  display: flex;
+  align-items: center;
+  padding: 56px 0;
+}
+.detail-missing { text-align: center; width: 100%; }
+.detail-missing b {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.detail-missing span {
+  display: block;
+  margin-bottom: 20px;
+  font-size: 14px;
+  color: var(--muted);
+}
