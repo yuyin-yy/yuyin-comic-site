@@ -562,9 +562,28 @@ curl "http://103.236.89.123:46974/api/me" -H "Authorization: Bearer $TOKEN"</cod
 手机：accept="image/*" 会弹出「照片 / 拍照」
 两者拿到的是同一个 File，走同一条上传链路</code></pre>
 
-    <h3>用户名为什么要审一道</h3>
-    <p>用户名是公开名字，而且「先到先得、全局唯一」—— 一旦被人抢注成辱骂词或「官方客服」，
-      站点就没有替换余地了。图片内容不做审核（产品选择），<b>名字必须过</b>。</p>
+    <h3>用户名与简介都要过词表</h3>
+    <p>两者都是公开可见的自由文本，但风险不同：</p>
+
+    <table>
+      <tr><th>字段</th><th>查什么</th><th>不查什么</th><th>为什么</th></tr>
+      <tr><td>用户名</td><td>违规词、<b>保留名</b></td><td>网址/引流</td>
+        <td>全局唯一、先到先得，被抢注成「官方客服」就没有替换余地</td></tr>
+      <tr><td>简介</td><td>违规词、<b>网址与引流联系方式</b></td><td>保留名</td>
+        <td>「客服」写在简介里很正常；但简介最容易变成广告位</td></tr>
+    </table>
+
+    <p>图片内容不做审核（产品选择），文字必须过。两套后端读的是<b>同一份词表</b>
+      <code>data/name-filter.json</code> —— 各写一套数组迟早漂移，改一次两边同时生效。</p>
+
+    <pre><span class="lang">data/name-filter.json</span><code>deny           违规词（色情 / 辱骂 / 诈骗 / 违法交易）
+reserved       保留名（管理员 / 官方 / 客服 / admin …），只用于用户名
+link_patterns  网址与引流（http:// / www. / 加微信 / vx：…），只用于简介</code></pre>
+
+    <div class="warn">
+      <b>词表读不到时用内置兜底（fail-secure）。</b>宁可多拦几个，也不让审核静默失效 ——
+      这一点 Node 与 Python 的实现保持一致。
+    </div>
 
     <table>
       <tr><th>检查</th><th>例子</th><th>结果</th></tr>
@@ -578,7 +597,7 @@ curl "http://103.236.89.123:46974/api/me" -H "Authorization: Bearer $TOKEN"</cod
 
     <div class="tip">
       <b>不做拼音 / 谐音模糊匹配：</b>误杀一个正常用户，比漏掉一个擦边名字更糟。
-      词表在 <code>lib/moderation.js</code>，可以随时增删，重启即生效；命中时不回显具体是哪个词，避免被用来试探边界。
+      词表改 JSON 即可，重启两个服务生效；命中时不回显具体是哪个词，避免被用来试探边界。
     </div>
 
     <p>接入位置四处：注册、<code>GET /api/check-username</code> 查重（失焦即可提示）、

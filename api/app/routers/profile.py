@@ -15,7 +15,7 @@ import secrets
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from ..core import image
+from ..core import image, moderation
 from ..core.config import PROJECT_ROOT
 from ..core.rate_limit import rate_limit
 from ..core.security import create_token, current_user, verify_password
@@ -45,6 +45,9 @@ def update_profile(body: ProfileIn, user: dict = Depends(current_user)) -> dict:
     # 与 Node 的 hasOwnProperty 语义一致；不能用 `is not None` 判断。
     if "username" in body.model_fields_set and body.username is not None:
         username = body.username.strip()
+        name_check = moderation.check_username(username)
+        if not name_check["ok"]:
+            raise HTTPException(status_code=400, detail=name_check["message"])
         try:
             if users.username_taken(username, exclude_id=uid):
                 raise HTTPException(status_code=409, detail="该用户名已被使用")
@@ -53,7 +56,12 @@ def update_profile(body: ProfileIn, user: dict = Depends(current_user)) -> dict:
         fields["username"] = username
 
     if "bio" in body.model_fields_set:
-        fields["bio"] = (body.bio or "").strip() or None
+        bio = (body.bio or "").strip()
+        # 简介是唯一可自由填写的公开展示文本：词表与引流链接都要过一遍
+        text_check = moderation.check_text(bio)
+        if not text_check["ok"]:
+            raise HTTPException(status_code=400, detail=text_check["message"])
+        fields["bio"] = bio or None
 
     if "birthday" in body.model_fields_set:
         # 空字符串 → None → 写 NULL（DATE 列不接受空串）

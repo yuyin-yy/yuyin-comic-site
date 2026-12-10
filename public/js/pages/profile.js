@@ -323,6 +323,9 @@
       }).catch(function (err) {
         if (err.status === 409) {
           setErr('#pfUsername', err.message);
+        } else if (err.status === 400 && /内容包含|简介不能包含/.test(err.message || '')) {
+          // 简介审核没通过：把提示落到简介字段下，比只弹一个 toast 更清楚
+          setErr('#pfBio', err.message);
         } else if (err.status === 401 || err.status === 403) {
           YY.toast('登录已失效，请重新登录', 'err');
         } else {

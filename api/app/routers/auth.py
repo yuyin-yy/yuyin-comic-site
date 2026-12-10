@@ -14,7 +14,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from ..core import captcha
+from ..core import captcha, moderation
 from ..core.rate_limit import rate_limit
 from ..core.security import create_token, current_user, verify_password
 from ..schemas.auth import EMAIL_PATTERN, USERNAME_PATTERN, LoginIn, RegisterIn, TokenOut
@@ -104,6 +104,11 @@ def check_email(email: str = "") -> dict:
 def register(body: RegisterIn) -> dict:
     username = body.username.strip()
     email = body.email.strip().lower()
+
+    # 格式过了再过词表：保留名与明显违规词不允许注册（与 Node 一致）
+    name_check = moderation.check_username(username)
+    if not name_check["ok"]:
+        raise HTTPException(status_code=400, detail=name_check["message"])
 
     try:
         # 两个冲突分开报，否则用户不知道该改哪一个
