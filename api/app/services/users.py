@@ -135,6 +135,15 @@ def update_profile(user_id: int, fields: Dict[str, Optional[str]]) -> None:
         )
 
 
+def update_avatar(user_id: int, url: Optional[str]) -> None:
+    """只改头像；url 传 None 表示回到默认头像。"""
+    with tx() as c:
+        c.execute(
+            text("UPDATE users SET avatar = :a WHERE id = :id"),
+            {"a": url or None, "id": user_id},
+        )
+
+
 def update_password(user_id: int, raw_password: str) -> None:
     hashed = hash_password(raw_password)
     with tx() as c:

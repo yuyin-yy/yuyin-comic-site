@@ -9,15 +9,26 @@
   - 改用户名会重签 token（旧 token 里是旧名字）；
   - 邮箱换绑返回 403 —— 需要「证明新邮箱是你的」，没有邮件服务前不开放。
 """
-from fastapi import APIRouter, Depends, HTTPException
+import re
+import secrets
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+from ..core import image
+from ..core.config import PROJECT_ROOT
 from ..core.rate_limit import rate_limit
 from ..core.security import create_token, current_user, verify_password
 from ..schemas.auth import PasswordIn, ProfileIn
 from ..services import users
 
 router = APIRouter(tags=["① 站点接口"])
+
+# 与 Node 共用同一个目录：前台切换后端时，已上传的头像不会失效。
+# 静态托管由 Node 的 /avatars/* 提供（FastAPI 只负责写文件）。
+AVATAR_DIR = PROJECT_ROOT / "storage" / "avatars"
+AVATAR_MAX_BYTES = 2 * 1024 * 1024
+_AVATAR_NAME_RE = re.compile(r"^/avatars/([A-Za-z0-9._-]{6,80})$")
 
 
 @router.post(
@@ -64,6 +75,64 @@ def update_profile(body: ProfileIn, user: dict = Depends(current_user)) -> dict:
 
     token = create_token(profile["id"], profile["username"]) if "username" in fields else None
     return {"success": True, "user": profile, "token": token}
+
+
+@router.post(
+    "/api/profile/avatar",
+    summary="上传头像",
+    description="multipart 单文件字段 avatar；只收 JPEG/PNG/WebP，≤2MB，边长 64~4096。",
+    dependencies=[Depends(rate_limit("avatar", 15, 60))],
+)
+def upload_avatar(
+    avatar: UploadFile = File(..., description="图片文件"),
+    user: dict = Depends(current_user),
+) -> dict:
+    uid = int(user["id"])
+
+    # 能拿到 size 就先看，省掉读 2MB 内存
+    if getattr(avatar, "size", None) and avatar.size > AVATAR_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="图片不能超过 2MB")
+
+    data = avatar.file.read(AVATAR_MAX_BYTES + 1)
+    if not data:
+        raise HTTPException(status_code=400, detail="没有收到图片文件")
+    if len(data) > AVATAR_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="图片不能超过 2MB")
+
+    meta = image.inspect(data)
+    if not meta["ok"]:
+        raise HTTPException(status_code=400, detail=meta["message"])
+
+    # 前缀用户 id 便于排查，随机后缀防止猜地址
+    name = "u%d-%s%s" % (uid, secrets.token_hex(8), meta["ext"])
+    target = AVATAR_DIR / name
+
+    try:
+        before = users.load_profile(uid)
+        if not before:
+            raise HTTPException(status_code=401, detail="账户不存在")
+
+        AVATAR_DIR.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+
+        try:
+            users.update_avatar(uid, "/avatars/" + name)
+        except SQLAlchemyError:
+            # 写库失败就把刚写的文件删掉，别留孤儿
+            target.unlink(missing_ok=True)
+            raise
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="数据库不可用，请稍后再试")
+
+    # 旧头像只删本目录内的文件（默认头像、外部地址都不动）
+    old = _AVATAR_NAME_RE.match(before.get("avatar") or "")
+    if old and old.group(1) != name:
+        try:
+            (AVATAR_DIR / old.group(1)).unlink()
+        except OSError:
+            pass
+
+    return {"success": True, "message": "头像已更新", "user": users.load_profile(uid)}
 
 
 @router.post(

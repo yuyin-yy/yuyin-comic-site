@@ -552,6 +552,12 @@ curl "http://103.236.89.123:46974/api/me" -H "Authorization: Bearer $TOKEN"</cod
     <p>文件名形如 <code>u1-a0c008d88a225e51.webp</code>：前缀是用户 id，方便排查；
       8 字节随机串防止被猜地址。上传成功后删除旧文件；若数据库更新失败，刚写的文件也会被删掉，不留孤儿。</p>
 
+    <div class="tip">
+      <b>两套后端写同一个目录。</b>Node 与 FastAPI 的 <code>POST /api/profile/avatar</code>
+      都存到 <code>storage/avatars/</code>，静态访问统一由 Node 的 <code>/avatars/*</code> 提供。
+      所以前台从 Node 切到 Python（或反过来），已上传的头像不会失效。
+    </div>
+
     <pre><span class="lang">手机 / 电脑</span><code>电脑：点击按钮选本地文件，或直接拖到头像上
 手机：accept="image/*" 会弹出「照片 / 拍照」
 两者拿到的是同一个 File，走同一条上传链路</code></pre>
@@ -1152,6 +1158,7 @@ python tools/purge_blocked.py --unblock 38818   # 或直接编辑 data/blacklist
       <tr><td>静态文件</td><td>托管整个 <code>public/</code></td><td>不涉及</td></tr>
       <tr><td>账号体系</td><td><b>前台在用的那份</b></td><td>已补齐同样的一套（备用）</td></tr>
       <tr><td>收藏</td><td><b>全部逻辑</b>，含事件流水</td><td>同样完整，含事件流水</td></tr>
+      <tr><td>头像上传</td><td colspan="2" style="text-align:center">两边同一路径 <code>POST /api/profile/avatar</code>，写同一个 <code>storage/avatars/</code></td></tr>
       <tr><td>漫画数据</td><td>反代转发到 8001</td><td><b>真正的 SQL 查询</b></td></tr>
       <tr><td>后台管理</td><td><b>全部 20+ 接口</b>（含写操作）</td><td>只读两个：概览、用户列表</td></tr>
       <tr><td>数据管线</td><td>不涉及</td><td>导入任务、脚本封装、定时作业</td></tr>

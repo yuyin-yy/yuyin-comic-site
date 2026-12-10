@@ -19,7 +19,7 @@ const rateLimit = require('../lib/rate-limit');
 const { signToken, auth } = require('../lib/security');
 const { loadProfile } = require('../lib/users');
 const { USERNAME_RE } = require('../lib/validate');
-const { checkUsername } = require('../lib/moderation');
+const { checkUsername, checkText } = require('../lib/moderation');
 
 const router = express.Router();
 
@@ -58,6 +58,9 @@ router.post('/api/profile', auth, rateLimit('profile', 30, 60 * 1000), async (re
   if (Object.prototype.hasOwnProperty.call(body, 'bio')) {
     const bio = String(body.bio || '').trim();
     if (bio.length > 50) return bad(res, 400, '简介最多 50 个字');
+    // 简介是唯一可自由填写的公开展示文本，词表与引流链接都要过一遍
+    const textCheck = checkText(bio);
+    if (!textCheck.ok) return bad(res, 400, textCheck.message);
     sets.push('bio = ?');
     params.push(bio || null);
   }
