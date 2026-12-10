@@ -21,6 +21,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'data', 'guazi_comics.json')
 OUT = os.path.join(ROOT, 'public', 'js', 'data.js')
 OUT_DETAIL = os.path.join(ROOT, 'public', 'js', 'data-detail.js')
+# 极小的统计文件：资料页 / 登录页不加载 data.js（600KB+），
+# 但页脚要显示「共收录 N 部」，所以单独给一份只有数字的文件。
+OUT_META = os.path.join(ROOT, 'public', 'js', 'meta.js')
 ID_MAP = os.path.join(ROOT, 'data', 'id_map.json')
 # 后台「归档」的作品 src_id 名单，一行一个。
 # 归档只写数据库，JSON 里仍保留 —— 生成静态数据时要按这个名单剔掉，
@@ -150,6 +153,19 @@ def main():
             '   共计 %d 部作品。 */\n' % len(clean))
     js = head + 'window.COMICS = ' + body + ';\n'
     _atomic_write(OUT, js)
+
+    # 页脚统计：不加载 data.js 的页面靠这个显示作品数
+    latest = ''
+    for x in items:
+        upd = str(x.get('updated') or '')[:10]
+        if upd > latest:
+            latest = upd
+    meta = {'total': len(clean), 'updated': latest}
+    _atomic_write(
+        OUT_META,
+        '/* 站点统计：由 tools/build_data.py 生成，供不加载 data.js 的页面（资料/登录）显示页脚数字。 */\n'
+        'window.YY_META = ' + json.dumps(meta, ensure_ascii=False) + ';\n'
+    )
 
     # 详情包：按 id 索引，只装 desc 与 chs，空条目直接跳过
     detail = {}

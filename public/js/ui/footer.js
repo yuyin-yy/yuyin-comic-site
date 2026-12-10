@@ -19,6 +19,12 @@
     var year = new Date().getFullYear();
 
     host.className = 'site-footer';
+    // 作品数：优先用已加载的 data.js；资料页/登录页不加载它，
+    // 改用 build_data.py 生成的 meta.js（只有一个数字）。两者都没有就显示 —
+    var total = (window.YY_META && window.YY_META.total) ||
+      (YY.data && YY.data.length) || 0;
+    var totalText = total ? total + ' 部' : '—';
+
     host.innerHTML =
       '<div class="container">' +
         '<div class="footer-grid">' +
@@ -28,7 +34,7 @@
               '<span>余音的小破站</span>' +
             '</div>' +
             '<p>个人维护的漫画索引：整理国漫、日漫与韩漫的连载进度、评分与简介，' +
-              '共收录 ' + YY.data.length + ' 部作品。' +
+              '共收录 ' + totalText + '作品。' +
               '本站不存储任何漫画内容，版权归原作者与原平台所有。</p>' +
           '</div>' +
           '<div class="footer-contact">' +
