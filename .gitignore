@@ -34,6 +34,10 @@ api/.venv/
 api/.env
 api/storage/uploads/*
 !api/storage/uploads/.gitkeep
+
+# 用户上传的头像：运行时数据，不进仓库
+storage/avatars/*
+!storage/avatars/.gitkeep
 __pycache__/
 *.pyc
 

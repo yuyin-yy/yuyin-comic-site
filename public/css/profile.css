@@ -71,6 +71,13 @@
   display: block;
 }
 
+/* 拖拽到头像上的提示态 */
+.pf-avatar.is-drop {
+  border-color: var(--accent, #e5323f);
+  box-shadow: 0 0 0 3px rgba(229, 50, 63, 0.16);
+}
+.pf-avatar.is-drop img { opacity: 0.5; }
+
 .pf-avatar-col .pf-hint {
   text-align: center;
   line-height: 1.6;

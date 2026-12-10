@@ -1,6 +1,10 @@
 """① 个人资料：改用户名/简介/生日、改密码、邮箱换绑（占位）。
 
-与 Node 的 routes/profile.js 一一对应：
+与 Node 的 routes/profile.js 对应（**头像上传除外**）：
+  头像涉及 multipart 文件与静态目录，目前只在 Node 侧实现
+  （POST /api/profile/avatar + /avatars/* 托管）。
+  前台仍走 Node，所以不影响使用；若将来把前台切到 Python，需要补这一块。
+
   - 只提交要改的字段，没出现的保持原样；
   - 改用户名会重签 token（旧 token 里是旧名字）；
   - 邮箱换绑返回 403 —— 需要「证明新邮箱是你的」，没有邮件服务前不开放。

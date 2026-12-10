@@ -47,6 +47,9 @@
     var elUser = $('#pfUsername');
     var elMail = $('#pfEmail');
     var elAvatar = $('#pfAvatar');
+    var elAvatarBox = $('#pfAvatarBox');
+    var elAvatarBtn = $('#pfAvatarBtn');
+    var elAvatarFile = $('#pfAvatarFile');
     var elBirth = $('#pfBirthday');
     var birthField = $('#pfBirthField');
     var birthTrigger = $('#pfBirthTrigger');
@@ -330,6 +333,99 @@
         btnSave.textContent = '保存修改';
       });
     });
+
+    /* ------------------------- 换头像 -------------------------
+       电脑：点按钮选本地文件，也可以把图片拖到头像上。
+       手机：accept=image/* 会直接弹出「照片 / 拍照」，拿到的是同一份 File。
+       服务端还会再验一次文件头和尺寸，前端的检查只是为了让提示更快。 */
+    var AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+    var AVATAR_MAX = 2 * 1024 * 1024;
+
+    function uploadAvatar(file) {
+      if (!file) return;
+      if (AVATAR_TYPES.indexOf(file.type) < 0) {
+        YY.toast('只支持 JPG、PNG、WebP 图片', 'err');
+        return;
+      }
+      if (file.size > AVATAR_MAX) {
+        YY.toast('图片不能超过 2MB', 'err');
+        return;
+      }
+
+      var prevSrc = elAvatar.src;
+      var preview = URL.createObjectURL(file);
+      elAvatar.src = preview;              // 先本地预览，等待期间也有反馈
+
+      elAvatarBtn.disabled = true;
+      elAvatarBtn.textContent = '上传中…';
+
+      var fd = new FormData();
+      fd.append('avatar', file);
+
+      // 不能走 api() 封装：它会强制 Content-Type: application/json
+      fetch(YY.api + '/api/profile/avatar', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + YY.user.token() },
+        body: fd
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (d) {
+          if (res.ok) return d;
+          var err = new Error(d.message || ('上传失败（HTTP ' + res.status + '）'));
+          err.status = res.status;
+          throw err;
+        });
+      }).then(function (d) {
+        if (d.user) {
+          YY.user.saveProfile(d.user);
+          elAvatar.src = d.user.avatar;    // 文件名带随机串，不需要加时间戳
+        }
+        // 导航栏的头像是渲染时读的缓存，换完要重绘一次
+        if (YY.nav && YY.nav.render) YY.nav.render();
+        YY.toast('头像已更新', 'ok');
+      }).catch(function (err) {
+        elAvatar.src = prevSrc;
+        if (err.status === 401) {
+          YY.toast('登录已失效，请重新登录', 'err');
+        } else {
+          YY.toast(err.message || '上传失败', 'err');
+        }
+      }).then(function () {
+        URL.revokeObjectURL(preview);
+        elAvatarBtn.disabled = false;
+        elAvatarBtn.textContent = '更换头像';
+      });
+    }
+
+    if (elAvatarBtn && elAvatarFile) {
+      elAvatarBtn.addEventListener('click', function () { elAvatarFile.click(); });
+
+      elAvatarFile.addEventListener('change', function () {
+        var file = this.files && this.files[0];
+        this.value = '';                   // 清空，允许再选同一张
+        uploadAvatar(file);
+      });
+
+      // 桌面端拖拽：拖到头像上就能换
+      if (elAvatarBox) {
+        ['dragenter', 'dragover'].forEach(function (evt) {
+          elAvatarBox.addEventListener(evt, function (e) {
+            e.preventDefault();
+            elAvatarBox.classList.add('is-drop');
+          });
+        });
+        ['dragleave', 'drop'].forEach(function (evt) {
+          elAvatarBox.addEventListener(evt, function (e) {
+            e.preventDefault();
+            elAvatarBox.classList.remove('is-drop');
+          });
+        });
+        elAvatarBox.addEventListener('drop', function (e) {
+          var dt = e.dataTransfer;
+          var file = dt && dt.files && dt.files[0];
+          if (file) uploadAvatar(file);
+        });
+      }
+    }
 
     /* ------------------------- 修改密码 ------------------------- */
     var pwdForm = $('#pfPwdForm');

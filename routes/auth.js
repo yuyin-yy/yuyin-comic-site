@@ -14,6 +14,7 @@ const { signToken, auth } = require('../lib/security');
 const { makeCaptcha, captchaSvg, verifyCaptcha, CAPTCHA_TTL } = require('../lib/captcha');
 const { insertNewUser, loadProfile } = require('../lib/users');
 const { USERNAME_RE, EMAIL_RE } = require('../lib/validate');
+const { checkUsername } = require('../lib/moderation');
 
 const router = express.Router();
 
@@ -34,6 +35,15 @@ router.get('/api/check-username', rateLimit('check-username', 60, 60 * 1000), as
     return res.json({
       success: true, available: false, reason: 'invalid',
       message: '用户名需为 2-20 位中文、字母、数字或下划线'
+    });
+  }
+
+  // 词表命中时直接告诉前端「不可用」，失焦查重就能提示，不用等提交才被打回
+  const nameCheck = checkUsername(username);
+  if (!nameCheck.ok) {
+    return res.json({
+      success: true, available: false, reason: 'blocked',
+      message: nameCheck.message
     });
   }
   try {
@@ -75,6 +85,9 @@ router.post('/api/register', rateLimit('register', 10, 60 * 1000), async (req, r
   if (!USERNAME_RE.test(username)) {
     return bad(res, 400, '用户名需为 2-20 位中文、字母、数字或下划线');
   }
+
+  const nameCheck = checkUsername(username);
+  if (!nameCheck.ok) return bad(res, 400, nameCheck.message);
   if (!EMAIL_RE.test(email)) {
     return bad(res, 400, '邮箱格式不正确');
   }

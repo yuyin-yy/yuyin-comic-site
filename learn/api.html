@@ -221,7 +221,7 @@ GET /api/comics?tag=恋爱      ← 查询参数：我要「符合条件的一�
       </tr>
       <tr>
         <td><span class="badge write">写入</span>账号/收藏</td>
-        <td><code>GET /api/captcha</code><br><code>POST /api/register</code><br><code>POST /api/login</code><br><code>GET /api/me</code><br><code>POST /api/profile</code><br><code>GET /api/favs</code><br><code>POST /api/favs/sync</code></td>
+        <td><code>GET /api/captcha</code><br><code>POST /api/register</code><br><code>POST /api/login</code><br><code>GET /api/me</code><br><code>POST /api/profile</code><br><code>POST /api/profile/avatar</code><br><code>GET /api/favs</code><br><code>POST /api/favs/sync</code></td>
         <td>验证码/注册/登录不用；其余要</td><td>✅ 是</td>
       </tr>
       <tr>
@@ -508,8 +508,14 @@ curl "http://103.236.89.123:46974/api/me" -H "Authorization: Bearer $TOKEN"</cod
        ├→ 返回最新 user（改用户名时附带新 token）
        └→ 前端覆盖缓存 → 追漫页 / 导航栏重绘
 
-头像与邮箱
-  └→ 界面已备好，但按钮与输入框是禁用态
+换头像
+  └→ POST /api/profile/avatar（multipart，字段 avatar）
+       ├→ 前端预检类型与大小 → 本地预览
+       ├→ 服务端验文件头与尺寸 → 写 storage/avatars/
+       └→ 更新 users.avatar，删掉旧文件
+
+邮箱
+  └→ 界面已备好，但输入框是禁用态
        /api/profile/email 直接返回 403，避免「看起来能用、点了才报错」</code></pre>
 
     <h3>生日为什么自绘滚轮</h3>
@@ -526,6 +532,51 @@ curl "http://103.236.89.123:46974/api/me" -H "Authorization: Bearer $TOKEN"</cod
       <b>联动细节：</b>重建日列要等滚动停下（去抖 90ms）再做，
       否则边滚边重建，滚动条位置会被反复重置，手感很差。
     </div>
+
+    <h3>头像上传：三道校验</h3>
+    <p>头像文件存在 <code>storage/avatars/</code>，由 Node 以 <code>/avatars/*</code> 托管，
+      <b>不放进 <code>public/</code></b> —— 那是构建产物目录，混进用户上传会越攒越乱，也不利于单独备份。</p>
+
+    <table>
+      <tr><th>层</th><th>做什么</th><th>为什么</th></tr>
+      <tr><td>前端</td><td>看 <code>File.type</code> 与大小，立即提示</td><td>只为反馈快，<b>不作为安全依据</b></td></tr>
+      <tr><td>文件头</td><td>读前 12 字节判断 JPEG / PNG / WebP</td><td>扩展名与 Content-Type 都能伪造</td></tr>
+      <tr><td>尺寸</td><td>边长 64 ~ 4096 像素</td><td>太小放大就糊，太大纯占内存</td></tr>
+    </table>
+
+    <div class="warn">
+      <b>为什么排除 SVG 与 GIF：</b>SVG 允许内嵌 <code>&lt;script&gt;</code>，被当图片直出就是 XSS；
+      GIF 动图对头像没有意义，还会让体积与解码开销失控。
+    </div>
+
+    <p>文件名形如 <code>u1-a0c008d88a225e51.webp</code>：前缀是用户 id，方便排查；
+      8 字节随机串防止被猜地址。上传成功后删除旧文件；若数据库更新失败，刚写的文件也会被删掉，不留孤儿。</p>
+
+    <pre><span class="lang">手机 / 电脑</span><code>电脑：点击按钮选本地文件，或直接拖到头像上
+手机：accept="image/*" 会弹出「照片 / 拍照」
+两者拿到的是同一个 File，走同一条上传链路</code></pre>
+
+    <h3>用户名为什么要审一道</h3>
+    <p>用户名是公开名字，而且「先到先得、全局唯一」—— 一旦被人抢注成辱骂词或「官方客服」，
+      站点就没有替换余地了。图片内容不做审核（产品选择），<b>名字必须过</b>。</p>
+
+    <table>
+      <tr><th>检查</th><th>例子</th><th>结果</th></tr>
+      <tr><td>保留名</td><td><code>管理员</code> <code>admin</code> <code>客服</code></td><td>拒绝：属于站点保留名</td></tr>
+      <tr><td>违规词</td><td>辱骂、诈骗、色情、违法交易</td><td>拒绝：包含不适宜的词语</td></tr>
+      <tr><td>绕过写法</td><td><code>管_理_员</code> <code>ＡＤＭＩＮ</code></td><td>归一化后仍被拦下</td></tr>
+      <tr><td>正常名字</td><td><code>正常昵称</code> <code>testuser</code></td><td>通过</td></tr>
+    </table>
+
+    <p>归一化：全角转半角、转小写、去掉零宽字符与分隔符（空格、下划线、连字符、点）。</p>
+
+    <div class="tip">
+      <b>不做拼音 / 谐音模糊匹配：</b>误杀一个正常用户，比漏掉一个擦边名字更糟。
+      词表在 <code>lib/moderation.js</code>，可以随时增删，重启即生效；命中时不回显具体是哪个词，避免被用来试探边界。
+    </div>
+
+    <p>接入位置四处：注册、<code>GET /api/check-username</code> 查重（失焦即可提示）、
+      个人资料改名、后台新建 / 编辑用户。</p>
 
     <h3>为什么邮箱换绑先不开放</h3>
     <p>换邮箱涉及「证明这个新邮箱确实是你的」，通常需要往新邮箱发一封带验证码的邮件。

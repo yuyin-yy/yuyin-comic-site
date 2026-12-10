@@ -6,15 +6,46 @@
 
 const express = require('express');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
+const fs = require('fs');
+const fsp = fs.promises;
+const path = require('path');
+const multer = require('multer');
 
 const pool = require('../lib/db');
+const imageMeta = require('../lib/imageMeta');
 const { bad } = require('../lib/http');
 const rateLimit = require('../lib/rate-limit');
 const { signToken, auth } = require('../lib/security');
 const { loadProfile } = require('../lib/users');
 const { USERNAME_RE } = require('../lib/validate');
+const { checkUsername } = require('../lib/moderation');
 
 const router = express.Router();
+
+/* 头像文件放 storage/avatars，不进 public：
+   1) public 是构建产物目录，混进用户上传会越攒越乱；
+   2) 独立目录更方便单独备份、单独设缓存头；
+   3) 静态托管由 server.js 挂 /avatars 前缀。 */
+const AVATAR_DIR = path.join(__dirname, '..', 'storage', 'avatars');
+const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+
+/* 内存接收：先在内存里验文件头，合格才落盘。
+   直接存盘再验的话，目录里会留下一堆被拒绝的垃圾文件。 */
+const uploadAvatar = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: AVATAR_MAX_BYTES, files: 1 }
+  // 刻意不写 fileFilter：Content-Type 由客户端决定，既可能伪造、
+  // 也可能因为浏览器/手机文件管理器不标准而把合法图片标成 octet-stream。
+  // 是否真是图片，统一由 imageMeta 读文件头判断。
+});
+
+/** 从 /avatars/xxx 反推出磁盘路径；不是本目录的返回 null（防目录穿越） */
+function avatarPath(url) {
+  const m = /^\/avatars\/([A-Za-z0-9._-]{6,80})$/.exec(String(url || ''));
+  if (!m) return null;
+  return path.join(AVATAR_DIR, m[1]);
+}
 
 /* ---------------- 修改个人资料 ----------------
    用户名改动会重签 token —— 旧 token 里带着旧名字，不换的话界面会一直显示旧值到过期。 */
@@ -60,6 +91,9 @@ router.post('/api/profile', auth, rateLimit('profile', 30, 60 * 1000), async (re
     if (!USERNAME_RE.test(username)) {
       return bad(res, 400, '用户名需为 2-20 位中文、字母、数字或下划线');
     }
+
+    const nameCheck = checkUsername(username);
+    if (!nameCheck.ok) return bad(res, 400, nameCheck.message);
     // 只在「换成了别人的名字」时报错；改成自己原本的名字应该放行
     const [taken] = await pool.execute(
       'SELECT id FROM users WHERE username = ? AND id <> ? LIMIT 1',
@@ -89,6 +123,59 @@ router.post('/api/profile', auth, rateLimit('profile', 30, 60 * 1000), async (re
     if (err && err.code === 'ER_DUP_ENTRY') return bad(res, 409, '该用户名已被使用');
     next(err);
   }
+});
+
+/* ---------------- 上传头像 ----------------
+   接受 multipart 单文件字段 avatar。
+   只放行 JPEG/PNG/WebP，按文件头判断，不信扩展名与 Content-Type。
+   图片内容不做审核（产品决定），只拦「不是图片」与「尺寸不合适」。 */
+router.post('/api/profile/avatar', auth, rateLimit('avatar', 15, 60 * 1000), (req, res, next) => {
+  uploadAvatar.single('avatar')(req, res, async (err) => {
+    if (err) {
+      if (err.code === 'LIMIT_FILE_SIZE') return bad(res, 413, '图片不能超过 2MB');
+      if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
+        return bad(res, 400, '一次只能上传一张图片');
+      }
+      return bad(res, 400, '上传失败：' + (err.message || '请换一张图片'));
+    }
+    if (!req.file || !req.file.buffer || !req.file.buffer.length) {
+      return bad(res, 400, '没有收到图片文件');
+    }
+
+    const meta = imageMeta.inspect(req.file.buffer);
+    if (!meta.ok) return bad(res, 400, meta.message);
+
+    // 名字里带用户 id 便于排查，随机后缀防止猜地址
+    const name = 'u' + req.user.id + '-' + crypto.randomBytes(8).toString('hex') + meta.ext;
+    const full = path.join(AVATAR_DIR, name);
+
+    try {
+      const before = await loadProfile(req.user.id);
+      if (!before) return bad(res, 401, '账户不存在');
+
+      await fsp.mkdir(AVATAR_DIR, { recursive: true });
+      await fsp.writeFile(full, req.file.buffer);
+
+      try {
+        await pool.execute('UPDATE users SET avatar = ? WHERE id = ?', ['/avatars/' + name, req.user.id]);
+      } catch (dbErr) {
+        // 更新失败就把刚写的文件删掉，别留孤儿文件
+        fsp.unlink(full).catch(() => {});
+        throw dbErr;
+      }
+
+      // 旧头像只删本目录内的文件（默认头像、外部地址都不动）
+      const old = avatarPath(before.avatar);
+      if (old && old !== full) fsp.unlink(old).catch(() => {});
+
+      const user = await loadProfile(req.user.id);
+      console.log('[profile] %s 更新头像 %s（%dx%d %s）',
+        req.user.username, name, meta.width, meta.height, meta.kind);
+      res.json({ success: true, message: '头像已更新', user });
+    } catch (e) {
+      next(e);
+    }
+  });
 });
 
 /* ---------------- 修改密码 ----------------

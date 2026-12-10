@@ -34,14 +34,16 @@
       <div class="container">
         <form class="pf-card" id="pfForm" novalidate>
 
-          <!-- 左：头像（本轮仅完成界面，上传能力后续开放） -->
+          <!-- 左：头像（点击选图上传；手机端会打开相册） -->
           <div class="pf-avatar-col">
-            <div class="pf-avatar">
+            <div class="pf-avatar" id="pfAvatarBox">
               <img id="pfAvatar" src="imgs/offen/blblfmj.webp" alt="当前头像" width="104" height="104">
             </div>
-            <button type="button" class="btn btn-ghost btn-sm" id="pfAvatarBtn" disabled
-              title="头像上传功能开发中">更换头像</button>
-            <p class="pf-hint">头像上传即将开放，<br>当前使用站内默认头像。</p>
+            <button type="button" class="btn btn-ghost btn-sm" id="pfAvatarBtn">更换头像</button>
+            <!-- accept 用 image/* 而不是枚举三种：部分手机的文件选择器不认多个 MIME，
+                 会直接灰掉相册入口。格式真正由前端预检 + 后端文件头判断。 -->
+            <input type="file" id="pfAvatarFile" accept="image/*" hidden>
+            <p class="pf-hint">支持 JPG / PNG / WebP，不超过 2MB。<br>手机上点击会打开相册，也可拖拽到头像上。</p>
           </div>
 
           <!-- 右：资料表单 -->

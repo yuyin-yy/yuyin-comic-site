@@ -102,6 +102,16 @@ app.get(Object.keys(LEGACY_ROUTES), (req, res) => {
   res.redirect(301, to + qs);
 });
 
+// 用户头像：独立目录，不混进 public。
+// 文件名带 8 字节随机后缀，内容永不变化，可以放心长缓存。
+const AVATAR_DIR = path.join(__dirname, 'storage', 'avatars');
+try { fs.mkdirSync(AVATAR_DIR, { recursive: true }); } catch (e) { /* 权限问题交给上传时报错 */ }
+app.use('/avatars', express.static(AVATAR_DIR, {
+  maxAge: '30d',
+  immutable: true,
+  fallthrough: true
+}));
+
 // 静态站点
 app.use(express.static(path.join(__dirname, 'public'), {
   extensions: ['html'],
@@ -118,6 +128,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
 /* ---------------- 工具 ---------------- */
 // 格式规则统一由 lib/validate 提供，避免这里和 routes 里各写一套导致不一致
 const { USERNAME_RE, EMAIL_RE } = require('./lib/validate');
+const { checkUsername } = require('./lib/moderation');
 
 /* ---------------- 追漫清单（账号级收藏） ---------------- */
 // 单次请求最多同步的条目数，防止刷接口
@@ -921,6 +932,8 @@ app.post('/api/admin/users', adminOnly, rateLimit('admin-user-new', 20, 60 * 100
   const isAdmin = body.is_admin === true || body.is_admin === 1 || body.is_admin === '1' ? 1 : 0;
 
   if (!USERNAME_RE.test(username)) return bad(res, 400, '用户名需为 2-20 位中文、字母、数字或下划线');
+  const ncNew = checkUsername(username);
+  if (!ncNew.ok) return bad(res, 400, ncNew.message);
   // 后台建号与前台注册保持一致：邮箱必填。
   // 当前没有「用户自己补邮箱」的入口（换绑接口返回 403），建号不填就会留下无法找回的账号。
   if (!email) return bad(res, 400, '请填写邮箱');
@@ -958,6 +971,8 @@ app.post('/api/admin/users/:id', adminOnly, rateLimit('admin-user-edit', 40, 60 
   if (has('username')) {
     const v = String(body.username || '').trim();
     if (!USERNAME_RE.test(v)) return bad(res, 400, '用户名需为 2-20 位中文、字母、数字或下划线');
+    const ncEdit = checkUsername(v);
+    if (!ncEdit.ok) return bad(res, 400, ncEdit.message);
     sets.push('username = ?'); params.push(v);
   }
   if (has('email')) {
