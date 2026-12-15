@@ -42,6 +42,12 @@ const { signToken, auth, isAdminUser, adminOnly } = require('./lib/security');
 const { insertNewUser, loadProfile } = require('./lib/users');
 
 const app = express();
+
+// 反代信任：只信任本机 loopback（cloudflared 隧道连进来是 127.0.0.1）。
+// 公网直连（NAT 46974 → 3000）的 remoteAddress 是公网 IP，不会信任它带来的
+// X-Forwarded-For，所以直连用户无法伪造来源绕过限流。
+// 没有这一行，走 Tunnel 时 limiter 看到的所有用户都是 127.0.0.1，全站共用一个桶。
+app.set('trust proxy', 'loopback');
 // 启动时探测一次，不阻塞静态站点
 (async () => {
   try {

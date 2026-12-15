@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FreeRTOS 系统学习手册 · STM32F103 手表工程实战</title>
+<style>
+:root {
+  --bg: #f4f7fb;
+  --panel: #ffffff;
+  --panel-2: #f8fafc;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #2563eb;
+  --accent-2: #0ea5e9;
+  --accent-soft: #eff6ff;
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --green: #059669;
+  --green-soft: #ecfdf5;
+  --amber: #b45309;
+  --amber-soft: #fffbeb;
+  --red: #b91c1c;
+  --red-soft: #fef2f2;
+  --purple: #7c3aed;
+  --purple-soft: #f5f3ff;
+  --shadow: 0 8px 30px rgba(15, 23, 42, .06);
+  --sidebar-w: 292px;
+}
+html[data-theme="dark"] {
+  --bg: #0b1220;
+  --panel: #111a2e;
+  --panel-2: #0e1628;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #243247;
+  --accent: #60a5fa;
+  --accent-2: #38bdf8;
+  --accent-soft: #172554;
+  --code-bg: #060b16;
+  --code-text: #dbe6f5;
+  --green: #34d399;
+  --green-soft: #06281f;
+  --amber: #fbbf24;
+  --amber-soft: #2a1e05;
+  --red: #f87171;
+  --red-soft: #2b0d0d;
+  --purple: #a78bfa;
+  --purple-soft: #1e1238;
+  --shadow: 0 8px 30px rgba(0, 0, 0, .35);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 20px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  line-height: 1.82;
+  font-size: 15.5px;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+#progress {
+  position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  z-index: 100; transition: width .1s linear;
+}
+.sidebar {
+  position: fixed; left: 0; top: 0; bottom: 0; width: var(--sidebar-w);
+  background: var(--panel); border-right: 1px solid var(--border);
+  overflow-y: auto; padding: 22px 16px 40px; z-index: 50;
+}
+.brand { font-weight: 800; font-size: 1.05rem; letter-spacing: .2px; margin: 0 6px 4px; }
+.brand span { color: var(--accent); }
+.sub-brand { color: var(--muted); font-size: .78rem; margin: 0 6px 16px; }
+.side-tools { display: flex; gap: 8px; margin-bottom: 12px; }
+.search {
+  flex: 1; width: 100%; padding: 8px 10px; border-radius: 9px;
+  border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+  font-size: .83rem; outline: none;
+}
+.search:focus { border-color: var(--accent); }
+.icon-btn {
+  border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+  border-radius: 9px; padding: 8px 10px; cursor: pointer; font-size: .85rem;
+}
+.icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+.nav-title { font-size: .72rem; color: var(--muted); letter-spacing: 1.5px; margin: 14px 8px 6px; }
+.nav a {
+  display: block; padding: 6px 10px; border-radius: 8px; color: var(--text);
+  font-size: .86rem; margin: 2px 0; border-left: 3px solid transparent;
+}
+.nav a:hover { background: var(--accent-soft); text-decoration: none; }
+.nav a.active { background: var(--accent-soft); color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+.nav a.hide { display: none; }
+main { margin-left: var(--sidebar-w); min-width: 0; }
+.hero {
+  padding: 54px 46px 40px;
+  background:
+    radial-gradient(900px 380px at 85% -10%, rgba(56,189,248,.20), transparent 60%),
+    radial-gradient(700px 320px at 10% 0%, rgba(37,99,235,.18), transparent 60%),
+    var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.eyebrow { color: var(--accent); font-weight: 700; letter-spacing: 2px; font-size: .78rem; }
+.hero h1 { font-size: clamp(1.8rem, 3.4vw, 2.65rem); margin: 12px 0 10px; line-height: 1.25; }
+.hero p { color: var(--muted); max-width: 760px; margin: 0 0 18px; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge {
+  font-size: .78rem; padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  font-weight: 600;
+}
+.content { padding: 34px 46px 80px; max-width: 1120px; }
+section { margin-bottom: 34px; scroll-margin-top: 18px; }
+h2 {
+  font-size: 1.55rem; margin: 42px 0 14px; padding-bottom: 10px;
+  border-bottom: 2px solid var(--border); line-height: 1.35;
+}
+h2 .no {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 34px; height: 34px; border-radius: 10px; margin-right: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff; font-size: .95rem; vertical-align: 3px;
+}
+h3 { font-size: 1.15rem; margin: 26px 0 10px; }
+h4 { font-size: 1rem; margin: 18px 0 8px; color: var(--accent); }
+p { margin: 9px 0; }
+ul, ol { padding-left: 1.4em; margin: 8px 0; }
+li { margin: 4px 0; }
+code.inline {
+  font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+  background: var(--panel-2); border: 1px solid var(--border);
+  padding: 1px 6px; border-radius: 6px; font-size: .88em; color: var(--accent);
+}
+.card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+  padding: 20px 22px; margin: 16px 0; box-shadow: var(--shadow);
+}
+.grid { display: grid; gap: 14px; }
+.grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mini {
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+}
+.mini h4 { margin: 0 0 6px; color: var(--text); font-size: .95rem; }
+.mini p { margin: 0; color: var(--muted); font-size: .88rem; }
+.callout {
+  border-radius: 12px; padding: 13px 16px; margin: 14px 0; border: 1px solid var(--border);
+  border-left: 4px solid var(--accent); background: var(--accent-soft);
+}
+.callout strong:first-child { display: block; margin-bottom: 2px; }
+.callout.tip { border-left-color: var(--green); background: var(--green-soft); }
+.callout.warn { border-left-color: var(--amber); background: var(--amber-soft); }
+.callout.danger { border-left-color: var(--red); background: var(--red-soft); }
+.callout.purple { border-left-color: var(--purple); background: var(--purple-soft); }
+.table-wrap { overflow-x: auto; margin: 14px 0; border: 1px solid var(--border); border-radius: 12px; }
+table { border-collapse: collapse; width: 100%; background: var(--panel); font-size: .88rem; }
+th, td { border-bottom: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
+th { background: var(--panel-2); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 55%, transparent); }
+pre {
+  position: relative; background: var(--code-bg); color: var(--code-text);
+  border-radius: 12px; padding: 18px 18px 16px; overflow-x: auto;
+  font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+  font-size: .86rem; line-height: 1.65; margin: 14px 0; border: 1px solid #1e293b;
+}
+pre code { font-family: inherit; background: none; border: none; padding: 0; color: inherit; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px; font-size: .72rem; padding: 3px 8px;
+  border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1;
+  cursor: pointer; opacity: .7;
+}
+.copy-btn:hover { opacity: 1; }
+details {
+  border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px;
+  background: var(--panel); margin: 10px 0;
+}
+summary { cursor: pointer; font-weight: 600; }
+details[open] summary { color: var(--accent); margin-bottom: 6px; }
+.kv { display: grid; grid-template-columns: 170px 1fr; gap: 6px 14px; font-size: .9rem; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.pill { display: inline-block; font-size: .72rem; padding: 2px 8px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); }
+.tag-green { color: var(--green); background: var(--green-soft); border-color: transparent; }
+.tag-amber { color: var(--amber); background: var(--amber-soft); border-color: transparent; }
+.tag-red { color: var(--red); background: var(--red-soft); border-color: transparent; }
+.tag-blue { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+figure { margin: 18px 0; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+figcaption { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 8px; }
+svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.svg-text { fill: var(--text); font-family: "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 13px; }
+.svg-sub { fill: var(--muted); font-size: 11px; }
+.svg-title { fill: var(--text); font-weight: 700; font-size: 14px; }
+.svg-box { fill: var(--panel-2); stroke: var(--border); stroke-width: 1.5; }
+.svg-box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.6; }
+.svg-box-green { fill: var(--green-soft); stroke: var(--green); stroke-width: 1.6; }
+.svg-box-amber { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.6; }
+.svg-line { stroke: var(--muted); stroke-width: 1.6; fill: none; marker-end: url(#arrow); }
+.svg-line-accent { stroke: var(--accent); stroke-width: 1.8; fill: none; marker-end: url(#arrow); }
+.checklist li { list-style: none; position: relative; padding-left: 6px; }
+.checklist li::before { content: "✓"; color: var(--green); font-weight: 800; margin-right: 8px; }
+.roadmap { counter-reset: step; }
+.roadmap .step { position: relative; padding: 12px 16px 12px 58px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; margin: 10px 0; }
+.roadmap .step::before {
+  counter-increment: step; content: counter(step);
+  position: absolute; left: 14px; top: 13px; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: .8rem;
+}
+.qa summary { font-size: .93rem; }
+.qa p { margin: 4px 0; font-size: .9rem; color: var(--muted); }
+footer { border-top: 1px solid var(--border); color: var(--muted); font-size: .82rem; padding: 20px 46px 40px; }
+#topBtn {
+  position: fixed; right: 22px; bottom: 22px; width: 42px; height: 42px; border-radius: 50%;
+  border: 1px solid var(--border); background: var(--panel); color: var(--accent);
+  font-size: 1.1rem; cursor: pointer; box-shadow: var(--shadow); display: none; z-index: 60;
+}
+#menuBtn { display: none; position: fixed; top: 12px; left: 12px; z-index: 70; }
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 40; }
+@media (max-width: 980px) {
+  .sidebar { transform: translateX(-100%); transition: transform .22s ease; }
+  .sidebar.open { transform: translateX(0); }
+  .overlay.show { display: block; }
+  #menuBtn { display: block; }
+  main { margin-left: 0; }
+  .hero { padding: 64px 22px 28px; }
+  .content { padding: 22px 18px 60px; }
+  .grid.two, .grid.three { grid-template-columns: 1fr; }
+  .kv { grid-template-columns: 1fr; }
+  footer { padding: 18px; }
+}
+@media print {
+  .sidebar, #topBtn, #menuBtn, .copy-btn, #progress { display: none !important; }
+  main { margin-left: 0; }
+  body { background: #fff; font-size: 11pt; }
+  .content { padding: 10pt; max-width: none; }
+  .card, pre, figure, table { break-inside: avoid; }
+  pre { white-space: pre-wrap; word-break: break-word; background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<button id="menuBtn" class="icon-btn" aria-label="打开目录">☰ 目录</button>
+<div class="overlay" id="overlay"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="brand">FreeRTOS <span>学习手册</span></div>
+  <div class="sub-brand">STM32F103 手表工程实战 · V10.3.1</div>
+  <div class="side-tools">
+    <input class="search" id="navSearch" type="search" placeholder="筛选章节…">
+    <button class="icon-btn" id="themeBtn" title="切换深浅色">◐</button>
+  </div>
+  <div class="nav-title">学习路径</div>
+  <nav class="nav" id="nav">
+    <a href="#sec-intro">01 · 导读与学习路线</a>
+    <a href="#sec-why">02 · 为什么需要 RTOS</a>
+    <a href="#sec-map">03 · 内核全局地图与源码结构</a>
+    <a href="#sec-concepts">04 · 任务、调度与状态机</a>
+    <a href="#sec-port">05 · Cortex-M3 移植层深入</a>
+    <a href="#sec-config">06 · FreeRTOSConfig 与任务创建</a>
+    <a href="#sec-ipc">07 · 队列、通知、信号量与临界区</a>
+    <a href="#sec-arch">08 · 本工程架构全解</a>
+    <a href="#sec-pitfalls">09 · 移植实战与踩坑复盘</a>
+    <a href="#sec-memory">10 · 内存与栈分析</a>
+    <a href="#sec-debug">11 · 调试与排错方法</a>
+    <a href="#sec-power">12 · 低功耗、STOP 与 Tickless</a>
+    <a href="#sec-qa">13 · 主机仿真与质量保证</a>
+    <a href="#sec-labs">14 · 动手实验（8 个 Lab）</a>
+    <a href="#sec-quiz">15 · 自测题（含答案）</a>
+    <a href="#sec-ref">16 · API 速查、术语与文件索引</a>
+  </nav>
+</aside>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">EMBEDDED SYSTEMS · RTOS FIELD GUIDE</div>
+  <h1>FreeRTOS 系统学习手册<br><small style="font-size:.58em;font-weight:600;color:var(--muted)">从内核原理到 STM32F103 手表工程实战</small></h1>
+  <p>本手册以当前工作区 <code class="inline">Test_LED</code> 的 STM32F103 智能手表工程为真实案例：FreeRTOS V10.3.1、CMSIS-RTOS V1 封装、Keil MDK/ARMCC 5、STM32CubeMX HAL。既讲清“为什么”，也逐行对照“工程里怎么写”，并复盘移植过程中真实踩过的坑。</p>
+  <div class="badges">
+    <span class="badge">FreeRTOS V10.3.1</span>
+    <span class="badge">CMSIS-RTOS V1</span>
+    <span class="badge">STM32F103xB · Cortex-M3</span>
+    <span class="badge">4 个应用任务</span>
+    <span class="badge">1 kHz Tick</span>
+    <span class="badge">8 KB heap_4</span>
+    <span class="badge">离线可打开</span>
+  </div>
+</header>
+
+<div class="content">
+
+<!-- ============================================================ 01 -->
+<section id="sec-intro">
+  <h2><span class="no">01</span>导读与学习路线</h2>
+  <p>如果你已经会 STM32 裸机（GPIO、定时器、串口、I2C），但没有系统学过 FreeRTOS，这份手册按“概念 → 机制 → 工程实例 → 踩坑 → 调试 → 动手”的顺序组织。每节都尽量给出本工程中的真实文件、真实参数与真实时序，而不是只抄 API 定义。</p>
+
+  <div class="card">
+    <h3 style="margin-top:0">学习目标</h3>
+    <ul class="checklist">
+      <li>说清任务、TCB、栈、优先级、状态、Tick 与调度器的关系；</li>
+      <li>能读懂 Cortex-M3 上 FreeRTOS 的 SVC / PendSV / SysTick 三件套；</li>
+      <li>根据职责、周期、阻塞点划分任务，并估算优先级与栈大小；</li>
+      <li>正确使用队列、任务通知、二值信号量、互斥量与临界区；</li>
+      <li>能把裸机超循环改造成事件驱动多任务，并保持外设时序；</li>
+      <li>会看 SWD 寄存器 / 内存排查卡死、按键饿死、栈溢出与 HardFault。</li>
+    </ul>
+  </div>
+
+  <h3>推荐学习路线</h3>
+  <div class="roadmap">
+    <div class="step"><strong>第 1 天：建立心智模型。</strong>读第 02–04 节，画出“就绪列表、阻塞列表、SysTick 滴答”的关系；能解释为什么 <code class="inline">vTaskDelay</code> 不占用 CPU。</div>
+    <div class="step"><strong>第 2 天：吃透 Cortex-M3 移植层。</strong>读第 05 节，理解 PSP/MSP、PendSV 压栈、BASEPRI 与中断优先级数值方向；自己复述一遍上下文切换过程。</div>
+    <div class="step"><strong>第 3 天：配置与任务。</strong>读第 06 节，对照 <code class="inline">FreeRTOSConfig.h</code> 与 <code class="inline">freertos.c</code>；在工程里找到每个任务的入口与栈单位。</div>
+    <div class="step"><strong>第 4 天：任务间通信。</strong>读第 07 节，把工程中的 queue / notification / semaphore / critical section 各找出一个实例，写注释。</div>
+    <div class="step"><strong>第 5 天：架构与移植。</strong>读第 08–09 节，理解为什么这样分任务，以及踩坑是如何被发现和修复的。</div>
+    <div class="step"><strong>第 6 天：调试与低功耗。</strong>读第 10–12 节，用 Keil / ST-Link 实际读取一次任务栈水位与运行状态。</div>
+    <div class="step"><strong>第 7 天：动手输出。</strong>完成第 14 节至少 4 个 Lab，并闭卷完成第 15 节自测题。</div>
+  </div>
+
+  <div class="callout tip"><strong>阅读建议</strong>第一遍通读不必死记 API；重点记住三类问题：<em>谁在什么时候被唤醒？</em>、<em>共享数据由谁、用什么机制保护？</em>、<em>阻塞时 CPU 去了哪里？</em> 这三点贯穿所有 RTOS 代码。</div>
+
+  <div class="callout warn"><strong>关于工程状态</strong>本手册描述的是当前工作区快照：为面包板调试，固件临时设置为 <code class="inline">POWER_BENCH_MODE=1</code>、<code class="inline">OLED_PANEL_SH1106=0</code>（0.96 寸 SSD1306），编译选项临时带 <code class="inline">DEBUG</code>。交付前应恢复的项见第 09 节末尾。</div>
+</section>
+
+<!-- ============================================================ 02 -->
+<section id="sec-why">
+  <h2><span class="no">02</span>为什么需要 RTOS：从裸机超循环到多任务</h2>
+  <p>本工程的原始版本是典型的“前后台系统（超级循环）”：<code class="inline">main()</code> 完成初始化后进入 <code class="inline">while(1)</code>，依次轮询按键、刷新 OLED、处理页面状态；中断只做最少的事。它在功能简单时很可靠，但当功能膨胀到 20+ 页面、游戏、姿态解算、电池管理时，问题会越来越明显。</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>维度</th><th>裸机超循环</th><th>FreeRTOS 多任务</th></tr></thead>
+      <tbody>
+        <tr><td>执行模型</td><td>单执行流，靠函数调用和标志位隐式协作</td><td>多个独立执行流，各有栈与上下文，由调度器切换</td></tr>
+        <tr><td>响应实时性</td><td>取决于最长的那段函数耗时；刷新整屏时按键要等</td><td>高优先级任务可抢占低优先级任务，响应更确定</td></tr>
+        <tr><td>等待方式</td><td>忙等 / 空循环 / 在函数里 <code class="inline">Delay</code></td><td>任务进入 Blocked 状态让出 CPU，事件或超时再唤醒</td></tr>
+        <tr><td>模块解耦</td><td>页面之间直接函数调用、全局变量满天飞</td><td>任务间通过队列、通知、信号量通信，边界清晰</td></tr>
+        <tr><td>功能嵌套</td><td>菜单 → 页面 → 子页面用函数嵌套，栈深度不可控</td><td>页面变成状态机 / 回调，调用栈浅；数据有独立任务栈</td></tr>
+        <tr><td>功耗管理</td><td>主循环空转或进 WFI，逻辑分散</td><td>可在空闲时统一进入低功耗，配合事件唤醒（本工程采用显式 STOP）</td></tr>
+        <tr><td>复杂度代价</td><td>低</td><td>需要理解调度、优先级、并发与临界区，否则新坑更多</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>把阻塞式页面改成 UiPage 状态机</h3>
+  <p>原工程的每个页面几乎都是 <code class="inline">while (1) { Key = Key_GetNum(); ... }</code> 的无限循环：进入页面相当于“调用进去直到返回”。移植到 RTOS 后，如果把这些无限循环照搬进一个 UI 任务，就会带来三个问题：</p>
+  <ol>
+    <li><strong>只能 1ms 轮询</strong>：空闲时也周期性醒来，无法真正等到“按键或下一次刷新截止时刻”；</li>
+    <li><strong>按键是全局轮询值</strong>：没有事件队列，按键与页面逻辑强耦合；</li>
+    <li><strong>栈深度不可控</strong>：页面互相调用嵌套，最坏路径难估计。</li>
+  </ol>
+  <p>因此本工程把每个页面抽象成 <code class="inline">UiPage</code> 回调集合，由 UI 任务统一调度桌面状态机，并让 UI 任务阻塞在按键队列上。<strong>注意：RTOS 下“阻塞式循环”不是禁止，关键是阻塞点必须用 OS 提供的阻塞 API，而不是忙等。</strong></p>
+</section>
+
+<!-- ============================================================ 03 -->
+<section id="sec-map">
+  <h2><span class="no">03</span>FreeRTOS 内核全局地图与源码结构</h2>
+  <p>FreeRTOS 采用极小内核设计：调度、任务、队列、信号量等都在少数几个 C 文件里；与硬件强相关的上下文切换在一个 <code class="inline">port.c</code> 与 <code class="inline">portmacro.h</code> 中；内存分配策略放在 <code class="inline">heap_x.c</code>，可按需替换。</p>
+
+  <div class="grid two">
+    <div class="mini"><h4>核心调度</h4><p><code class="inline">tasks.c</code>：任务创建/删除、就绪列表、延时列表、调度器启动、时间片与空闲任务。</p></div>
+    <div class="mini"><h4>任务间通信</h4><p><code class="inline">queue.c</code>：队列、二值/计数信号量、互斥量（基于队列实现）；<code class="inline">event_groups.c</code>、<code class="inline">stream_buffer.c</code> 可选。</p></div>
+    <div class="mini"><h4>软件定时器</h4><p><code class="inline">timers.c</code>：需 <code class="inline">configUSE_TIMERS=1</code> 才启用；本工程未启用（默认 0）。</p></div>
+    <div class="mini"><h4>列表与内存</h4><p><code class="inline">list.c</code> 双向链表用于就绪/延时/等待队列；<code class="inline">heap_4.c</code> 管理 <code class="inline">configTOTAL_HEAP_SIZE</code>。</p></div>
+    <div class="mini"><h4>Cortex-M3 端口</h4><p><code class="inline">portable/RVDS/ARM_CM3/port.c</code>：SVC/PendSV/SysTick 三个异常的处理、寄存器保存恢复、临界区宏。</p></div>
+    <div class="mini"><h4>CMSIS 封装</h4><p><code class="inline">CMSIS_RTOS/cmsis_os.c</code>：把 STM32CubeMX 生成的 <code class="inline">osThreadDef/osThreadCreate/osDelay</code> 映射到原生 FreeRTOS API。</p></div>
+  </div>
+
+  <p>本工程的源码目录对应关系：</p>
+  <pre><code>Middlewares/Third_Party/FreeRTOS/Source/
+├── include/                 # FreeRTOS.h、task.h、queue.h、semphr.h、list.h ...
+├── tasks.c / queue.c / list.c / timers.c / event_groups.c / stream_buffer.c
+├── portable/RVDS/ARM_CM3/   # Keil ARMCC 的 Cortex-M3 移植层
+├── portable/MemMang/heap_4.c# 4号堆：首次适配 + 合并相邻空闲块
+└── CMSIS_RTOS/              # CMSIS-RTOS V1 封装（cmsis_os.c / cmsis_os.h）
+
+Core/
+├── Inc/FreeRTOSConfig.h     # 内核裁剪与配置（本手册第 06 节逐项讲）
+├── Inc/freertos.h?          # 无；任务创建在 Core/Src/freertos.c
+├── Src/freertos.c           # MX_FREERTOS_Init + 4 个任务入口函数
+├── Src/ui.c / ui.h          # 事件驱动页面框架（Ui_Run / UiPage）
+└── Src/...                  # 各业务模块：OLED、Key、power、imu 等</code></pre>
+
+  <div class="callout"><strong>阅读源码的顺序</strong>先读 <code class="inline">FreeRTOSConfig.h</code> 确认配置，再读 <code class="inline">freertos.c</code> 看任务如何被创建与入口，之后按业务读各任务主循环（<code class="inline">ui.c</code>、<code class="inline">Key.c</code>、<code class="inline">power.c</code>、<code class="inline">imu.c</code>），最后遇到 API 细节再查 <code class="inline">include/</code> 下的头文件注释。</div>
+</section>
+
+<!-- ============================================================ 04 -->
+<section id="sec-concepts">
+  <h2><span class="no">04</span>任务、调度与状态机</h2>
+
+  <h3>任务是什么？</h3>
+  <p>任务是拥有独立栈、独立上下文（寄存器现场）和优先级的 C 函数，形式为永不返回的死循环：</p>
+  <pre><code>void StartKeyTask(void const *argument)
+{
+    (void)argument;
+    for (;;)
+    {
+        Key_Tick();        /* 每 20ms 扫描一次按键 */
+        osDelay(20);       /* 阻塞 20ms，让出 CPU */
+    }
+}</code></pre>
+  <p>每个任务由<strong>任务控制块（TCB）</strong>、<strong>任务栈</strong>和函数代码组成。TCB 记录任务栈顶指针、优先级、状态列表项、唤醒时间、任务名、通知值等；任务栈保存局部变量、函数调用现场以及被抢占时的寄存器上下文。</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>容易混淆的概念</th><th>含义</th><th>本工程例子</th></tr></thead>
+      <tbody>
+        <tr><td>任务与线程</td><td>FreeRTOS 中 task 就是轻量级线程，共享全局变量/外设，但各自有栈</td><td>uiTask、keyTask、powerTask、imuTask</td></tr>
+        <tr><td>优先级</td><td>数值越大，优先级越高；同一时刻只有最高优先级的就绪任务运行</td><td>keyTask/imuTask 数字优先级 4，高于 uiTask/powerTask 的 3</td></tr>
+        <tr><td>栈（Stack）</td><td>每个任务私有，XTaskCreate 的单位是 <code class="inline">StackType_t</code> 字数（Cortex-M3 为 4 字节）</td><td>uiTask 768 字 = 3072 字节</td></tr>
+        <tr><td>Tick</td><td>周期中断节拍，FreeRTOS 的时间单位；本项目 1000Hz → 1 tick = 1ms</td><td>vTaskDelay(20) 延后 20 个 tick</td></tr>
+        <tr><td>空闲任务 Idle</td><td>调度器启动时自动创建的最低优先级任务，不能阻塞删除</td><td>跑在优先级 0，栈 128 字，静态分配</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>四种任务状态</h3>
+  <figure>
+    <svg viewBox="0 0 880 360" role="img" aria-label="FreeRTOS 任务状态转换图">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"></path>
+        </marker>
+      </defs>
+      <!-- boxes -->
+      <rect x="330" y="28" width="200" height="58" rx="12" class="svg-box-accent"></rect>
+      <text x="430" y="53" text-anchor="middle" class="svg-title">Running 运行</text>
+      <text x="430" y="72" text-anchor="middle" class="svg-sub">占用 CPU 的唯一任务</text>
+
+      <rect x="40" y="145" width="190" height="62" rx="12" class="svg-box"></rect>
+      <text x="135" y="171" text-anchor="middle" class="svg-title">Ready 就绪</text>
+      <text x="135" y="190" text-anchor="middle" class="svg-sub">已就绪，等待被调度</text>
+
+      <rect x="640" y="145" width="210" height="62" rx="12" class="svg-box-green"></rect>
+      <text x="745" y="171" text-anchor="middle" class="svg-title">Blocked 阻塞</text>
+      <text x="745" y="190" text-anchor="middle" class="svg-sub">等队列/信号量/延时/通知</text>
+
+      <rect x="350" y="262" width="200" height="58" rx="12" class="svg-box-amber"></rect>
+      <text x="450" y="287" text-anchor="middle" class="svg-title">Suspended 挂起</text>
+      <text x="450" y="306" text-anchor="middle" class="svg-sub">vTaskSuspend，不参与调度</text>
+
+      <!-- arrows -->
+      <path d="M 330 55 C 250 55, 170 90, 145 143" class="svg-line"></path>
+      <text x="176" y="92" class="svg-text">被抢占/时间片用完</text>
+
+      <path d="M 195 143 C 250 98, 300 75, 328 64" class="svg-line-accent"></path>
+      <text x="215" y="146" class="svg-text">调度器选中</text>
+
+      <path d="M 530 60 C 640 60, 720 100, 742 143" class="svg-line"></path>
+      <text x="566" y="88" class="svg-text">等待事件/延时</text>
+
+      <path d="M 690 143 C 640 96, 580 74, 533 64" class="svg-line-accent"></path>
+      <text x="590" y="150" class="svg-text">事件到达或超时</text>
+
+      <path d="M 430 207 L 430 260" class="svg-line" style="marker-end:none;stroke-dasharray:4 3"></path>
+      <path d="M 450 320 L 450 350 L 130 350 L 130 210" class="svg-line" style="stroke-dasharray:5 4"></path>
+      <text x="455" y="342" class="svg-text">vTaskResume / 超时恢复（回到就绪或阻塞前状态）</text>
+
+      <text x="40" y="20" class="svg-sub">说明：任意状态可被 vTaskSuspend 挂起；本工程实际未使用 Suspended，任务均以 Blocked 等待事件。</text>
+    </svg>
+    <figcaption>图 1 · FreeRTOS 任务状态转换（Cortex-M3 单核同一时刻仅一个 Running）</figcaption>
+  </figure>
+
+  <div class="grid two">
+    <div class="mini"><h4>Running → Blocked</h4><p>调用带超时的阻塞 API：<code class="inline">osDelay()</code>、<code class="inline">xQueueReceive(q, buf, timeout)</code>、<code class="inline">ulTaskNotifyTake(pdTRUE, timeout)</code>、<code class="inline">xSemaphoreTake()</code>。任务被移出就绪列表加入相应等待列表/延时列表，触发一次调度。</p></div>
+    <div class="mini"><h4>Blocked → Ready</h4><p>队列写入、信号量 Give、任务通知 Give、延时到期（SysTick）等事件发生。若新就绪任务优先级高于当前任务，会触发 PendSV 切换。</p></div>
+    <div class="mini"><h4>抢占（Preemption）</h4><p><code class="inline">configUSE_PREEMPTION=1</code>：高优先级任务一旦就绪，当前低优先级任务立即在中断退出时被切换。本工程 imuTask 为 AboveNormal，可在 uiTask 刷屏期间抢占。</p></div>
+    <div class="mini"><h4>时间片（Time Slicing）</h4><p>同优先级就绪任务按 Tick 轮转。<code class="inline">configUSE_TIME_SLICING</code> 未显式关闭，默认 1；本工程 powerTask 与 uiTask 同为 Normal，空闲时会轮转。</p></div>
+  </div>
+
+  <h3>Tick 与时间基准</h3>
+  <p>本工程 <code class="inline">configTICK_RATE_HZ = 1000</code>，即 SysTick 每 1ms 产生一次节拍。SysTick 中断里调用 <code class="inline">xPortSysTickHandler()</code>：递增 <code class="inline">xTickCount</code>、检查延时到期的任务、必要时触发 PendSV。应用代码通过 <code class="inline">xTaskGetTickCount()</code>（在中断中用 <code class="inline">xTaskGetTickCountFromISR()</code>）读取当前 tick。</p>
+
+  <div class="callout warn"><strong>时间比较必须处理回绕</strong><code class="inline">TickType_t</code> 是 32 位无符号数，1kHz 下约 49.7 天回绕。工程里比较时间统一写成 <code class="inline">(uint32_t)(now - last) &gt;= period</code> 或 <code class="inline">(int32_t)(due - now) &lt;= 0</code>，不要写 <code class="inline">now &gt; due</code> 这种直接大小比较，否则回绕时会出错。</div>
+
+  <h3>本工程四个任务各自的“阻塞点”</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>任务</th><th>典型阻塞 API</th><th>何时醒来</th><th>醒来后做什么</th></tr></thead>
+      <tbody>
+        <tr><td>uiTask</td><td><code class="inline">xQueueReceive(keyQueue, &amp;key, WaitMs)</code></td><td>有按键事件；或页面下一 tick 到期；或息屏截止时刻</td><td>处理按键 → 页面状态切换/重绘/执行 tick</td></tr>
+        <tr><td>keyTask</td><td><code class="inline">osDelay(20)</code></td><td>20ms 节拍到期</td><td>调用 Key_Tick() 扫描与消抖，发键值到队列</td></tr>
+        <tr><td>powerTask</td><td><code class="inline">ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(WaitMs))</code></td><td>1s 采样周期到期；或 UI 请求同步采样通知</td><td>采样电池 ADC、滤波、发布快照；同步时 Give 完成信号量</td></tr>
+        <tr><td>imuTask</td><td><code class="inline">ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(...))</code> / <code class="inline">portMAX_DELAY</code></td><td>20ms 采样周期；模式切换通知；STOP 挂起期间等待唤醒通知</td><td>读 MPU6050、姿态解算/手势识别、应答模式命令</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================ 05 -->
+<section id="sec-port">
+  <h2><span class="no">05</span>Cortex-M3 移植层深入：SVC、PendSV 与 SysTick</h2>
+  <p>理解移植层，是区分“会用 API”和“真正明白 RTOS 怎么跑”的分水岭。Cortex-M3 的 FreeRTOS 端口核心只有几件事：用 <strong>SVC</strong> 启动第一个任务，用 <strong>PendSV</strong> 完成任务上下文切换，用 <strong>SysTick</strong> 提供系统节拍，并利用双栈指针（MSP/PSP）隔离中断栈与任务栈。</p>
+
+  <h3>1) 三件套异常</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>异常</th><th>优先级</th><th>作用</th><th>工程中的映射</th></tr></thead>
+      <tbody>
+        <tr><td><strong>SVC</strong>（Supervisor Call）</td><td>最低（15）</td><td><code class="inline">vPortStartFirstTask()</code> 执行 SVC 0 启动调度器，恢复第一个任务的寄存器并从 PSP 返回线程模式</td><td><code class="inline">#define vPortSVCHandler SVC_Handler</code></td></tr>
+        <tr><td><strong>PendSV</strong>（可挂起系统调用）</td><td>最低（15）</td><td>真正的上下文切换：把当前任务 R4–R11 压入其栈，切 PSP，弹出下一个任务上下文</td><td><code class="inline">#define xPortPendSVHandler PendSV_Handler</code></td></tr>
+        <tr><td><strong>SysTick</strong></td><td>最低（15）</td><td>每 1ms 节拍：更新 tick、延时列表、必要时 <code class="inline">portYIELD_FROM_ISR</code>（触发 PendSV）</td><td><code class="inline">#define xPortSysTickHandler SysTick_Handler</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>把 SVC/PendSV/SysTick 都设成最低优先级是刻意为之：中断嵌套时，高优先级外设中断可以抢占它们，PendSV 会被延后到所有高优先级中断处理完再执行，从而避免在中断中切换任务造成不可预期的延迟。这正是“可抢占内核 + 尾链中断”的经典设计。</p>
+
+  <div class="callout"><strong>寄存器保存的分工</strong>Cortex-M3 硬件在进入异常时自动把 R0–R3、R12、LR、PC、xPSR 共 8 个字压到当前栈；FreeRTOS 的 PendSV 只需手动保存/恢复 R4–R11 这 8 个寄存器。若开启浮点（F4/F7 等），还需额外保存 FPU 上下文——STM32F103 无 FPU，<code class="inline">configENABLE_FPU=0</code>。</div>
+
+  <h3>2) MSP 与 PSP：中断栈和任务栈分离</h3>
+  <p>Cortex-M3 有两个栈指针：<strong>MSP（主栈指针）</strong>与 <strong>PSP（进程栈指针）</strong>。本工程启动文件中 <code class="inline">Stack_Size = 0x800</code>（2KB）是 MSP 主栈；调度器启动前主程序使用 MSP，进入中断/异常后也切回 MSP。任务运行时使用各自的 PSP，指向各自的任务栈顶。PendSV 切换的是 PSP，所以每个任务都有独立的调用栈。</p>
+  <pre><code>启动文件 startup_stm32f103xb.s：
+Stack_Size EQU 0x800        ; 2KB，供 main 启动前与所有中断/异常使用
+Heap_Size  EQU 0x400        ; Keil C 库的 heap，与 FreeRTOS 的 8KB heap 完全无关
+
+FreeRTOS 任务栈：由 heap_4 的 ucHeap[8192] 动态切分
+  uiTask    : 768 words × 4B = 3072B
+  keyTask   : 128 words × 4B = 512B
+  powerTask : 256 words × 4B = 1024B
+  imuTask   : 448 words × 4B = 1792B
+Idle 任务：静态分配 128 words = 512B（configMINIMAL_STACK_SIZE）</code></pre>
+
+  <h3>3) 临界区：PRIMASK、BASEPRI 与中断优先级</h3>
+  <p>这是 Cortex-M 移植里最容易踩坑的部分。先记住两个寄存器：</p>
+  <ul>
+    <li><strong>PRIMASK</strong>：置 1 屏蔽所有可屏蔽异常（除了 NMI 和 HardFault），由 <code class="inline">__disable_irq()</code> / <code class="inline">__enable_irq()</code> 操作；</li>
+    <li><strong>BASEPRI</strong>：设置一个阈值，屏蔽“数值 ≥ 阈值”的中断。FreeRTOS 的 <code class="inline">taskENTER_CRITICAL()</code> 就是把 BASEPRI 设为 <code class="inline">configMAX_SYSCALL_INTERRUPT_PRIORITY</code>。</li>
+  </ul>
+  <p>本工程关键配置：</p>
+  <pre><code>configPRIO_BITS                          = 4      ; STM32F103 有 4 位优先级（16 级）
+configLIBRARY_LOWEST_INTERRUPT_PRIORITY  = 15     ; 最低逻辑优先级（数值最大）
+configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY = 5  ; 允许调用 FreeRTOS API 的最高中断优先级
+configMAX_SYSCALL_INTERRUPT_PRIORITY = 5 &lt;&lt; (8-4) = 0x50
+HAL_NVIC_SetPriorityGrouping(NVIC_PRIORITYGROUP_4) ; 4 位全部用作抢占优先级
+
+中断优先级数值方向：数值越小，优先级越高
+  EXTI1/4/9_5  : 优先级 2   (高于 5，不可调用 FreeRTOS FromISR API)
+  TIM2 (HAL)   : 优先级 15  (仅调用 HAL_IncTick，不调用 RTOS API)
+  SysTick      : 优先级 15  (FreeRTOS 内核节拍)
+  PendSV/SVC   : 优先级 15  (内核上下文切换)</code></pre>
+
+  <div class="callout danger"><strong>为什么 taskENTER_CRITICAL() 屏蔽不了 EXTI（优先级 2）</strong><code class="inline">taskENTER_CRITICAL()</code> 把 BASEPRI 设为 0x50，只会屏蔽数值 ≥ 5 的中断；数值 2 的 EXTI 仍能触发并打断临界区。因此，凡是和优先级 2 的 EXTI 共享的变量（例如按键 STOP 唤醒标志 <code class="inline">Key_WakeRequest</code>），不能用普通临界区保护，而要用 PRIMASK 屏蔽全部可屏蔽中断。</div>
+
+  <p>本工程 <code class="inline">Key.c</code> 中的写法值得学习：</p>
+  <pre><code>static inline uint32_t Key_CriticalEnter(void)
+{
+    uint32_t Primask = __get_PRIMASK();
+    __disable_irq();
+    return Primask;
+}
+static inline void Key_CriticalExit(uint32_t Primask)
+{
+    __set_PRIMASK(Primask);   /* 保存并恢复，而不是无条件 __enable_irq() */
+}</code></pre>
+  <p>为什么不直接 <code class="inline">__disable_irq(); ...; __enable_irq();</code>？因为如果调用者本身就在临界区（或内核内部临界区）里，无条件 <code class="inline">__enable_irq()</code> 会提前打开中断，破坏嵌套关系。保存/恢复 PRIMASK 才可安全嵌套。相对的，<code class="inline">taskENTER_CRITICAL()</code> / <code class="inline">taskEXIT_CRITICAL()</code> 内部用嵌套计数维护 BASEPRI，也不应在普通代码里绕过它去直接操作 BASEPRI。</p>
+
+  <h3>4) 一次上下文切换发生了什么</h3>
+  <ol>
+    <li>高优先级任务被唤醒或当前任务调用阻塞 API，内核把当前任务从就绪列表移除（或调整），然后触发 PendSV；</li>
+    <li>进入 PendSV 后，硬件已把 R0–R3、R12、LR、PC、xPSR 压到当前任务栈（PSP），端口代码再压入 R4–R11；</li>
+    <li>把当前任务的 PSP 保存到其 TCB，调用调度器选出最高优先级的就绪任务，加载新任务的 TCB 与 PSP；</li>
+    <li>从新任务栈弹出 R4–R11，异常返回时硬件自动弹出剩余 8 个寄存器，新任务从上次停下的 PC 继续执行；</li>
+    <li>新任务第一次运行则由 SVC 启动流程恢复到任务入口地址，并使用 PSP 进入线程模式。</li>
+  </ol>
+
+  <div class="callout tip"><strong>理解中断优先级的一把尺</strong>所有会调用 FreeRTOS API 的中断（尤其是 <code class="inline">...FromISR</code>）优先级数值必须 ≥ <code class="inline">configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY</code>（本项目 ≥ 5，数字越大优先级越低）。本工程 EXTI 中断服务函数只写一个 <code class="inline">volatile</code> 标志，不调用任何 RTOS API，所以可以放在优先级 2 以保证低功耗唤醒响应。</div>
+</section>
+
+<!-- ============================================================ 06 -->
+<section id="sec-config">
+  <h2><span class="no">06</span>FreeRTOSConfig.h 逐项解读与任务创建</h2>
+  <p><code class="inline">Core/Inc/FreeRTOSConfig.h</code> 是内核和应用之间的“配置契约”。下面是本工程的实际取值与含义；调 RTOS 行为时，第一站永远是这里。</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>配置项</th><th>本工程值</th><th>作用与解释</th></tr></thead>
+      <tbody>
+        <tr><td><code class="inline">configUSE_PREEMPTION</code></td><td>1</td><td>开启抢占式调度：高优先级就绪任务立即抢占低优先级</td></tr>
+        <tr><td><code class="inline">configCPU_CLOCK_HZ</code></td><td><code class="inline">SystemCoreClock</code>（72MHz）</td><td>SysTick 重装值计算依据</td></tr>
+        <tr><td><code class="inline">configTICK_RATE_HZ</code></td><td>1000</td><td>1ms 一个 tick；延迟最小粒度 1ms</td></tr>
+        <tr><td><code class="inline">configMAX_PRIORITIES</code></td><td>7</td><td>可用优先级 0~6（数值越大越高）；CMSIS 映射后 Normal=3、AboveNormal=4</td></tr>
+        <tr><td><code class="inline">configMINIMAL_STACK_SIZE</code></td><td>128 words</td><td>空闲任务栈；Cortex-M3 上 1 word=4B</td></tr>
+        <tr><td><code class="inline">configTOTAL_HEAP_SIZE</code></td><td>8192 字节</td><td>heap_4 管理的动态内存总量，所有动态任务栈+TCB+队列+信号量从这里分配</td></tr>
+        <tr><td><code class="inline">configSUPPORT_STATIC_ALLOCATION</code></td><td>1</td><td>允许静态创建任务/队列；空闲任务采用静态分配（<code class="inline">vApplicationGetIdleTaskMemory</code>）</td></tr>
+        <tr><td><code class="inline">configSUPPORT_DYNAMIC_ALLOCATION</code></td><td>1</td><td>允许 <code class="inline">xTaskCreate</code> 等动态分配（本工程 4 个任务都用动态）</td></tr>
+        <tr><td><code class="inline">configUSE_16_BIT_TICKS</code></td><td>0</td><td>使用 32 位 TickType_t，避免频繁回绕</td></tr>
+        <tr><td><code class="inline">configUSE_MUTEXES</code></td><td>1</td><td>编入互斥量相关代码（工程当前未实际创建 mutex，但保留了能力）</td></tr>
+        <tr><td><code class="inline">configUSE_PORT_OPTIMISED_TASK_SELECTION</code></td><td>1</td><td>用 Cortex-M3 的 CLZ 指令快速选最高优先级任务（要求 MAX_PRIORITIES ≤ 32）</td></tr>
+        <tr><td><code class="inline">configQUEUE_REGISTRY_SIZE</code></td><td>8</td><td>队列注册表条目数（调试器查看用；宏未注册队列也不影响运行）</td></tr>
+        <tr><td><code class="inline">configMAX_TASK_NAME_LEN</code></td><td>16</td><td>任务名最大长度（含结束符）</td></tr>
+        <tr><td><code class="inline">INCLUDE_vTaskDelay</code></td><td>1</td><td><code class="inline">osDelay</code>/<code class="inline">vTaskDelay</code> 可用</td></tr>
+        <tr><td><code class="inline">INCLUDE_vTaskDelayUntil</code></td><td>0</td><td>未编入绝对周期延时 API；本工程用自维护的时间戳实现周期控制</td></tr>
+        <tr><td><code class="inline">INCLUDE_vTaskDelete</code> / <code class="inline">Suspend</code> / <code class="inline">PrioritySet</code></td><td>1</td><td>允许删除、挂起、改优先级（工程目前仅用基础功能）</td></tr>
+        <tr><td><code class="inline">INCLUDE_xTaskGetSchedulerState</code></td><td>1</td><td>让 <code class="inline">Delay_ms</code> 判断调度器是否已启动</td></tr>
+        <tr><td><code class="inline">configUSE_TIMERS</code></td><td>未定义（默认 0）</td><td>未启用软件定时器服务任务；若要用 <code class="inline">xTimerCreate</code> 需设为 1 并定义 TIMER_TASK 参数</td></tr>
+        <tr><td><code class="inline">configCHECK_FOR_STACK_OVERFLOW</code></td><td>未定义（默认 0）</td><td>未开启栈溢出检测；调试阶段建议设为 2 并提供钩子函数</td></tr>
+        <tr><td><code class="inline">configUSE_TRACE_FACILITY</code></td><td>默认 0</td><td>未开启可视化跟踪；要用 <code class="inline">vTaskList()</code> 调优需设为 1</td></tr>
+        <tr><td><code class="inline">configASSERT</code></td><td>条件为 0 时关中断死循环</td><td>参数断言失败立即停机，调试时可在此下断点定位非法 API 调用</td></tr>
+        <tr><td>异常映射宏</td><td>SVC/PendSV/SysTick</td><td><code class="inline">vPortSVCHandler</code>→SVC_Handler、<code class="inline">xPortPendSVHandler</code>→PendSV_Handler、<code class="inline">xPortSysTickHandler</code>→SysTick_Handler</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn"><strong>HAL 时基与 FreeRTOS 节拍是两套时钟</strong>本工程把 SysTick 让给 FreeRTOS（1ms tick），而 HAL 的 <code class="inline">HAL_GetTick()</code> 由 TIM2 1ms 中断维护（<code class="inline">stm32f1xx_hal_timebase_tim.c</code>，优先级 15）。因此在任务里调用 <code class="inline">HAL_Delay()</code> 是忙等 <code class="inline">uwTick</code>，会占满 CPU，不推荐；应用延时统一用 <code class="inline">Delay_ms()</code>（内部在调度器启动后调用 <code class="inline">osDelay</code>）。</div>
+
+  <h3>任务是如何创建的：CMSIS-RTOS V1 封装</h3>
+  <p>CubeMX 生成代码使用 CMSIS-RTOS V1 包装层。<code class="inline">osThreadDef</code> 定义一个静态的任务描述结构，<code class="inline">osThreadCreate</code> 内部调用 <code class="inline">xTaskCreate</code>，并把 CMSIS 的优先级枚举换算成 FreeRTOS 的数字优先级。</p>
+  <pre><code>/* Core/Src/freertos.c：本工程实际写法 */
+osThreadDef(uiTask, StartUiTask, osPriorityNormal, 0, UI_TASK_STACK_WORDS);   /* 768 words */
+uiTaskHandle = osThreadCreate(osThread(uiTask), NULL);
+
+osThreadDef(keyTask, StartKeyTask, osPriorityAboveNormal, 0, 128);            /* 128 words */
+keyTaskHandle = osThreadCreate(osThread(keyTask), NULL);
+
+osThreadDef(powerTask, StartPowerTask, osPriorityNormal, 0, 256);
+powerTaskHandle = osThreadCreate(osThread(powerTask), NULL);
+Power_SetTaskHandle((void *)powerTaskHandle);    /* 供其他任务发送任务通知 */
+
+osThreadDef(imuTask, StartImuTask, osPriorityAboveNormal, 0, IMU_TASK_STACK_WORDS); /* 448 */
+imuTaskHandle = osThreadCreate(osThread(imuTask), NULL);
+Imu_SetTaskHandle((void *)imuTaskHandle);</code></pre>
+
+  <h4>优先级映射（源码依据）</h4>
+  <p>CMSIS-RTOS V1 中枚举值：<code class="inline">osPriorityIdle=-3, Low=-2, BelowNormal=-1, Normal=0, AboveNormal=+1, High=+2, Realtime=+3</code>。包装层公式：<code class="inline">FreeRTOS优先级 = tskIDLE_PRIORITY + (priority - osPriorityIdle)</code>。</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>CMSIS 名称</th><th>CMSIS 数值</th><th>FreeRTOS 数字优先级</th><th>本工程使用</th></tr></thead>
+      <tbody>
+        <tr><td>osPriorityIdle</td><td>-3</td><td>0</td><td>空闲任务</td></tr>
+        <tr><td>osPriorityBelowNormal</td><td>-1</td><td>2</td><td>—</td></tr>
+        <tr><td>osPriorityNormal</td><td>0</td><td>3</td><td>uiTask、powerTask</td></tr>
+        <tr><td>osPriorityAboveNormal</td><td>+1</td><td>4</td><td>keyTask、imuTask</td></tr>
+        <tr><td>osPriorityHigh / Realtime</td><td>+2 / +3</td><td>5 / 6</td><td>—（configMAX_PRIORITIES=7 到 6 为止）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout danger"><strong>栈大小单位陷阱</strong><code class="inline">xTaskCreate</code> 的栈深度参数单位是“字（StackType_t）”，不是字节。本工程 uiTask 768 字约 3KB，而不是 768 字节。在 Cortex-M3（4 字节/字）上换算字节要 ×4。若从其他 RTOS（如某些以字节为单位）迁移，最容易把栈开小 4 倍导致溢出。</div>
+
+  <h3>原生 API 对照</h3>
+  <p>学 FreeRTOS 时建议同时认识原生 API，因为 CMSIS 封装只是薄薄一层：</p>
+  <pre><code>/* CMSIS 写法 */                              /* 原生 FreeRTOS 等价写法 */
+osThreadDef(t, fn, osPriorityNormal, 0, 256);   TaskHandle_t h;
+osThreadCreate(osThread(t), NULL);              xTaskCreate(fn, "t", 256, NULL, 3, &amp;h);
+
+osDelay(20);                                    vTaskDelay(pdMS_TO_TICKS(20));
+
+xQueueReceive(q, &amp;v, pdMS_TO_TICKS(100));       /* 两者相同，CMSIS 未包装队列 */
+ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));   /* 原生 API */
+xSemaphoreTake(sem, pdMS_TO_TICKS(100));        /* 原生 API */</code></pre>
+
+  <h3>调度器的启动过程</h3>
+  <ol>
+    <li><code class="inline">main()</code> 调用 <code class="inline">HAL_Init()</code>、<code class="inline">SystemClock_Config()</code>、<code class="inline">MX_GPIO_Init()</code>；</li>
+    <li><code class="inline">MX_FREERTOS_Init()</code> 创建 4 个任务（此时调度器尚未启动，只是建立 TCB 与就绪列表）；</li>
+    <li><code class="inline">osKernelStart()</code> → <code class="inline">vTaskStartScheduler()</code>：创建空闲任务（静态分配）、初始化 SysTick、执行 SVC 启动第一个最高优先级任务；</li>
+    <li>此后 <code class="inline">main()</code> 永远不会继续执行；所有业务都在任务里运行。</li>
+  </ol>
+  <div class="callout tip"><strong>调度器启动前的限制</strong>任务创建后并不立即运行，直到 <code class="inline">osKernelStart()</code>。在调度器启动前不能调用 <code class="inline">osDelay</code>（会失败/异常），所以本工程 <code class="inline">Delay_ms()</code> 先判断 <code class="inline">xTaskGetSchedulerState()</code>：已启动用 <code class="inline">osDelay</code>，未启动退回忙等；<code class="inline">Timer_GetTick()</code> 在调度器未启动时直接返回 0，避免访问未初始化内核。</div>
+</section>
+
+<!-- ============================================================ 07 -->
+<section id="sec-ipc">
+  <h2><span class="no">07</span>任务间通信：队列、任务通知、信号量与临界区</h2>
+  <p>RTOS 编程的核心工作不是“创建任务”，而是让任务可靠、低延迟地协作。FreeRTOS 提供多种机制，选择原则是：<strong>能不用共享变量就不用；需要传数据用队列；只需要唤醒用任务通知；需要请求/应答用二值信号量；保护外设所有权用互斥量；极短数据保护才用临界区。</strong></p>
+
+  <h3>7.1 队列（Queue）：按键事件从 keyTask 到 uiTask</h3>
+  <p>队列是<strong>按值拷贝</strong>的环形缓冲区：发送方把一个数据项复制进队列，接收方复制出来；队列本身在内核临界区中维护，因此天然线程安全。本工程按键扫描与 UI 解耦就靠它。</p>
+  <pre><code>/* Core/Src/Key.c —— 创建与发布 */
+#define KEY_QUEUE_LENGTH   8U      /* 最多缓存 8 个按键事件 */
+static QueueHandle_t Key_EventQueue;
+
+Key_EventQueue = xQueueCreate(KEY_QUEUE_LENGTH, sizeof(uint8_t));
+
+static void Key_Publish(uint8_t Event)
+{
+    if (Key_EventQueue != NULL)
+    {
+        (void)xQueueSend(Key_EventQueue, &amp;Event, 0U);   /* 非阻塞发送，满则丢弃 */
+    }
+}
+
+/* Core/Src/ui.c —— UI 任务阻塞等待 */
+GotKey = xQueueReceive(KeyQueue, &amp;Key, pdMS_TO_TICKS((uint32_t)WaitMs));
+if (GotKey != pdTRUE)
+{
+    /* 超时：回到循环顶部处理息屏/页面 tick */
+    continue;
+}
+if (Power_HandleKey(Key) != 0U) { ... continue; }  /* 长按关机优先消费 */
+if (Page->key != NULL) { Page->key(Key); }         /* 1/2/3 交给页面 */</code></pre>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>API</th><th>行为</th><th>工程中的用法/原因</th></tr></thead>
+      <tbody>
+        <tr><td><code class="inline">xQueueCreate(length, itemSize)</code></td><td>动态申请队列结构+存储区（来自 FreeRTOS heap）</td><td>长度 8，项宽 1 字节（键值 1~4）</td></tr>
+        <tr><td><code class="inline">xQueueSend(q, &amp;item, ticks)</code></td><td>队满时最多阻塞 ticks；0 表示不等待</td><td>keyTask 用 0，按键扫描不能因 UI 忙而阻塞</td></tr>
+        <tr><td><code class="inline">xQueueReceive(q, &amp;buf, ticks)</code></td><td>队空时最多阻塞 ticks；<code class="inline">portMAX_DELAY</code> 永久等待</td><td>UI 等待 min(下一刷新时刻, 息屏截止)</td></tr>
+        <tr><td><code class="inline">xQueueReset(q)</code></td><td>清空队列</td><td><code class="inline">Key_LockUntilRelease()</code> 清掉旧按键事件</td></tr>
+        <tr><td><code class="inline">xQueueSendFromISR / ReceiveFromISR</code></td><td>ISR 安全版本，需 <code class="inline">pxHigherPriorityTaskWoken</code> + <code class="inline">portYIELD_FROM_ISR</code></td><td>本工程 ISR 不发队列，仅置标志，由任务上下文发</td></tr>
+        <tr><td><code class="inline">uxQueueMessagesWaiting(q)</code></td><td>查询当前项数</td><td>调试可观察按键积压</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn"><strong>FromISR 规则</strong>在中断里绝不能调用非 <code class="inline">...FromISR</code> 的 API。ISR 中成功发送/接收可能使更高优先级任务就绪，必须通过 <code class="inline">pxHigherPriorityTaskWoken</code> 判断是否在中断退出前 <code class="inline">portYIELD_FROM_ISR(x)</code>，否则要等到下一个 tick 才切换，延迟不可控。</div>
+
+  <h3>7.2 任务通知（Task Notification）：更轻量的“点对点唤醒”</h3>
+  <p>任务通知直接操作目标任务 TCB 里的 32 位通知值，不需要单独创建队列/信号量结构。它<strong>只能有一个接收任务</strong>，但足够快、省 RAM，本工程 powerTask 与 imuTask 都是事件驱动，用任务通知非常合适。</p>
+  <pre><code>/* 发送方：其他任务中给目标任务一个通知（在 ISR 里用 vTaskNotifyGiveFromISR） */
+static void Power_NotifyTask(void)
+{
+    if (Power_TaskHandle != NULL)
+    {
+        (void)xTaskNotifyGive((TaskHandle_t)Power_TaskHandle);
+    }
+}
+
+/* 接收方：powerTask 阻塞等待，pdTRUE 表示取出后把通知值清零 */
+(void)ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(WaitMs));
+
+/* imuTask 在 STOP 挂起期间永久等待通知 */
+(void)ulTaskNotifyTake(pdTRUE, portMAX_DELAY);</code></pre>
+  <div class="grid two">
+    <div class="mini"><h4>ulTaskNotifyTake(pdTRUE, t)</h4><p>把通知当二值/计数信号量用：<code class="inline">pdTRUE</code> 返回前清零通知值；<code class="inline">pdFALSE</code> 每次只减 1。适合“有事叫醒我”的事件通知。</p></div>
+    <div class="mini"><h4>ulTaskNotifyTake(pdFALSE, t)</h4><p>保留剩余计数，可用于累计多次触发；本工程统一用 <code class="inline">pdTRUE</code>，多次 Give 合并为一次唤醒，避免积压过时事件。</p></div>
+    <div class="mini"><h4>发送与等待配对</h4><p>先 <code class="inline">xTaskNotifyGive</code> 再 <code class="inline">ulTaskNotifyTake</code> 也能取到；若接收方未阻塞则通知值保持，避免“通知丢失”。</p></div>
+    <div class="mini"><h4>是否可替代队列？</h4><p>通知只能携带有限状态，适合事件计数/二值唤醒；需要携带 1 字节键值、多个字段结构或缓冲多个消息时仍应使用队列。</p></div>
+  </div>
+
+  <h3>7.3 二值信号量（Binary Semaphore）：请求—应答握手</h3>
+  <p>二值信号量只有“有/无”两种状态。本工程用它做跨任务命令的应答和电源采样完成通知，关键模式是：<strong>发命令前先清掉可能的旧应答，然后发命令，等待带上限的超时应答</strong>，避免误把上一次残留的 Give 当成这次命令的应答。</p>
+  <pre><code>/* Core/Src/imu.c —— 模式切换/STOP 挂起握手（简化） */
+static SemaphoreHandle_t Imu_AckSem;
+
+void Imu_Init(void) { if (Imu_AckSem == NULL) Imu_AckSem = xSemaphoreCreateBinary(); ... }
+
+static void Imu_ClearAck(void)
+{
+    if (Imu_AckSem != NULL) (void)xSemaphoreTake(Imu_AckSem, 0U); /* 清残留 */
+}
+static void Imu_WaitAck(uint32_t TimeoutMs)
+{
+    if (Imu_AckSem == NULL) return;
+    (void)xSemaphoreTake(Imu_AckSem, pdMS_TO_TICKS(TimeoutMs));
+}
+
+void Imu_StartPitch(void)
+{
+    Imu_ClearAck();
+    Imu_ModeGen ++; Imu_ModeReq = IMU_MODE_PITCH;
+    Imu_NotifyTask();           /* 用任务通知唤醒 imuTask */
+    Imu_WaitAck(200U);          /* imuTask 接受模式后 xSemaphoreGive */
+}</code></pre>
+  <p>设计要点：命令用“任务通知”通知 imuTask 有变化（轻量），任务处理完用“二值信号量”回执（可带超时等待）；UI 不直接碰 MPU6050，避免两个任务抢同一条软件 I2C 总线。同样的思想也用于 <code class="inline">Power_RequestSampleSync()</code>：UI 请求立即采一次电池，powerTask 采样完 <code class="inline">xSemaphoreGive(Power_SampleDoneSem)</code>，UI 最多等 100ms。</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>机制</th><th>有无所有权</th><th>优先级继承</th><th>适用场景</th><th>本工程</th></tr></thead>
+      <tbody>
+        <tr><td>二值信号量</td><td>无</td><td>无</td><td>事件通知、任务间同步、请求/应答</td><td>IMU 命令应答、电池同步采样</td></tr>
+        <tr><td>计数信号量</td><td>无</td><td>无</td><td>计数资源（如缓冲区空位、事件次数）</td><td>未使用</td></tr>
+        <tr><td>互斥量 Mutex</td><td>有（谁 Take 谁 Give）</td><td>有</td><td>保护共享外设/总线/文件，临界区较长</td><td>已编入但未使用（用“任务独占”替代）</td></tr>
+        <tr><td>队列</td><td>—</td><td>—</td><td>传递数据、生产者-消费者</td><td>keyQueue</td></tr>
+        <tr><td>任务通知</td><td>—</td><td>—</td><td>单接收者的事件/二值/计数</td><td>powerTask、imuTask 主循环唤醒</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h4>互斥量与优先级反转（即使当前未用也要懂）</h4>
+  <p>假设低优先级任务 L 持有互斥量访问 I2C，高优先级任务 H 也等这个互斥量，此时中优先级任务 M 一直运行不让 L 运行：H 被 M 无限期拖延，这就是<strong>优先级反转</strong>。FreeRTOS 互斥量带<strong>优先级继承</strong>：H 阻塞在互斥量上时，持有者 L 临时提升到 H 的优先级尽快跑完释放锁。注意二值信号量没有所有权也就没有优先级继承，不可当成锁使用。</p>
+
+  <h3>7.4 临界区与共享数据保护</h3>
+  <p>本工程在任务之间共享的数据有两种保护层次：</p>
+  <ul>
+    <li><strong>简单标志/多字节快照</strong>：用 <code class="inline">taskENTER_CRITICAL()</code> / <code class="inline">taskEXIT_CRITICAL()</code> 包住几次赋值或结构体复制（如 <code class="inline">Imu_GetPitchDebug</code> 复制 40 字结构、<code class="inline">Power_GetBattery*</code> 读快照、<code class="inline">Imu_TakePitchTrigger</code> 清标志）；</li>
+    <li><strong>与高优先级中断共享的标志</strong>：如 EXTI 回调写入的 <code class="inline">Key_WakeRequest</code>，用保存/恢复 PRIMASK 的方式屏蔽全部可屏蔽中断。</li>
+  </ul>
+  <pre><code>/* UI 任务读取快照：短临界区，避免读到更新到一半的结构体 */
+uint32_t Imu_TakePitchTrigger(void)
+{
+    uint8_t Fired;
+    taskENTER_CRITICAL();
+    Fired = Imu_PitchTriggerPending;
+    Imu_PitchTriggerPending = 0U;
+    taskEXIT_CRITICAL();
+    return Fired;
+}
+
+/* 封装发布侧：写快照时也在临界区 */
+static void Imu_PitchPublishDebug(void)
+{
+    taskENTER_CRITICAL();
+    Imu_PitchDebugSnap.Offset = Imu_PitchGesture.Offset;
+    Imu_PitchDebugSnap.Rate   = Imu_PitchGesture.RawRate;
+    /* ...其他字段... */
+    taskEXIT_CRITICAL();
+}</code></pre>
+  <div class="callout danger"><strong>临界区四条纪律</strong>① 尽可能短：不要在里面 <code class="inline">Delay</code>、<code class="inline">xQueueReceive</code>、刷 OLED、读 I2C；② 不要在临界区调用可能阻塞的 API；③ 不要把“读-改-写”拆到临界区外（例如 <code class="inline">g++;</code> 在多任务下必须保护，或在单写者场景用原子字）；④ <code class="inline">volatile</code> 只解决“每次都去内存读”，不提供原子性/互斥，不能替代临界区。</div>
+
+  <h3>7.5 其他 FreeRTOS 机制速览</h3>
+  <div class="grid three">
+    <div class="mini"><h4>事件组 Event Group</h4><p>一组 24/32 位标志，多个任务可等待“任意一位或所有位”，适合多条件汇合（如“传感器就绪 &amp; 蓝牙连接”）。本工程未用。</p></div>
+    <div class="mini"><h4>流缓冲区 Stream Buffer</h4><p>单写者单读者字节流，适合串口/音频连续数据；与消息缓冲区（带长度）配套。本工程未用。</p></div>
+    <div class="mini"><h4>软件定时器 Timer</h4><p>由定时器服务任务回调，不是中断上下文但也不是任意任务；回调要短。需 <code class="inline">configUSE_TIMERS=1</code>，本工程未启用，周期节拍由任务自己 <code class="inline">osDelay</code> 实现。</p></div>
+  </div>
+</section>
+
+<!-- ============================================================ 08 -->
+<section id="sec-arch">
+  <h2><span class="no">08</span>本工程 FreeRTOS 架构全解</h2>
+
+  <h3>8.1 任务清单</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>任务</th><th>CMSIS 优先级 / 数字</th><th>栈（words / bytes）</th><th>触发与周期</th><th>职责与独占资源</th></tr></thead>
+      <tbody>
+        <tr><td><code class="inline">uiTask</code><br>StartUiTask</td><td>osPriorityNormal / 3</td><td>768 / 3072 B</td><td>事件驱动：按键队列 + 页面截止时刻 + 息屏时刻</td><td><strong>独占 OLED</strong>；执行原 main 初始化序列（长按开机→OLED→设置→外设→电源）；Ui_Run 页面状态机；处理息屏/STOP 服务</td></tr>
+        <tr><td><code class="inline">keyTask</code><br>StartKeyTask</td><td>osPriorityAboveNormal / 4</td><td>128 / 512 B</td><td>每 20ms <code class="inline">osDelay(20)</code></td><td>调用 <code class="inline">Key_Tick()</code> 消抖/长按检测，向 keyQueue 发送 1/2/3/4</td></tr>
+        <tr><td><code class="inline">powerTask</code><br>StartPowerTask</td><td>osPriorityNormal / 3</td><td>256 / 1024 B</td><td>任务通知等待 1s 周期或同步采样请求</td><td>亮屏时 1s 采样电池 ADC、滤波、满电锁存、发布快照；息屏/关机时阻塞不耗 CPU</td></tr>
+        <tr><td><code class="inline">imuTask</code><br>StartImuTask</td><td>osPriorityAboveNormal / 4</td><td>448 / 1792 B</td><td>20ms 采样；或通知触发模式切换/停止</td><td><strong>独占 MPU6050 软件 I2C</strong>；ATTITUDE 模式：探测/校准/50Hz 互补滤波/1Hz 在线检查/2s 重试；PITCH 模式：静止基准采集、20ms 识别俯仰甩腕事件</td></tr>
+        <tr><td>Idle 任务</td><td>osPriorityIdle / 0</td><td>128 / 512 B（静态）</td><td>无其他就绪任务时运行</td><td>系统自动创建；<code class="inline">configUSE_TICKLESS_IDLE=0</code>，不负责自动 WFI</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>8.2 架构与数据流</h3>
+  <figure>
+    <svg viewBox="0 0 940 520" role="img" aria-label="工程任务架构图">
+      <defs>
+        <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"></path>
+        </marker>
+      </defs>
+      <!-- Hardware / interrupts column -->
+      <rect x="20" y="30" width="200" height="440" rx="14" class="svg-box" style="fill:transparent;stroke-dasharray:5 4"></rect>
+      <text x="120" y="56" text-anchor="middle" class="svg-title">硬件与中断层</text>
+      <rect x="36" y="76" width="168" height="58" rx="10" class="svg-box-amber"></rect>
+      <text x="120" y="99" text-anchor="middle" class="svg-title">EXTI 按键中断</text>
+      <text x="120" y="117" text-anchor="middle" class="svg-sub">PB1/PA4/PA6 · 优先级 2</text>
+      <rect x="36" y="156" width="168" height="58" rx="10" class="svg-box"></rect>
+      <text x="120" y="179" text-anchor="middle" class="svg-title">SysTick 1ms</text>
+      <text x="120" y="197" text-anchor="middle" class="svg-sub">FreeRTOS 节拍</text>
+      <rect x="36" y="236" width="168" height="58" rx="10" class="svg-box"></rect>
+      <text x="120" y="259" text-anchor="middle" class="svg-title">TIM2 1ms</text>
+      <text x="120" y="277" text-anchor="middle" class="svg-sub">HAL_GetTick 时基</text>
+      <rect x="36" y="316" width="168" height="58" rx="10" class="svg-box"></rect>
+      <text x="120" y="339" text-anchor="middle" class="svg-title">TIM1_CH3N</text>
+      <text x="120" y="357" text-anchor="middle" class="svg-sub">20kHz PWM → PB15</text>
+      <rect x="36" y="396" width="168" height="52" rx="10" class="svg-box"></rect>
+      <text x="120" y="418" text-anchor="middle" class="svg-title">RTC / ADC / PB13</text>
+      <text x="120" y="436" text-anchor="middle" class="svg-sub">时钟 · 电池分压 · 电源锁存</text>
+
+      <!-- Tasks column -->
+      <rect x="290" y="36" width="210" height="110" rx="12" class="svg-box-green"></rect>
+      <text x="395" y="62" text-anchor="middle" class="svg-title">keyTask</text>
+      <text x="395" y="80" text-anchor="middle" class="svg-sub">AboveNormal · 128w</text>
+      <text x="395" y="99" text-anchor="middle" class="svg-sub">20ms: Key_Tick()</text>
+      <text x="395" y="118" text-anchor="middle" class="svg-sub">消抖/长按 1.5s</text>
+
+      <rect x="290" y="176" width="210" height="110" rx="12" class="svg-box-accent"></rect>
+      <text x="395" y="202" text-anchor="middle" class="svg-title">uiTask</text>
+      <text x="395" y="220" text-anchor="middle" class="svg-sub">Normal · 768w</text>
+      <text x="395" y="239" text-anchor="middle" class="svg-sub">Ui_Run 页面状态机</text>
+      <text x="395" y="258" text-anchor="middle" class="svg-sub">独占 OLED</text>
+
+      <rect x="290" y="316" width="210" height="110" rx="12" class="svg-box"></rect>
+      <text x="395" y="342" text-anchor="middle" class="svg-title">powerTask</text>
+      <text x="395" y="360" text-anchor="middle" class="svg-sub">Normal · 256w</text>
+      <text x="395" y="379" text-anchor="middle" class="svg-sub">1s 电池 ADC/滤波</text>
+      <text x="395" y="398" text-anchor="middle" class="svg-sub">快照临界区发布</text>
+
+      <rect x="290" y="420" width="210" height="70" rx="12" class="svg-box-green"></rect>
+      <text x="395" y="444" text-anchor="middle" class="svg-title">imuTask</text>
+      <text x="395" y="462" text-anchor="middle" class="svg-sub">AboveNormal · 448w</text>
+      <text x="395" y="478" text-anchor="middle" class="svg-sub">MPU6050 独占 · 20ms</text>
+
+      <!-- IPC primitives middle -->
+      <rect x="570" y="54" width="160" height="58" rx="10" class="svg-box"></rect>
+      <text x="650" y="77" text-anchor="middle" class="svg-title">keyQueue</text>
+      <text x="650" y="95" text-anchor="middle" class="svg-sub">长度 8 · uint8_t</text>
+
+      <rect x="570" y="180" width="160" height="70" rx="10" class="svg-box"></rect>
+      <text x="650" y="202" text-anchor="middle" class="svg-title">UiPage 栈</text>
+      <text x="650" y="219" text-anchor="middle" class="svg-sub">enter/show/key/tick</text>
+      <text x="650" y="235" text-anchor="middle" class="svg-sub">next_due/exit · 深度 8</text>
+
+      <rect x="570" y="308" width="160" height="66" rx="10" class="svg-box"></rect>
+      <text x="650" y="330" text-anchor="middle" class="svg-title">通知 + 信号量</text>
+      <text x="650" y="348" text-anchor="middle" class="svg-sub">Notify / AckSem</text>
+      <text x="650" y="363" text-anchor="middle" class="svg-sub">SampleDoneSem</text>
+
+      <rect x="570" y="420" width="160" height="66" rx="10" class="svg-box"></rect>
+      <text x="650" y="442" text-anchor="middle" class="svg-title">IMU 命令/事件</text>
+      <text x="650" y="460" text-anchor="middle" class="svg-sub">Notify / AckSem</text>
+      <text x="650" y="475" text-anchor="middle" class="svg-sub">PitchTrigger 标志</text>
+
+      <!-- Peripherals right -->
+      <rect x="790" y="30" width="130" height="440" rx="14" class="svg-box" style="fill:transparent;stroke-dasharray:5 4"></rect>
+      <text x="855" y="56" text-anchor="middle" class="svg-title">外设</text>
+      <rect x="804" y="100" width="102" height="62" rx="10" class="svg-box-accent"></rect>
+      <text x="855" y="126" text-anchor="middle" class="svg-title">OLED</text>
+      <text x="855" y="144" text-anchor="middle" class="svg-sub">PB8/PB9 软件 I2C</text>
+      <rect x="804" y="240" width="102" height="62" rx="10" class="svg-box"></rect>
+      <text x="855" y="266" text-anchor="middle" class="svg-title">ADC</text>
+      <text x="855" y="284" text-anchor="middle" class="svg-sub">PA0 · PB12 分压使能</text>
+      <rect x="804" y="350" width="102" height="72" rx="10" class="svg-box-green"></rect>
+      <text x="855" y="376" text-anchor="middle" class="svg-title">MPU6050</text>
+      <text x="855" y="394" text-anchor="middle" class="svg-sub">PB10/PB11</text>
+      <text x="855" y="410" text-anchor="middle" class="svg-sub">软件 I2C</text>
+
+      <!-- arrows -->
+      <path d="M 204 105 C 250 105, 255 90, 288 90" class="svg-line" style="marker-end:url(#arrow2)"></path>
+      <path d="M 500 90 L 568 86" class="svg-line-accent" style="marker-end:url(#arrow2)"></path>
+      <path d="M 650 112 C 650 145, 560 165, 502 218" class="svg-line-accent" style="marker-end:url(#arrow2)"></path>
+      <path d="M 500 230 L 568 220" class="svg-line" style="marker-end:url(#arrow2)"></path>
+      <path d="M 730 215 L 802 132" class="svg-line-accent" style="marker-end:url(#arrow2)"></path>
+
+      <path d="M 500 350 L 568 344" class="svg-line" style="marker-end:url(#arrow2)"></path>
+      <path d="M 650 374 C 720 380, 760 330, 803 274" class="svg-line" style="marker-end:url(#arrow2)"></path>
+      <path d="M 204 420 C 250 420, 250 370, 288 370" class="svg-line" style="marker-end:url(#arrow2)"></path>
+      <path d="M 500 355 C 610 380, 680 420, 802 388" class="svg-line" style="marker-end:url(#arrow2)" ></path>
+
+      <path d="M 500 452 L 568 450" class="svg-line" style="marker-end:url(#arrow2)"></path>
+      <path d="M 204 240 L 288 240" class="svg-line" style="stroke-dasharray:4 3;marker-end:url(#arrow2)"></path>
+      <text x="246" y="232" text-anchor="middle" class="svg-sub">HAL tick</text>
+      <text x="240" y="150" text-anchor="middle" class="svg-sub">唤醒请求</text>
+      <text x="540" y="170" text-anchor="middle" class="svg-sub">按键事件</text>
+      <text x="770" y="168" text-anchor="middle" class="svg-sub">UITask 独占</text>
+      <text x="700" y="330" text-anchor="middle" class="svg-sub">请求/应答</text>
+      <text x="700" y="405" text-anchor="middle" class="svg-sub">20ms 采样/触发</text>
+    </svg>
+    <figcaption>图 2 · 任务、中断、同步对象与外设的关系（箭头表示数据/通知方向，非全部实际调用）</figcaption>
+  </figure>
+
+  <h3>8.3 事件驱动 UI 框架（UiPage）</h3>
+  <p>UI 任务的主体是一个统一的“页面调度器”：页面不再互相调用进入无限循环，而是压入/弹出页面栈，每个页面提供最多 6 个回调。</p>
+  <pre><code>/* Core/Inc/ui.h */
+typedef struct UiPage UiPage;
+struct UiPage
+{
+    void (*enter)(void);         /* 进入页面：初始化状态并首次绘制 */
+    void (*show)(void);          /* 重绘当前页（返回父页/STOP唤醒时） */
+    void (*key)(uint8_t key);    /* 处理按键事件 1/2/3（4 长按由电源消费） */
+    void (*tick)(uint32_t now);  /* 到达 next_due 时执行：刷新/动画/计时 */
+    uint32_t (*next_due)(void);  /* 下次 tick 的绝对毫秒时刻；0=无定时需求 */
+    void (*exit)(void);          /* 离开页面清理：停 IMU、恢复 I2C 慢档等 */
+};
+
+#define UI_TASK_STACK_WORDS    768U
+
+/* 页面跳转：回调里只登记请求，由框架在回调返回后统一处理 */
+void Ui_Push(const UiPage *page);
+void Ui_Pop(void);
+void Ui_Run(const UiPage *root);  /* 不返回 */</code></pre>
+
+  <h4>Ui_Run 的等待时间怎么算？</h4>
+  <p>UI 任务绝不 1ms 轮询。它每轮计算两个截止时刻，取较早者作为 <code class="inline">xQueueReceive</code> 的阻塞超时：</p>
+  <ol>
+    <li><strong>页面定时截止</strong>：<code class="inline">Page-&gt;next_due()</code>。例如首页每秒对齐 RTC 整秒；秒表/倒计时/姿态每 50ms；表情 33ms；游戏 30ms；日期时间编辑光标 400ms。没有定时需求的页面返回 0；</li>
+    <li><strong>电源息屏截止</strong>：<code class="inline">Power_GetUiDeadline()</code>，即最后活动时间 + 120000ms。</li>
+  </ol>
+  <p>于是空闲或静态页面可以阻塞很久，直到按键或截止时刻；动画页面按自身周期醒来重绘。键盘事件到来时 <code class="inline">xQueueReceive</code> 立即返回，不必等超时。</p>
+
+  <div class="callout danger"><strong>关键设计教训：tick 到期后不能跳过按键检查</strong>见第 09 节案例三。当一次整屏刷新耗时 ≥ 刷新周期时，<code class="inline">next_due</code> 会持续过期；若 tick 后直接 <code class="inline">continue</code>，UI 就永远到不了 <code class="inline">xQueueReceive</code>，按键队列被饿死。正确写法是 tick 后继续往下走，令等待时间为 0 做一次非阻塞取键。</div>
+
+  <h3>8.4 电源服务如何与 UI 协作</h3>
+  <p>电源超时/STOP 需要操作 OLED（关显示、恢复配置重绘），而 OLED 归 uiTask 独占，所以<strong>不能由 powerTask 直接碰屏幕</strong>。本工程的分工是：</p>
+  <ul>
+    <li><strong>powerTask</strong> 只负责电池采样与快照发布：亮屏时每 1s 采一次 ADC，打开分压→16 次平均→立即关闭分压→低通滤波→满电锁存；通过临界区发布 <code class="inline">Battery_Millivolts/Battery_Percent</code>。息屏/关机状态阻塞等待，不采样。</li>
+    <li><strong>uiTask</strong> 每轮调用 <code class="inline">Power_UiService()</code>，在页面循环的“线程上下文”检查是否超时；需要同步采集时通过 <code class="inline">Power_RequestSampleSync(100)</code> 发通知并等二值信号量。真正关屏、进入 STOP 等待唤醒、唤醒后 <code class="inline">OLED_Recover/OLED_Update</code> 都在 UI 任务里完成。</li>
+    <li>stop 前 <code class="inline">Power_WaitForWake()</code> 调用 <code class="inline">Imu_SuspendForStop()</code>，通过通知+应答信号量让 imuTask 先把 MPU6050 写 sleep 再确认，避免 UI 单方面发停止命令时 imuTask 还在读 I2C。</li>
+  </ul>
+
+  <h3>8.5 一次完整交互的时序（按键 + 刷新 + IMU 抢占）</h3>
+  <div class="card">
+    <div class="kv">
+      <dt>t = 0 ms</dt><dd>uiTask 阻塞在 <code class="inline">xQueueReceive(keyQueue, WaitMs)</code>，当前页面为首页，下一截止时刻约 5ms 后（轮询 RTC 跨秒边界前）</dd>
+      <dt>t = 5 ms</dt><dd>超时返回，发现 RTC 秒未变，<code class="inline">Home_NextCheck = now + 5</code>，继续阻塞等待</dd>
+      <dt>t = 20 ms</dt><dd>keyTask 醒来执行 <code class="inline">Key_Tick()</code>，发现 Key3 按下并松开，发布键值 <code class="inline">3</code> 到队列；UI 被唤醒</dd>
+      <dt>t = 20+ε ms</dt><dd>uiTask 从队列取到 3，交给当前页面；页面调用 <code class="inline">Ui_Push(&amp;Page_Menu)</code>；框架压栈并调用 <code class="inline">Menu_Enter()</code>，整屏刷新 OLED（软件 I2C，慢档约 40~50ms）</dd>
+      <dt>刷新期间每 20 ms</dt><dd>imuTask（AboveNormal）被通知/周期唤醒，抢占 uiTask 读 MPU6050 并跑姿态/手势算法，完成后阻塞；uiTask 继续其软件 I2C 字节传输</dd>
+      <dt>t = 20+50 ms</dt><dd>刷新完成，uiTask 回到主循环：计算新页面 <code class="inline">next_due=0</code>（菜单无动画 tick）与息屏截止，继续阻塞在按键队列</dd>
+    </div>
+  </div>
+  <div class="callout tip"><strong>为什么不让每个模块一个任务？</strong>每个任务都有独立栈（本工程最小 512B 起），F103 只有 20KB RAM；页面之间还有大量共享状态与 OLED 访问，若每页一个任务反而需要大量互斥与同步，栈和堆碎片不可控，调试更难。把 UI 作为单任务、页面做成协作式状态机，是内存受限设备上很经典的设计。</div>
+</section>
+
+<!-- ============================================================ 09 -->
+<section id="sec-pitfalls">
+  <h2><span class="no">09</span>移植实战与踩坑复盘</h2>
+  <p>当前工程是把一个约 8000 行标准库（StdPeriph）超循环手表工程，移植到 <strong>STM32CubeMX 6.18.1 + HAL + FreeRTOS V10.3.1 + Keil MDK ARMCC 5</strong> 的产物。下面这些问题都是真实遇到并修复的，对学习 RTOS 移植极有参考价值。</p>
+
+  <h3>9.1 踩坑总表</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>问题/现象</th><th>根因</th><th>解决方案</th><th>涉及文件</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>手电筒 PWM 无输出 / HAL 时基冲突</td><td>CubeMX 默认用 TIM1 做 HAL 1ms 时基，但手电筒 PB15 需要 TIM1_CH3N 输出 20kHz PWM</td><td>HAL 时基改到 TIM2（<code class="inline">Test_LED.ioc</code> 同步改 TimeBase=TIM2）；TIM1 专用于手电筒 PWM；系统节拍由 FreeRTOS SysTick 提供</td><td><code class="inline">stm32f1xx_hal_timebase_tim.c</code>、<code class="inline">stm32f1xx_it.c/h</code>、<code class="inline">main.c</code></td></tr>
+        <tr><td>2</td><td>移植后延时死等 / 复位后 OLED 卡住</td><td>裸机 <code class="inline">Delay.c</code> 操作 SysTick，会破坏 FreeRTOS 节拍；改用 DWT 后又有 TRCENA 残余状态问题</td><td><code class="inline">Delay_us</code> 改用 DWT CYCCNT 忙等；<code class="inline">Delay_ms</code> 在调度器启动后用 <code class="inline">osDelay</code>；同时检查 DEMCR.TRCENA 与 DWT.CYCCNTENA（详见 9.3）</td><td><code class="inline">Delay.c</code></td></tr>
+        <tr><td>3</td><td>按键临界区偶发失效/破坏内核</td><td>原代码用 <code class="inline">__disable_irq/__enable_irq</code> 无条件开中断，破坏内核临界区嵌套；且普通临界区屏蔽不了优先级 2 的 EXTI</td><td>保存/恢复 PRIMASK 的自定义临界区，保护 EXTI 写唤醒标志；任务间数据用 <code class="inline">taskENTER_CRITICAL</code></td><td><code class="inline">Key.c</code>、<code class="inline">power.c</code>、<code class="inline">imu.c</code></td></tr>
+        <tr><td>4</td><td>任务里用 <code class="inline">__WFI()</code> 导致 CPU 空转/不阻塞</td><td>WFI 是裸机空闲手段，不能替代 RTOS 阻塞；在任务里 WFI 也不会让调度器切走（低功耗上下文错误）</td><td>删除主循环里的 WFI；延时用 <code class="inline">osDelay</code>；等待用队列/通知；仅在统一低功耗路径 <code class="inline">HAL_PWR_EnterSTOPMode(..., WFI)</code> 进入 STOP</td><td>各任务文件</td></tr>
+        <tr><td>5</td><td>按键无法控制页面（饿死）</td><td>UI 循环 tick 到期后直接 <code class="inline">continue</code>，刷新耗时 ≥ 刷新周期时永远到不了 <code class="inline">xQueueReceive</code></td><td>tick 后不 continue，继续走按键检查；详见 9.4</td><td><code class="inline">ui.c</code></td></tr>
+        <tr><td>6</td><td>OLED 显示异常/黑屏（标准库转 HAL）</td><td>1）GPIO 从 StdPeriph 改为 HAL 时模式配置差异；2）面板宏选择错误：面包板为 0.96 寸 SSD1306，工程配了 SH1106 的电荷泵命令</td><td>PB8/PB9 配 <code class="inline">GPIO_MODE_OUTPUT_OD</code> + 释放总线恢复 9 时钟；按屏幕型号设置 <code class="inline">OLED_PANEL_SH1106</code> 0/1</td><td><code class="inline">OLED.c</code></td></tr>
+        <tr><td>7</td><td>Keil 编译 <code class="inline">OLED_Data.c</code> 报 missing closing quote</td><td>ARMCC 默认按本地代码页解析 UTF-8 中文字符串</td><td>Keil C/C++ 选项增加 <code class="inline">--no-multibyte-chars</code>（与原工程一致）</td><td><code class="inline">Test_LED.uvprojx</code></td></tr>
+        <tr><td>8</td><td>动态内存不足 / 任务创建失败</td><td><code class="inline">configTOTAL_HEAP_SIZE</code> 初始 3072 字节，4 个任务栈合计已 6400 字节</td><td>增大到 8192 字节，并同步写入 <code class="inline">.ioc</code> 的 <code class="inline">FREERTOS.configTOTAL_HEAP_SIZE=8192</code></td><td><code class="inline">FreeRTOSConfig.h</code>、<code class="inline">.ioc</code></td></tr>
+        <tr><td>9</td><td>空闲两分钟后 SWD 失联（No target connected）</td><td>UI 任务超时进入 STOP；STM32F1 STOP 默认关闭调试，SWD 断开</td><td>量产固件保持 <code class="inline">DEBUG</code> 未定义省电；台面调试编译定义 <code class="inline">DEBUG</code>，执行 <code class="inline">DBGMCU-&gt;CR |= DBGMCU_CR_DBG_STOP</code> 保持调试连接</td><td><code class="inline">power.c</code>、工程 Define</td></tr>
+        <tr><td>10</td><td>CubeMX 重新生成会覆盖自定义代码</td><td>任务定义在 <code class="inline">freertos.c</code> 用户区之外；新增 20+ 业务文件只手工加入 <code class="inline">.uvprojx</code> 的 WatchApp 组，CubeMX 不知道</td><td>不直接点 Generate Code；如必须生成，先备份 <code class="inline">freertos.c</code>、<code class="inline">FreeRTOSConfig.h</code>、<code class="inline">Test_LED.uvprojx</code>、<code class="inline">Core/Src</code>、<code class="inline">Core/Inc</code>；或把任务创建移入独立的用户文件</td><td>工程层</td></tr>
+        <tr><td>11</td><td>警告 <code class="inline">armlib_lock_glue.c(119): #111-D unreachable</code></td><td>CubeMX 生成的库锁胶水文件里 <code class="inline">STM32_LOCK_BLOCK()</code> 调用的 <code class="inline">Error_Handler()</code> 是死循环，后面的 <code class="inline">return 0</code> 不可达</td><td>仅对该文件加 <code class="inline">#pragma diag_suppress 111</code>（ARMCC），不屏蔽其他文件警告；CubeMX 重新生成后需补回</td><td><code class="inline">MDK-ARM/armlib_lock_glue.c</code></td></tr>
+        <tr><td>12</td><td>原阻塞页面函数无法直接放进 RTOS</td><td>每个页面 <code class="inline">while(1)</code> 嵌套调用，进入子页无法返回、栈深不可控</td><td>抽象成 UiPage 回调 + 页面栈；定时逻辑写成 <code class="inline">next_due/tick</code>；需要周期刷新的页面按绘制开始时刻计算下一截止</td><td><code class="inline">ui.c</code> + 全部页面模块</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>9.2 案例一：TIM1 时基与手电筒 PWM 冲突</h3>
+  <p>CubeMX 默认常把 HAL 时基选成 SysTick 或 TIM1。本工程原 <code class="inline">.ioc</code> 里 <code class="inline">NVIC.TimeBase=TIM1_UP_IRQn</code>。但手电筒亮度调节需要 PB15 输出 PWM，而 PB15 的复用功能恰好是 TIM1_CH3N——如果 TIM1 的更新中断也用于 HAL 时基，两者会争用同一个定时器，PWM 配置被破坏。</p>
+  <ul>
+    <li><strong>做法：</strong>把 HAL 时基改到 TIM2：修改 <code class="inline">stm32f1xx_hal_timebase_tim.c</code> 中 <code class="inline">htim2</code> 的初始化（Prescaler 使计数频率 1MHz，Period=999 → 1ms 中断），修改 <code class="inline">stm32f1xx_it.c</code> 的 <code class="inline">TIM2_IRQHandler</code> 与 <code class="inline">HAL_TIM_PeriodElapsedCallback</code> 判断 <code class="inline">htim-&gt;Instance == TIM2</code>，并同步 <code class="inline">Test_LED.ioc</code> 的 TimeBase 为 TIM2；</li>
+    <li><strong>结果：</strong>FreeRTOS 用 SysTick 做 1ms 调度节拍；HAL 用 TIM2 做 <code class="inline">HAL_GetTick()</code> 时基；TIM1 专属手电筒 20kHz PWM。两套时钟各司其职，互不干扰。</li>
+  </ul>
+  <div class="callout"><strong>经验</strong>使用 CubeMX 时务必检查“SYS → Timebase Source”。凡是某个定时器已经被 PWM/编码器/定时任务占用，就不能再被 HAL 时基占用；也不要随意把 FreeRTOS 的 SysTick 再拿去当 HAL tick，两边都搞会重复计数或破坏节拍。</div>
+
+  <h3>9.3 案例二：DWT 延时死等（真实调试过程）</h3>
+  <p><strong>现象：</strong>烧录后屏幕不亮、按键无反应。通过 ST-Link 读 RAM 发现 <code class="inline">Key_Initialized=0</code>、<code class="inline">Ui_StackDepth=0</code>，说明还没进入初始化后半段；CoreReg 读到 <code class="inline">PC=0x0800192A</code>、<code class="inline">LR=0x08004F55</code>。用 map 文件反查：<code class="inline">0x08004F55</code> 在 <code class="inline">OLED_GPIO_Init()</code> 中，<code class="inline">0x0800192A</code> 在 <code class="inline">Delay_us()</code> 的忙等循环里。</p>
+  <p><strong>根因：</strong>原 <code class="inline">Delay_us()</code> 只检查：</p>
+  <pre><code>if ((DWT-&gt;CTRL &amp; DWT_CTRL_CYCCNTENA_Msk) == 0U)
+{
+    Delay_DWTInit();
+}</code></pre>
+  <p>但用调试器做系统复位（SYSRESETREQ）后，Cortex-M3 的 <code class="inline">DWT-&gt;CTRL.CYCCNTENA</code> 可能仍保持 1，而 <code class="inline">CoreDebug-&gt;DEMCR.TRCENA</code> 被清零——没有 TRCENA，DWT 计数器不工作，CYCCNT 恒为 0。于是检查被跳过，<code class="inline">while ((uint32_t)(DWT-&gt;CYCCNT - Start) &lt; Ticks)</code> 永远不满足，死等。这也解释了为什么“断电重启或某些复位后好、某些复位后死”的偶发表现。</p>
+  <div class="callout tip"><strong>修复：</strong>两个就绪条件都要检查，任一不满足就重新初始化：</div>
+  <pre><code>if (((CoreDebug-&gt;DEMCR &amp; CoreDebug_DEMCR_TRCENA_Msk) == 0U) ||
+    ((DWT-&gt;CTRL &amp; DWT_CTRL_CYCCNTENA_Msk) == 0U))
+{
+    Delay_DWTInit();    /* 置 TRCENA、CYCCNT 清零、置 CYCCNTENA */
+}</code></pre>
+  <p><strong>教学价值：</strong>① 读硬件状态不要只看一个使能位；② 调试器复位 ≠ 冷启动，调试寄存器可能残留；③ 通过 SWD 读取 PC/LR/关键 SRAM 变量是定位死循环最快的方法；④ 把定位步骤写进调试手册，而不是靠猜。</p>
+
+  <h3>9.4 案例三：UI 按键饿死（事件驱动改造引入的 bug）</h3>
+  <p><strong>现象：</strong>进入不少功能模块后确认键无法返回；秒表/倒计时一旦启动，按键全部失控。</p>
+  <p><strong>根因：</strong><code class="inline">Ui_Run()</code> 的结构最初是：</p>
+  <pre><code>if (Page-&gt;tick != NULL &amp;&amp; Page-&gt;next_due != NULL)
+{
+    Due = Page-&gt;next_due();
+    if (Due != 0U &amp;&amp; (int32_t)(Now - Due) &gt;= 0)
+    {
+        Page-&gt;tick(Now);
+        Ui_ProcessActions();
+        continue;   /* ← 问题所在 */
+    }
+}
+/* 只有走到这里才会执行 xQueueReceive 取按键 */</code></pre>
+  <p>慢档软件 I2C 整屏刷新 1024 字节约 40~50ms，而秒表/倒计时刷新周期 <code class="inline">TIMER_REFRESH_MS = 50</code>，动态表情周期 33ms，游戏 30ms，姿态 50ms。绘制耗时 ≥ 周期时，每次 tick 完成时下一 due 已经过期 → 循环再次判定到期 → 又 tick → <code class="inline">continue</code>，永远到不了下方 <code class="inline">xQueueReceive</code>。按键没丢，只是全积压在长度 8 的队列里没人取。</p>
+  <p><strong>修复：</strong>tick 后不跳过按键检查；tick 内可能切页，重取当前 Page；随后照常计算 WaitMs。由于 due 仍过期，<code class="inline">WaitMs</code> 自然为 0，<code class="inline">xQueueReceive(..., 0)</code> 做一次非阻塞取键，形成“每画完一帧就查一次键”的公平节奏：</p>
+  <pre><code>if (Page-&gt;tick != NULL &amp;&amp; Page-&gt;next_due != NULL)
+{
+    Due = Page-&gt;next_due();
+    if (Due != 0U &amp;&amp; (int32_t)(Now - Due) &gt;= 0)
+    {
+        Page-&gt;tick(Now);
+        Ui_ProcessActions();
+        Page = Ui_Current();    /* tick 内可能切页 */
+        if (Page == NULL) { continue; }
+        /* 注意：这里不 continue */
+    }
+}
+/* ...计算 WaitMs（可能为0）... */
+GotKey = xQueueReceive(KeyQueue, &amp;Key, pdMS_TO_TICKS((uint32_t)WaitMs));</code></pre>
+  <div class="callout purple"><strong>学习点：</strong>在单任务轮询模型里，多画一帧不会阻止按键检查；改事件驱动后，“主循环里的每个 <code class="inline">continue</code>”都变成潜在饿死点。任何事件循环都要保证：不管定时任务是否持续到期，IO/按键事件都有机会被服务（轮询、公平调度或让出）。</div>
+
+  <h3>9.5 案例四：为什么不用 <code class="inline">__disable_irq()</code> + <code class="inline">__enable_irq()</code></h3>
+  <p>原标准库代码在 <code class="inline">Key.c</code> / <code class="inline">power.c</code> 里习惯：<code class="inline">__disable_irq(); 读改写共享标志; __enable_irq();</code>。在 FreeRTOS 里这有两大问题：</p>
+  <ol>
+    <li><strong>嵌套破坏：</strong>如果这段代码运行时内核正处于临界区（BASEPRI 已抬高或 PRIMASK 已置位），无条件 <code class="inline">__enable_irq()</code> 会提前打开中断，破坏内核临界区，导致调度器内部链表/队列状态被中断访问而损坏；</li>
+    <li><strong>屏蔽范围不对：</strong>普通 <code class="inline">taskENTER_CRITICAL()</code> 用的是 BASEPRI，屏蔽优先级 ≥5 的中断；EXTI 按键中断优先级是 2（更高），不受 BASEPRI 影响。EXTI 回调写 <code class="inline">Key_WakeRequest</code> 时可能与任务竞争，必须用 PRIMASK 屏蔽全部可屏蔽中断才能安全保护这个标志。</li>
+  </ol>
+  <p>所以 <code class="inline">Key.c</code> 保存并恢复 PRIMASK（前面 7.4/第 5 节已有代码）。但注意这不是“推荐到处用 PRIMASK”：它会让所有中断延迟，只适合保护极短、与高优先级 ISR 共享的标志；普通任务间数据用 BASEPRI 临界区/队列/通知即可。</p>
+
+  <h3>9.6 案例五：CubeMX 与手工工程如何共存</h3>
+  <ul>
+    <li><code class="inline">freertos.c</code> 中任务创建代码放在 <code class="inline">USER CODE</code> 注释区之外，CubeMX 重新生成时会覆盖；</li>
+    <li>原硬件模块（OLED、MPU6050、按键、电源、游戏等 20+ 文件）只是被放进 <code class="inline">Core/Src</code> 与 <code class="inline">Core/Inc</code>，并手工添加到 <code class="inline">MDK-ARM/Test_LED.uvprojx</code> 的 <code class="inline">Application/User/WatchApp</code> 文件组；CubeMX 不知道这些文件，重新生成工程可能丢失引用；</li>
+    <li><code class="inline">Test_LED.ioc</code> 只记录了 HSE、PA1、FreeRTOS、TIM2 时基等 CubeMX 配置；真正的外设引脚（PB8/PB9 OLED、PB10/PB11 MPU、按键、ADC、PB12/13、PB15 PWM）全在应用 C 代码里初始化；</li>
+    <li>建议：如要重新生成，先备份整个 <code class="inline">Core/</code> 与 <code class="inline">MDK-ARM/Test_LED.uvprojx</code>，生成后对比恢复；或者后续把 CubeMX 配置补全/把任务创建搬出生成区。当前阶段<strong>不要直接点 Generate Code</strong>。</li>
+  </ul>
+
+  <h3>9.7 当前台面调试配置与交付前检查清单</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>配置</th><th>当前值</th><th>交付/电池使用时</th></tr></thead>
+      <tbody>
+        <tr><td><code class="inline">POWER_BENCH_MODE</code>（power.c）</td><td>1：跳过长按 Key3 1.5s 校验，上电直接开机</td><td>改回 <strong>0</strong>，恢复硬件电源锁存：必须按住 Key3 满 1.5 秒</td></tr>
+        <tr><td><code class="inline">OLED_PANEL_SH1106</code>（OLED.c）</td><td>0：0.96 寸 SSD1306（面包板）</td><td>最终 1.3 寸屏则改 <strong>1</strong>（列偏移 +2，电荷泵 0xAD/0x8B）</td></tr>
+        <tr><td>Keil Define 中的 <code class="inline">DEBUG</code></td><td>已加：STOP 时保持 SWD，但待机电流增加</td><td>移除，降低 STOP 电流；需要联机调试时再临时加</td></tr>
+        <tr><td>FreeRTOS 调试选项</td><td><code class="inline">configCHECK_FOR_STACK_OVERFLOW</code> 未开、<code class="inline">configUSE_TRACE_FACILITY</code> 未开</td><td>可保持关闭省资源；联调阶段建议临时打开栈检查（第 10/11 节）</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================ 10 -->
+<section id="sec-memory">
+  <h2><span class="no">10</span>内存与栈分析</h2>
+  <p>STM32F103C8T6 只有 20KB SRAM、64KB Flash；FreeRTOS 的 RAM 开销主要是任务栈、TCB、队列/信号量与 heap 管理头。本工程把 RAM 用到约 14KB，理解每一块去哪里了非常重要。</p>
+
+  <h3>10.1 当前固件资源占用（Keil 构建输出）</h3>
+  <div class="grid three">
+    <div class="mini"><h4>Code + RO + RW</h4><p><code class="inline">Code 41532 + RO-data 17420 + RW-data 520 = 59472 B ≈ 58.08 KB</code>（Flash 64KB，占 90.8%）</p></div>
+    <div class="mini"><h4>RAM（RW + ZI）</h4><p><code class="inline">RW 520 + ZI 13776 = 14296 B ≈ 13.96 KB</code>（SRAM 20KB，占 69.8%）</p></div>
+    <div class="mini"><h4>剩余 RAM</h4><p>约 6KB 余量，后续加功能/缓冲需谨慎，栈和堆不要随便翻倍。</p></div>
+  </div>
+  <p>注意：<code class="inline">RAM = RW-data + ZI-data</code> 已包含 FreeRTOS 的 8192B <code class="inline">ucHeap</code>（在 heap_4.c 中为静态数组，计入 ZI）、OLED 显存 1024B、以及启动文件里的 MSP 栈 2048B 与 Keil C 库 heap 1024B。</p>
+
+  <h3>10.2 任务栈与 heap_4 预算</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>组成</th><th>计算</th><th>约占用</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>uiTask 栈</td><td>768 words × 4</td><td>3072 B</td><td>页面状态机 + 软件 I2C 调用链 + 局部变量</td></tr>
+        <tr><td>keyTask 栈</td><td>128 × 4</td><td>512 B</td><td>Key_Tick 很短；实测需检查水位</td></tr>
+        <tr><td>powerTask 栈</td><td>256 × 4</td><td>1024 B</td><td>Battery_SampleNow 局部+ADC</td></tr>
+        <tr><td>imuTask 栈</td><td>448 × 4</td><td>1792 B</td><td>atan2f/sqrtf + MPU 读取 + 调试副本</td></tr>
+        <tr><td><strong>任务栈合计</strong></td><td>1600 words</td><td><strong>6400 B</strong></td><td>从 FreeRTOS heap 分配</td></tr>
+        <tr><td>4 个 TCB + 队列 + 2 个二值信号量 + 堆块头</td><td>—</td><td>约 800~1200 B</td><td>TCB 含任务名/列表项/栈指针等</td></tr>
+        <tr><td><strong>configTOTAL_HEAP_SIZE</strong></td><td>—</td><td><strong>8192 B</strong></td><td>余量约 0.5~1KB，不能再加任务而不扩容</td></tr>
+        <tr><td>Idle 任务栈（静态）</td><td>128 × 4</td><td>512 B</td><td><code class="inline">xIdleStack</code> 静态分配，不在 heap 内</td></tr>
+        <tr><td>MSP 主栈</td><td>startup 0x800</td><td>2048 B</td><td>中断/异常与启动前 main 使用</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h4>heap_4 如何工作</h4>
+  <p><code class="inline">heap_4.c</code> 用 <code class="inline">ucHeap[configTOTAL_HEAP_SIZE]</code> 模拟连续堆，每次分配从头找第一个足够大的空闲块（首次适配），释放时与相邻空闲块合并，减少碎片。每个分配块带一个头部（<code class="inline">xBlockLink</code>，含块大小与下一空闲块指针；Cortex-M3 上对齐到 8 字节），所以小对象（如二值信号量）实际占用比 sizeof 略大。分配失败返回 NULL —— <strong>创建任务/队列后必须检查返回值</strong>（本工程部分初始化代码未检查 Create 返回值，可在调试阶段加强）。</p>
+
+  <h3>10.3 栈溢出与水位测量</h3>
+  <p>栈溢出是 RTOS 常见崩溃源。FreeRTOS 创建任务时用 <code class="inline">0xA5</code> 填充任务栈（<code class="inline">configCHECK_FOR_STACK_OVERFLOW</code> 或调试器可查看），运行时栈向低地址增长，未被改写的 0xA5 区就是剩余栈。可以在每个任务里周期或用调试器调用：</p>
+  <pre><code>UBaseType_t hw = uxTaskGetStackHighWaterMark(NULL);  /* 返回历史最小剩余字数（words!） */
+/* 例如返回 96 表示最坏情况下还剩 96 words = 384 字节 */</code></pre>
+  <p>建议每个任务至少保留 20~30% 余量（或至少 64 words）。若接近 0，可：减小大局部数组/大结构体（放进 static 或全局，不占栈）、简化深层函数调用、增加栈 words；在 20KB RAM 的 F103 上优先减少栈占用而不是盲目加。</p>
+  <div class="callout warn"><strong>调试开启栈溢出检测：</strong>在 <code class="inline">FreeRTOSConfig.h</code> 加 <code class="inline">#define configCHECK_FOR_STACK_OVERFLOW 2</code>，并实现钩子：<br>
+  <code class="inline">void vApplicationStackOverflowHook(TaskHandle_t xTask, char *pcTaskName) { taskDISABLE_INTERRUPTS(); printf("STACK OVERFLOW: %s\r\n", pcTaskName); for(;;); }</code><br>
+  方法 2 检查栈末尾 16 字节模式，比方法 1 更可靠；钩子应在中断上下文安全实现（不要阻塞、不要复杂打印）。正常情况下建议关闭以省时间/资源。</div>
+  <p>分配失败钩子同理：<code class="inline">configUSE_MALLOC_FAILED_HOOK 1</code> + <code class="inline">void vApplicationMallocFailedHook(void)</code>，用于抓 <code class="inline">xTaskCreate/xQueueCreate</code> 返回 NULL。</p>
+
+  <h3>10.4 减少 RAM 的常见手段</h3>
+  <ul>
+    <li>共享大缓冲区：OLED 显存 1KB 是必须的；图像数据尽量 <code class="inline">const</code> 放 Flash（本工程大量图像/字模在 Flash，符合）；</li>
+    <li>大局部数组改为 <code class="inline">static</code> 全局或分时复用，避免撑大任务栈；</li>
+    <li>能用任务通知就不创建队列/信号量；能用二值信号量就不用更大的结构；</li>
+    <li>ihm 调试快照结构（约 40B）常驻 RAM，属于可接受小开销；调试完可考虑条件编译；</li>
+    <li>不要为了“以后可能用”而给任务开大栈/大堆；按实测水位收紧。</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 11 -->
+<section id="sec-debug">
+  <h2><span class="no">11</span>调试与排错方法</h2>
+  <p>RTOS 的 bug 往往不是“代码错误”，而是“时序/并发错误”：单独看每个任务都对，组合起来就死锁、饿死、丢事件或栈溢出。以下方法在本工程都实际用过。</p>
+
+  <h3>11.1 基础工具与手段</h3>
+  <div class="grid two">
+    <div class="mini"><h4>Keil MDK 调试</h4><p>打开 <code class="inline">Test_LED.uvprojx</code>，ST-Link SWD 下载；可在任务入口/关键 API 下断点；Watch 窗口观察 <code class="inline">xTickCount</code>、任务句柄、队列句柄、信号量句柄；Call Stack 看当前是哪个任务/中断。</p></div>
+    <div class="mini"><h4>ST-LINK CLI（命令行验证）</h4><p>不依赖 GUI：<code class="inline">ST-LINK_CLI -List</code> 列出探针；<code class="inline">-c SWD freq=1000 -p Test_LED.hex -V after_programming -Rst -Run</code> 烧录校验；<code class="inline">-CoreReg</code> 读 PC/LR/SP；<code class="inline">-r32 地址 1</code> 在运行中读 RAM/寄存器（注意运行态读取可能受总线影响，排查卡死时可先 Halt）。</p></div>
+    <div class="mini"><h4>SWD 读运行时变量</h4><p>从 <code class="inline">Test_LED.map</code> 查符号地址，例如 <code class="inline">Key_Initialized @0x200000A3</code>、<code class="inline">Ui_StackDepth @0x20000164</code>、<code class="inline">Power_Ready @0x2000012C</code>；结合 PC 符号化可快速判断“卡在哪个初始化步骤”。</p></div>
+    <div class="mini"><h4>宿主仿真</h4><p>将纯逻辑模块（UI 状态机、手势算法）用 GCC 编译到 PC，配合桩函数模拟 OLED/按键/时间，可在不接硬件时回归 94 步交互，极大提高改 UI 代码的信心（见第 13 节）。</p></div>
+  </div>
+
+  <h3>11.2 遇到“卡死”时的标准排查流程</h3>
+  <ol>
+    <li><strong>确认电源/复位/调试口：</strong>ST-Link 能否识别？目标电压是否 3.3V？是否进入 STOP 导致 SWD 断开（本工程饱和现象）？可以先短按按键/重新上电排除；</li>
+    <li><strong>读 PC / LR / SP 和核心寄存器：</strong>在 Keil 里点暂停，或 ST-LINK_CLI <code class="inline">-CoreReg</code>；在 map 中反查 PC、LR 地址所在函数；</li>
+    <li><strong>若是死循环：</strong>判断在 <code class="inline">Delay_us</code>？在 <code class="inline">Error_Handler</code>？在 <code class="inline">configASSERT</code>？还是在某个任务主循环？结合上文 DWT 案例；</li>
+    <li><strong>读关键 RAM 状态：</strong>是否已过初始化（<code class="inline">Key_Initialized</code>、<code class="inline">Power_Ready</code>、<code class="inline">Ui_StackDepth</code>）；任务栈是否溢出（0xA5 填充被改写）；队列是否满；</li>
+    <li><strong>看任务状态：</strong>Keil RTOS 插件或调用 <code class="inline">vTaskList()</code>（需开启 <code class="inline">configUSE_TRACE_FACILITY=1</code>，准备 ≥ 256B 缓冲区）；任务名后的状态字母：<code class="inline">R</code> 运行、<code class="inline">B</code> 阻塞、<code class="inline">S</code> 挂起、<code class="inline">D</code> 删除；</li>
+    <li><strong>若是 HardFault：</strong>读 SCB 寄存器判断类型（见 11.4）。</li>
+  </ol>
+
+  <h3>11.3 常见 RTOS 症状对照表</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>症状</th><th>常见原因</th><th>定位方法</th></tr></thead>
+      <tbody>
+        <tr><td>高优先级任务不运行</td><td>一直有更高优先级就绪任务运行；或该任务在等永远不来的事件</td><td>查等待对象是否有人 Give/Send；看任务状态是否为 B；检查通知/信号量是否先 Give 后 Take 也能工作</td></tr>
+        <tr><td>低优先级任务饿死</td><td>高优先级任务忙等（轮询/死循环/无 osDelay）</td><td>检查高优先级任务所有路径是否最终阻塞；用空闲任务是否运行/调试器暂停看 PC</td></tr>
+        <tr><td>按键/事件偶尔丢失</td><td>队列长度不足、覆盖式写入；FromISR 未使用；临界区保护不当</td><td>看队列是否满；增大队深或丢弃策略；ISR 侧用 FromISR</td></tr>
+        <tr><td>偶发 HardFault / 跑飞</td><td>栈溢出；数组越界；未初始化指针；中断优先级违规调用 API；在中断里用浮点/大局部数组</td><td>开启栈检测；检查 CFSR/HFSR/BFAR/MMFAR；检查优先级是否 ≥5 才能调 FromISR</td></tr>
+        <tr><td>延时不准确/时间跳变</td><td>在高优先级任务里长时间关中断/临界区过长；STOP 期间 tick 停止；使用了 HAL_Delay 忙等</td><td>缩短临界区；理解 STOP 停 tick；统一用 osDelay/Delay_ms</td></tr>
+        <tr><td>I2C 数据错乱</td><td>多任务同时访问同一条软件 I2C；被高优先级任务抢占导致时序拉长</td><td>让一个任务独占总线（本工程 OLED 归 uiTask、MPU 归 imuTask）；必要时互斥量/暂停调度</td></tr>
+        <tr><td>系统偶尔复位/死机</td><td>堆耗尽任务创建失败；看门狗（本工程未启用 IWDG）；电源跌落</td><td>检查 Create 返回值；测电池/供电压降；开 malloc failed hook</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>11.4 HardFault 排查要点</h3>
+  <p>在 <code class="inline">HardFault_Handler</code> 里可读取故障状态寄存器，判断是总线错误、存储器访问错误还是用法错误（如除零、非对齐、非法指令、栈溢出访问非法地址）：</p>
+  <pre><code>void HardFault_Handler(void)
+{
+    volatile uint32_t cfsr  = SCB-&gt;CFSR;   /* 0xE000ED28 */
+    volatile uint32_t hfsr  = SCB-&gt;HFSR;   /* 0xE000ED2C */
+    volatile uint32_t mmfar = SCB-&gt;MMFAR;  /* 0xE000ED34 */
+    volatile uint32_t bfar  = SCB-&gt;BFAR;   /* 0xE000ED38 */
+    volatile uint32_t lr    = __get_LR();  /* EXC_RETURN: 判断压栈用的是 MSP 还是 PSP */
+    volatile uint32_t *sp   = (uint32_t *)__get_MSP(); /* 若 EXC_RETURN 表示 PSP，则用 __get_PSP() */
+    /* sp[6]=PC（出错指令地址）, sp[7]=xPSR，可配合 map 反查 */
+    (void)cfsr; (void)hfsr; (void)mmfar; (void)bfar; (void)lr; (void)sp;
+    while (1) { }
+}</code></pre>
+  <ul>
+    <li><code class="inline">CFSR</code> 分三段：MMFSR（存储器管理）、BFSR（总线错误，含 <code class="inline">BFARVALID</code> 时 BFAR 是故障地址）、UFSR（用法错误，如 UNDEFINSTR、INVSTATE、UNALIGNED、DIVBYZERO）；</li>
+    <li><code class="inline">LR</code> 的 bit2（EXC_RETURN bit2）为 1 表示异常前用 PSP（任务上下文），为 0 表示 MSP（中断/启动）；据此选择栈指针取压栈 PC；</li>
+    <li>FreeRTOS 任务里常见原因是<strong>栈溢出</strong>（任务栈放不下局部大数组/递归/库函数），其次是野指针/越界写。可先开栈检测 + 检查 task stack high water mark。</li>
+  </ul>
+
+  <h3>11.5 调试配置的建议</h3>
+  <div class="grid two">
+    <div class="mini"><h4>调试阶段（可临时）</h4><p><code class="inline">configCHECK_FOR_STACK_OVERFLOW 2</code>；<code class="inline">configUSE_MALLOC_FAILED_HOOK 1</code>；<code class="inline">configUSE_TRACE_FACILITY 1</code>+<code class="inline">vTaskList</code>；<code class="inline">configASSERT</code> 加断点；Keil Define <code class="inline">DEBUG</code> 保持 STOP 可调；可能牺牲少量性能/功耗。</p></div>
+    <div class="mini"><h4>量产阶段</h4><p>关闭栈检查/malloc hook/trace 省 RAM 与时间；<code class="inline">DEBUG</code> 去掉省 STOP 待机电流；保留 <code class="inline">configASSERT</code> 可在硬件异常时快速停机定位（也可按需保留）；确保 <code class="inline">POWER_BENCH_MODE=0</code>。</p></div>
+  </div>
+</section>
+
+<!-- ============================================================ 12 -->
+<section id="sec-power">
+  <h2><span class="no">12</span>低功耗、STOP 模式与 Tickless Idle</h2>
+
+  <h3>12.1 本工程如何进入 STOP</h3>
+  <p>手表场景要求两分钟无操作息屏省电。本工程没有启用 FreeRTOS tickless idle，而是采用<strong>显式低功耗流程</strong>：由 UI 任务在 <code class="inline">Power_UiService()</code> 中检查无操作时间，到达 120000ms 后执行停传感器/关显示/进 STOP/等唤醒/恢复。流程如下：</p>
+  <div class="card">
+    <div class="kv">
+      <dt>① 亮屏活动期间</dt><dd>按键或页面事件通过 <code class="inline">Power_HandleKey()</code>/<code class="inline">Power_MarkActivity()</code> 更新 <code class="inline">Power_LastActivity = Timer_GetTick()</code>；UI 等待超时取 <code class="inline">Power_GetUiDeadline()</code></dd>
+      <dt>② 超时 120s</dt><dd><code class="inline">Power_UiService()</code>：若 imuTask 处于活动状态（姿态/手势页面），先 <code class="inline">Imu_SuspendForStop()</code> 通过通知+应答信号量让 imuTask 调用 <code class="inline">MPU6050_SetSleep(1)</code> 并确认；否则直接 <code class="inline">MPU6050_SetSleep(1)</code></dd>
+      <dt>③ 关显示</dt><dd><code class="inline">Power_State = SCREEN_OFF</code>；<code class="inline">OLED_DisplayOff()</code>（命令 0xAE）；<code class="inline">OLED_SetChargePump(0)</code> 关闭模块内部升压</dd>
+      <dt>④ 进入 STOP</dt><dd>在循环中调用 <code class="inline">Power_WaitForWake()</code>：确认按键已松开、清 EXTI 挂起、清唤醒请求，然后 <code class="inline">HAL_PWR_EnterSTOPMode(PWR_LOWPOWERREGULATOR_ON, PWR_STOPENTRY_WFI)</code></dd>
+      <dt>⑤ 唤醒</dt><dd>PB1/PA4/PA6 下降沿 EXTI 触发；中断回调置 <code class="inline">Key_WakeRequest=1</code>；从 WFI 醒来；<code class="inline">SystemClock_Config()</code> 恢复 72MHz（STOP 后主时钟回到 HSI）；<code class="inline">Timer_Init()</code>/<code class="inline">Key_Init()</code>；恢复电源状态与 OLED（<code class="inline">OLED_Recover</code>、重发亮度/日间夜间配置、<code class="inline">OLED_Update</code>）；通知 powerTask 同步采一次电池；必要时 IMU 唤醒/重新采基准</dd>
+      <dt>⑥ 返回页面</dt><dd><code class="inline">Power_UiService()</code> 返回 1，Ui_Run 调用当前页 <code class="inline">show()</code> 整页重绘，并 <code class="inline">Key_LockUntilRelease()</code> 防止唤醒那一下按键误触发页面动作或关机</dd>
+    </div>
+  </div>
+
+  <div class="callout warn"><strong>STOP 对 FreeRTOS 时基的影响</strong>进入 STOP 后系统时钟停止，SysTick 不再产生节拍，FreeRTOS 的 <code class="inline">xTickCount</code> 在睡眠期间不增长。因此：所有基于 <code class="inline">vTaskDelay</code>/<code class="inline">ulTaskNotifyTake</code> 的超时在睡眠期间被“冻结”，唤醒后从原值继续（相当于睡眠时间不计入 RTOS 时间）；而 RTC 由独立时钟继续走时，所以首页时钟用 <code class="inline">MyRTC_ReadTime/GetTimestamp</code> 而不是 tick 计算真实时间。本工程唤醒后通过页面 <code class="inline">show()</code>/<code class="inline">tick</code> 与重新对齐采样时刻（如 <code class="inline">Attitude_ServiceSyncAfterSleep</code>、IMU 重新采基准）来消除时间跳变影响。</div>
+
+  <h3>12.2 唤醒源与 EXTI</h3>
+  <p>三个按键（PB1、PA6、PA4）都配置为 <code class="inline">GPIO_MODE_IT_FALLING</code> + 上拉，映射到 EXTI1、EXTI9_5、EXTI4，NVIC 优先级 2（高于 configMAX_SYSCALL=5，所以 ISR 只置 volatile 标志，不调用 RTOS API；在任务临界区中与 EXTI 共享的标志则用 PRIMASK 保护）。STOP 模式下 EXTI 仍可工作并作为唤醒源；唤醒后由任务上下文再走 <code class="inline">Key_Tick()</code> 消抖/长按逻辑。</p>
+
+  <h3>12.3 STOP 与 Tickless Idle 对比</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>方案</th><th>原理</th><th>优点</th><th>代价/注意</th><th>本工程</th></tr></thead>
+      <tbody>
+        <tr><td>显式 STOP（本工程）</td><td>由业务（UI 任务）判断无操作后主动 Suspend 外设、关屏、调用 <code class="inline">HAL_PWR_EnterSTOPMode</code> 等 EXTI 唤醒</td><td>逻辑直观、可控（先停 IMU/OLED 再睡）、不需要改动内核移植层；适合“息屏即睡”而非每个 tick 都睡</td><td>睡眠时间不受内核管理，tick 暂停；需手动处理时钟恢复、外设重初始化、唤醒防抖</td><td><strong>已采用</strong></td></tr>
+        <tr><td>Tickless Idle</td><td>设置 <code class="inline">configUSE_TICKLESS_IDLE=1</code>（或 2 自定义），空闲任务调用 <code class="inline">portSUPPRESS_TICKS_AND_SLEEP()</code>，根据下一个任务唤醒时刻计算睡眠时长，补偿 tick 并进入低功耗</td><td>任意空闲窗口自动睡；无需业务显式管理；低功耗更彻底</td><td>移植层 <code class="inline">vPortSuppressTicksAndSleep</code> + 低功耗定时器补偿复杂；外设时钟/IO 保持、调试连接、唤醒延迟等需仔细处理</td><td>未启用（默认为 0）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>12.4 电池采样与电源锁存细节</h3>
+  <ul>
+    <li><strong>PB13 电源保持：</strong>高电平锁存供电（Q1）。上电时 Key3 按住旁路供电，固件必须在 1.5s 内确认长按并把 PB13 置高，松开后才不断电；开机与长按关机都用这一路硬件。</li>
+    <li><strong>PB12 分压使能：</strong>PMOS Q3 低电平导通，才把电池电压接入 R13/R12 分压到 PA0 ADC；采样后立即拉高关闭，避免持续漏电。采样 16 次平均 → 按分压比换回 mV → 1/4 低通（快跟随参数=1 时直接赋值）→ 3.3V 对应 0%、4.05V 对应 100% 分段线性表；≥4.07V 连续 3 次锁存满电，并通过 BKP->DR2（备份寄存器）跨关机保存；≤3.90V 解除锁存。</li>
+    <li><strong>台面无电池测试：</strong>ST-Link 只给 MCU 供电、不接锂电池时，PA0 电池分压读数无意义（可能显示 0% 或随机），属于正常；不要据此判断电源算法错误。</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 13 -->
+<section id="sec-qa">
+  <h2><span class="no">13</span>主机仿真与质量保证：不接硬件也能回归</h2>
+  <p>事件驱动 UI 改造和俯仰手势算法都包含大量状态与时序，单靠烧板手动点是低效且容易漏回归的。本工程在 <code class="inline">.workbuddy/host_test/</code> 建了一套轻量主机仿真：用 GCC 把<strong>真实的 C 业务代码</strong>编译到 PC，与硬件相关的 OLED/Key/Timer/Power/IMU 用桩函数替代。</p>
+
+  <h3>13.1 分层与桩</h3>
+  <div class="grid two">
+    <div class="mini"><h4>UI 状态机仿真</h4><p>源文件：<code class="inline">sim_main.c</code>。链接真实 <code class="inline">ui.c</code>、<code class="inline">menu.c</code>、<code class="inline">Stopwatch.c</code>、<code class="inline">SmallGame.c</code> 等；桩替换 OLED（记录 Update 次数/清屏次数）、按键队列（脚本化按键事件注入，可模拟 <code class="inline">xQueueReceive</code> 阻塞推进时间）、电源、IMU、RTC、Delay、Flashlight（记录 PWM 占空比）。</p></div>
+    <div class="mini"><h4>手势算法单元测试</h4><p>源文件：<code class="inline">test_pitch.c</code>。只链接纯算法 <code class="inline">pitch_gesture.c</code>，不依赖硬件/RTOS；合成 20ms 采样序列验证 10 类波形。</p></div>
+    <div class="mini"><h4>编译方式</h4><p><code class="inline">gcc -std=c99 -I stubs -I Core/Inc -o ui_sim.exe sim_main.c ui.c ... -lm</code>（Windows 下注意给 TMP/TEMP 指定可写临时目录）。运行输出 <code class="inline">SIM PASS: script finished at tick ... steps=94, OLED Updates=... </code></p></div>
+    <div class="mini"><h4>慢速屏幕模式</h4><p>环境变量 <code class="inline">SLOW_OLED=1</code> 时，桩的 OLED_Update 每次把模拟时间推进 55ms，用于重现“整屏刷新慢于刷新周期”时事件循环是否还能取按键——正是第 09 节按键饿死 bug 的复现场景。</p></div>
+  </div>
+
+  <h3>13.2 覆盖内容与限制</h3>
+  <ul>
+    <li><strong>已覆盖：</strong>首页↔主菜单↔秒表/倒计时/手电筒/姿态/水平仪/动态表情/小游戏/跳一跳各页进出；光标循环与按键语义；手电筒占空比 100/0 与亮度档位；IMU 模式启停；秒表 50ms 刷新、倒计时编辑/确认/归零闪烁；表情帧推进；游戏 30ms 节拍；首页 RTC 跨秒重绘；长按确认被电源层消费；设置→日期时间→亮度；手势 10 类波形（静止、单次甩腕、保持不连跳、慢抬臂、晃动、冲击丢弃、过冲回弹、基线漂移后甩腕、间隔两键、快速抖动）。</li>
+    <li><strong>不能替代硬件：</strong>真实 OLED 画面内容/对比度、软件 I2C 时序裕量、MPU6050 安装轴向与真实手腕动作、电池 ADC 精度与分压漏电、STOP 实际待机电流、按键机械抖动/消抖边界。上板必须回归这些项目。</li>
+  </ul>
+
+  <div class="callout tip"><strong>值得借鉴的工程方法</strong>① 把“与硬件无关的逻辑”与“驱动/RTOS 绑定代码”分开，纯逻辑能上主机单元测试（如 <code class="inline">pitch_gesture.c</code>）；② 为硬件 API 做薄桩即可驱动真实页面代码；③ 每次改 UI 循环/任务交互后先跑仿真回归，再烧板；④ 仿真能快速复制时序边界（慢刷、超时、回绕），比实板稳定且可重复。</div>
+</section>
+
+<!-- ============================================================ 14 -->
+<section id="sec-labs">
+  <h2><span class="no">14</span>动手实验（8 个 Lab）</h2>
+  <p>以下 Lab 建议在独立的 STM32F103 小工程或本工程备用分支里完成；不要直接改当前正在验证的手指工程，或先备份。示例使用本工程的 CMSIS-RTOS V1 风格。</p>
+
+  <h3>Lab 1 · 两个任务与优先级抢占</h3>
+  <p><strong>目标：</strong>观察抢占与阻塞。创建 <code class="inline">taskHigh</code>（AboveNormal）与 <code class="inline">taskLow</code>（Normal）：低任务循环打印心跳，高任务每 500ms 翻转 LED 并睡眠。</p>
+  <pre><code>void StartLow(void const *arg) {
+    (void)arg;
+    for (;;) { printf("L"); osDelay(200); }   /* 阻塞后 CPU 让给其他任务/空闲 */
+}
+void StartHigh(void const *arg) {
+    (void)arg;
+    for (;;) { printf("H"); HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin); osDelay(500); }
+}
+/* 创建：osThreadDef(low, StartLow, osPriorityNormal, 0, 128);
+         osThreadDef(high, StartHigh, osPriorityAboveNormal, 0, 128); */
+</code></pre>
+  <p><strong>思考/验收：</strong>为什么 <code class="inline">osDelay</code> 前会立即切到高任务？把 <code class="inline">osDelay</code> 换成忙等空循环，低优先级任务会怎样？把两任务改成相同优先级，观察时间片轮转与 tick 的关系。</p>
+
+  <h3>Lab 2 · 队列：生产者—消费者</h3>
+  <p><strong>目标：</strong>理解队满阻塞与超时。生产者每 50ms 发送递增计数，队列长度 4；消费者每 200ms 取一个并打印，观察发满后 <code class="inline">xQueueSend</code> 的返回值与堵塞行为。</p>
+  <pre><code>QueueHandle_t q = xQueueCreate(4, sizeof(uint32_t));
+/* 生产者 */ uint32_t v = 0;
+for (;;) { if (xQueueSend(q, &amp;v, 0) == pdTRUE) v++; else printf("full\n"); osDelay(50); }
+/* 消费者 */ uint32_t r;
+for (;;) { if (xQueueReceive(q, &amp;r, pdMS_TO_TICKS(500)) == pdTRUE) printf("%lu\n", r); else printf("timeout\n"); osDelay(200); }</code></pre>
+  <p><strong>进阶：</strong>把超时改 0 观察丢数据；把队深加大看积压。思考本工程 <code class="inline">keyQueue</code> 为什么用非阻塞发送（0 超时）：按键扫描任务不应被 UI 慢刷新卡住。</p>
+
+  <h3>Lab 3 · 任务通知 vs 二值信号量</h3>
+  <p><strong>目标：</strong>用两种方式实现“按键事件唤醒工作灯任务”，对比 RAM 与 API。发送方用 <code class="inline">xTaskNotifyGive(workHandle)</code>（或 <code class="inline">vTaskNotifyGiveFromISR</code> 于按键 EXTI）；工作方用 <code class="inline">ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1000))</code>。再把同一套逻辑换 <code class="inline">xSemaphoreCreateBinary</code> + <code class="inline">xSemaphoreGive/Take</code>。</p>
+  <p><strong>验收：</strong>用 <code class="inline">sizeof</code>/<code class="inline">xPortGetFreeHeapSize()</code> 对比信号量 vs 通知的 RAM；测试连续 Give 三次后 Take(pdTRUE) 结果（合并为一次）与 <code class="inline">pdFALSE</code> 的差异。</p>
+
+  <h3>Lab 4 · 栈水位测量与栈溢出</h3>
+  <p><strong>目标：</strong>学会量化任务栈。任务内定义一个大局部数组（如 <code class="inline">uint8_t tmp[256]</code>）并 memset，然后打印 <code class="inline">uxTaskGetStackHighWaterMark(NULL)</code>（单位：words）；改变数组大小观察水位变化。再在 <code class="inline">FreeRTOSConfig.h</code> 开 <code class="inline">configCHECK_FOR_STACK_OVERFLOW 2</code> 并实现钩子，把栈故意开到 64 words，观察钩子被调用。</p>
+  <div class="callout warn"><strong>注意</strong>钩子函数运行在异常上下文，里面不要用 <code class="inline">printf</code> 阻塞版本或 <code class="inline">osDelay</code>；调试时可用内存写入一个标志或点灯/断点方式定位。实验完恢复配置。</div>
+
+  <h3>Lab 5 · 请求—应答握手（二值信号量）</h3>
+  <p><strong>目标：</strong>复现本工程 IMU/power 的同步协议，理解“先清旧应答”。任务 A（请求方）在发命令前 <code class="inline">xSemaphoreTake(sem, 0)</code> 清除残留，发 <code class="inline">xTaskNotifyGive(worker)</code>，然后 <code class="inline">xSemaphoreTake(sem, pdMS_TO_TICKS(100))</code> 等应答；worker 被通知后做 30ms 工作再 <code class="inline">xSemaphoreGive(sem)</code>。</p>
+  <p><strong>思考：</strong>如果不清旧应答，连续两次请求会发生什么（第二次立刻返回旧应答，结果未完成）？如果等待不加超时，worker 挂掉会怎样（请求方永久阻塞）？为什么请求方还要限制等待时间？</p>
+
+  <h3>Lab 6 · 临界区、并发写与计数器丢增量</h3>
+  <p><strong>目标：</strong>理解“读-改-写”竞态。两个同优先级任务各对全局 <code class="inline">uint32_t counter</code> 执行 100000 次 <code class="inline">counter++</code>，无保护运行多轮，观察最终值通常小于 200000（中断/切换打断读改写）；再用 <code class="inline">taskENTER_CRITICAL()</code>/<code class="inline">taskEXIT_CRITICAL()</code> 保护每轮或使用 <code class="inline">__disable_irq</code> 保存/恢复 PRIMASK 对比。附加：在 ISR（优先级 2 的 EXTI）里递增共享计数，比较 BASEPRI 临界区 vs PRIMASK 临界区是否真正保护。</p>
+  <div class="callout danger"><strong>不要</strong>在临界区里放 <code class="inline">osDelay</code>/<code class="inline">printf</code>/忙等；实验时每次临界区只包一次自增。理解：临界区不是锁，它只是暂时屏蔽部分/全部中断，时间越长对实时性伤害越大。</div>
+
+  <h3>Lab 7 · 理解 DWT 延时与 Cortex-M 调试寄存器</h3>
+  <p><strong>目标：</strong>复现第 09 节 DWT 案例。写一个函数读取并打印/用调试器观察 <code class="inline">CoreDebug-&gt;DEMCR</code>、<code class="inline">DWT-&gt;CTRL</code>、<code class="inline">DWT-&gt;CYCCNT</code>（让 CYCCNT 连续读两次确认在递增）。过程：① 正确执行 <code class="inline">CoreDebug-&gt;DEMCR |= TRCENA; DWT-&gt;CYCCNT = 0; DWT-&gt;CTRL |= CYCCNTENA;</code>；② 仅执行为 <code class="inline">DWT-&gt;CTRL |= CYCCNTENA</code> 而清除 <code class="inline">DEMCR.TRCENA</code>（模拟调试器复位残留），观察 Delay_us 是否死等；③ 用 ST-Link/Keil 暂停，看 PC 是否落在 Delay_us，据此理解为什么需要同时检查两个位。</p>
+  <p><strong>结论：</strong>不要假设复位后调试/跟踪寄存器是固定值；阅读 Cortex-M3 的 CoreDebug/DWT 章节，理解 TRCENA 是 DWT 的全局开关。</p>
+
+  <h3>Lab 8 · 低功耗 STOP 与按键唤醒</h3>
+  <p><strong>目标：</strong>理解 STOP 流程与调试连接。在本工程备份分支上把无操作超时临时改成 10 秒：亮屏等待 10s，观察 OLED 关闭（或者串口/调试寄存器记录依次发生 <code class="inline">OLED_DisplayOff -&gt; OLED_SetChargePump(0) -&gt; WFI</code>）；按任意键观察唤醒：<code class="inline">SystemClock_Config</code> 后页面恢复重绘且按键被锁存到松开。实验时建议保留 <code class="inline">DEBUG</code> 定义，否则进 STOP 后 ST-Link 会报 <code class="inline">No target connected</code>（STM32F1 STOP 默认暂停调试）；需要恢复时短按按键唤醒或重新上电。</p>
+  <p><strong>思考：</strong>STOP 期间 FreeRTOS tick 停不停？如果此时有 <code class="inline">vTaskDelay(1000)</code> 的任务，实际墙上时间会推迟多少？RTC 为什么仍能走？</p>
+</section>
+
+<!-- ============================================================ 15 -->
+<section id="sec-quiz">
+  <h2><span class="no">15</span>自测题（点击展开答案）</h2>
+  <p>建议先闭卷口头回答，再展开核对。15 道题覆盖内核概念、移植层、IPC、本工程与调试。</p>
+
+  <details class="qa"><summary>Q1. 任务调用 <code class="inline">vTaskDelay(100)</code> 后，CPU 在做什么？与裸机 <code class="inline">Delay_ms(100)</code> 有何本质不同？</summary><p><strong>答：</strong>任务进入 Blocked 状态并加入延时列表，从就绪列表移出；调度器切换到最高优先级就绪任务（没有就绪任务时运行空闲任务）。100 个 tick 后 SysTick 把它移回就绪列表。裸机 Delay_ms 若用忙等/空循环则 CPU 一直在等，不会执行其他任务；FreeRTOS 的延时是让出 CPU 给其他任务。注意本工程 HAL_Delay 是忙等 uwTick，不推荐在任务中使用。</p></details>
+
+  <details class="qa"><summary>Q2. <code class="inline">xTaskCreate</code> 的栈参数单位是什么？uiTask 的 768 是多少字节？</summary><p><strong>答：</strong>单位是 <code class="inline">StackType_t</code> 字数；Cortex-M3 的 StackType_t 是 32 位（4 字节），因此 768 字 = 3072 字节。CMSIS <code class="inline">osThreadDef</code> 把这个 stacksize 原样传给 xTaskCreate，单位相同。</p></details>
+
+  <details class="qa"><summary>Q3. 为什么 FreeRTOS 用 PendSV 做上下文切换，而不是在 SysTick 里直接切？</summary><p><strong>答：</strong>PendSV 可被设为最低优先级异常，从而延后到所有高优先级中断处理完成后再执行；在 SysTick 或任何 ISR 里只需挂起 PendSV（置位），真正保存/恢复任务现场由 PendSV 完成。这样不会在中断嵌套中途切换任务，减少延迟和竞态，并能利用 Cortex-M 硬件异常机制优雅返回线程模式。另外上下文切换不只在 tick 发生（队列/通知/信号量也可能唤醒高优先级任务），统一走 PendSV 更简洁。</p></details>
+
+  <details class="qa"><summary>Q4. MSP 和 PSP 分别什么时候使用？本工程的 2KB Stack_Size 是哪套栈？</summary><p><strong>答：</strong>MSP 主栈：复位后启动代码、调度器启动前的 main、以及所有异常/中断处理程序使用（Cortex-M 硬件自动压栈到当前栈；进入异常时如果原来是线程模式且用 PSP，会自动切到 MSP？实际上异常处理默认使用 MSP，任务使用 PSP）；PSP 进程栈：FreeRTOS 每个任务运行时由 PendSV 切换，指向各自 TCB 记录的任务栈。本工程 startup 的 0x800=2048B 是 MSP；4 个任务栈各自在 FreeRTOS heap 中。两者都要留足够空间，ISR 也会消耗 MSP。</p></details>
+
+  <details class="qa"><summary>Q5. <code class="inline">taskENTER_CRITICAL()</code> 和 <code class="inline">__disable_irq()</code> 在 Cortex-M3 上有什么区别？为什么 Key.c 要自己保存/恢复 PRIMASK？</summary><p><strong>答：</strong><code class="inline">taskENTER_CRITICAL()</code> 操作 BASEPRI，屏蔽优先级数值 ≥ configMAX_SYSCALL_INTERRUPT_PRIORITY（本工程 5）的中断，允许更高优先级（数值 0~4）中断继续执行以保持实时性；<code class="inline">__disable_irq()</code> 置 PRIMASK，屏蔽除 NMI/HardFault 外所有可屏蔽中断。本工程 EXTI 优先级 2，BASEPRI=5 的临界区屏蔽不了它，而 <code class="inline">Key_WakeRequest</code> 由 EXTI 写、任务读写，所以要用 PRIMASK 保存/恢复；不能无条件 <code class="inline">__enable_irq()</code>，否则若外层内核正处于临界区会被提前打开中断破坏嵌套。</p></details>
+
+  <details class="qa"><summary>Q6. 为什么 <code class="inline">configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY = 5</code> 意味着 EXTI 优先级 2 的中断不能调用 FreeRTOS API？</summary><p><strong>答：</strong>Cortex-M 中断优先级数值越小越高；优先级 2 比 5 更高。FreeRTOS 临界区通过 BASEPRI 屏蔽 ≥5 的中断，若允许优先级 2 的中断调用内核 API，它可以在内核临界区中打断并操作内核数据结构，导致损坏。因此规定只有逻辑优先级不高于 configMAX_SYSCALL（数值 ≥5）的中断才可调用 <code class="inline">...FromISR</code> API。本工程 EXTI 回调只写 volatile 标志、不调用任何 API，故可放在 2 保证按键唤醒低延迟。</p></details>
+
+  <details class="qa"><summary>Q7. 任务通知与二值信号量相比有什么优缺点？什么时候不能互相替代？</summary><p><strong>答：</strong>通知直接写在目标任务 TCB 的通知值里，省去信号量对象的内存、速度更快（通常更少指令与临界区），适合一对一点对点事件唤醒；二值信号量是独立对象，通常用于请求/应答、可与多个任务产生关系，也没有“仅一个接收者”限制。若需要向多个任务广播同一事件、把信号量当锁（需要所有权），或多接收者等同一资源，通知不适合；若只是唤醒固定任务，通知更省 RAM。任务通知不支持传结构体数据，需要数据仍用队列。</p></details>
+
+  <details class="qa"><summary>Q8. <code class="inline">ulTaskNotifyTake(pdTRUE, timeout)</code> 与 <code class="inline">pdFALSE</code> 区别？多次 Give 会怎样？</summary><p><strong>答：</strong>pdTRUE 返回前把通知值清零（把计数当作二值/事件合并）；pdFALSE 每次只减 1 并返回剩余值（计数信号量语义）。多次 Give 在通知值未溢出前会累加；用 pdTRUE 时下一次 Take 只会得到一次“有事件”并清零，合并掉多次旧事件；本工程 powerTask/imuTask 都采用这种合并方式，避免积压过期通知。</p></details>
+
+  <details class="qa"><summary>Q9. 本工程为什么要有 TIM2 时基和 SysTick 两套时钟？能否把 HAL 时基也放回 SysTick？</summary><p><strong>答：</strong>FreeRTOS 需要 SysTick 作为自己的调度节拍；HAL 库的 HAL_GetTick/HAL_Delay 等需要 1ms 时基。CubeMX 用 TIM2 硬件定时器单独提供 HAL 时基，与内核 SysTick 解耦，并且 TIM1 留给手电筒 PWM。若把 HAL 时基再放回 SysTick，需要特殊的 SysTick 钩子与 FreeRTOS 共用计数，容易重复计数/中断优先级冲突/移植麻烦；CubeMX 支持选择 TIM 作为 Timebase Source 正是为这种场景准备的。本工程两个 1ms 节拍：SysTick 驱动任务调度（优先级 15），TIM2 仅 HAL_IncTick（优先级 15）。</p></details>
+
+  <details class="qa"><summary>Q10. 为什么 <code class="inline">Ui_Run</code> 里 tick 到期执行后不能 <code class="inline">continue</code>？</summary><p><strong>答：</strong>整屏软件 I2C 刷新耗时可达到或超过页面刷新周期（50/33/30ms），导致 <code class="inline">next_due</code> 持续过期；若 tick 后 continue，循环每轮都进入 tick 分支，永远走不到 xQueueReceive，按键事件饿死在队列中（表现：秒表启动后按键失灵、进入刷新型模块无法返回）。解决：tick 后继续到按键检查；由于 due 过期等待时间算出 0，会做一次非阻塞取键。更一般原则：任何事件循环都要保证按键/IO 事件不会因定时任务持续到期而被跳过。</p></details>
+
+  <details class="qa"><summary>Q11. 解释 <code class="inline">Delay_us</code> 改用 DWT CYCCNT 后遇到的“复位后卡死”问题与修复。</summary><p><strong>答：</strong>Delay_us 用 DWT-&gt;CYCCNT 计数差值忙等，依赖 CoreDebug-&gt;DEMCR.TRCENA 与 DWT-&gt;CTRL.CYCCNTENA 都使能。调试器系统复位可能保留后者为 1 却把 DEMCR 的 TRCENA 清零，导致 CYCCNT 不走而 while 差值永远不够。原代码只在 CYCCNTENA==0 时初始化，跳过了使能，从而死等。修复：两个位任一未就绪就执行初始化（置 TRCENA、清 CYCCNT、置 CYCCNTENA）。排查时通过 SWD 读 PC/LR 定位到 OLED_GPIO_Init→Delay_us。</p></details>
+
+  <details class="qa"><summary>Q12. 为什么所有任务不能共享同一条软件 I2C？本工程怎么避免？</summary><p><strong>答：</strong>软件 I2C 依靠 GPIO 翻转与微秒延时形成时序；如果任务 A 发到一半被高优先级任务 B 抢占、B 又操作同一总线（PB10/PB11 或 PB8/PB9），时序被打乱甚至两个从机数据串扰。本工程让 OLED 只由 uiTask 访问、MPU6050 只由 imuTask 访问（不同引脚总线），跨任务只传结果快照/触发标志；在 STOP 前通过 Suspend/Resume 握手让 imuTask 先让传感器睡眠。若必须共享同一总线，应使用互斥量包住整笔事务并避免长时间关中断。</p></details>
+
+  <details class="qa"><summary>Q13. 本工程 8192B 的 FreeRTOS heap 够用吗？如果加一个 256 words 的任务会怎样？</summary><p><strong>答：</strong>4 个任务栈共 1600 words = 6400B，再加 TCB、队列 8B+结构、2 个二值信号量及 heap_4 块头，总计约 7.2KB，余量约 1KB。新增 256 words 任务需要 1024B 栈 + TCB 约 80~100B，必然超出，xTaskCreate 返回失败（若未检查返回值会在运行时出现任务未创建）。需要：增大 configTOTAL_HEAP_SIZE 并确认 RAM 总量 <20KB；同时同步 .ioc 的 FREERTOS.configTOTAL_HEAP_SIZE；或者先精简现有任务栈/共享队列。量产前必须检查所有 xTaskCreate/xQueueCreate 返回值。</p></details>
+
+  <details class="qa"><summary>Q14. 为什么进入 STOP 前要先调用 <code class="inline">Imu_SuspendForStop()</code> 并等应答，而不是直接调用 <code class="inline">MPU6050_SetSleep(1)</code>？</summary><p><strong>答：</strong>MPU6050 的 I2C 总线归 imuTask 独占；UI 任务若直接发写寄存器命令，可能正好 imuTask 正在读数据/初始化校准，造成 I2C 时序竞争或总线状态错乱。通过任务通知请求暂停、二值信号量应答，确保 imuTask 停下并确认传感器已睡眠、不再访问 I2C，然后系统才进 STOP；唤醒同理先恢复 MPU 再通知任务继续，之后重新采基准/同步采样时刻，避免休眠期间姿态失配。</p></details>
+
+  <details class="qa"><summary>Q15. 低功耗 STOP 后 FreeRTOS tick 暂停，会影响哪些设计？</summary><p><strong>答：</strong>SysTick 停止，<code class="inline">xTickCount</code> 不增长，所有基于 tick 的超时/延时在唤醒后继续计算剩余（墙面时间被拉长）；用 tick 计算真实时间会少算睡眠时间，所以本工程时钟用独立 RTC 日历。唤醒后需恢复系统时钟（STOP 后为 HSI，需要 <code class="inline">SystemClock_Config</code> 回 72MHz）、重新初始化/对齐时间基准、外设（OLED 重发配置、IMU 唤醒与重新采基准、电池同步采样），以及按键防抖锁存。若使用 Tickless Idle，则由内核按下一唤醒事件计算睡眠时间并补偿 tick，本工程未用（configUSE_TICKLESS_IDLE=0）。</p></details>
+</section>
+
+<!-- ============================================================ 16 -->
+<section id="sec-ref">
+  <h2><span class="no">16</span>API 速查、术语表与文件索引</h2>
+
+  <h3>16.1 常用 API 速查表</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>分类</th><th>API（原生 FreeRTOS）</th><th>作用 / 注意事项</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="6">任务</td><td><code class="inline">xTaskCreate(fn, name, stackWords, arg, prio, &amp;handle)</code></td><td>动态创建；检查返回值；stackWords 单位字</td></tr>
+        <tr><td><code class="inline">xTaskCreateStatic(...)</code></td><td>静态内存，无 heap 依赖（空闲任务即用此）</td></tr>
+        <tr><td><code class="inline">vTaskStartScheduler()</code></td><td>启动调度器，不返回；任务从此开始运行</td></tr>
+        <tr><td><code class="inline">vTaskDelay(ticks)</code> / <code class="inline">vTaskDelayUntil(&amp;last, period)</code></td><td>相对延时 / 绝对周期（无累积漂移，需 INCLUDE_vTaskDelayUntil=1）</td></tr>
+        <tr><td><code class="inline">vTaskDelete(handle)</code> / <code class="inline">vTaskSuspend/Resume</code></td><td>删除 / 挂起恢复；删除任务可能需回收内存</td></tr>
+        <tr><td><code class="inline">uxTaskGetStackHighWaterMark(handle)</code></td><td>历史最小剩余栈字数；NULL 表示当前任务</td></tr>
+
+        <tr><td rowspan="5">队列</td><td><code class="inline">xQueueCreate(len, itemSize)</code></td><td>动态创建，返回 QueueHandle_t，失败 NULL</td></tr>
+        <tr><td><code class="inline">xQueueSend(q, &amp;item, ticksToWait)</code></td><td>队满阻塞；等于 ISR 中须用 <code class="inline">xQueueSendFromISR</code></td></tr>
+        <tr><td><code class="inline">xQueueReceive(q, &amp;buf, ticksToWait)</code></td><td>队空阻塞；timeout 为 0 非阻塞；pdMS_TO_TICKS 转换毫秒</td></tr>
+        <tr><td><code class="inline">xQueueReset(q)</code></td><td>清空队列</td></tr>
+        <tr><td><code class="inline">uxQueueMessagesWaiting(q)</code></td><td>当前项数（调试/水位）</td></tr>
+
+        <tr><td rowspan="4">信号量</td><td><code class="inline">xSemaphoreCreateBinary()</code></td><td>二值信号量，初始空；Give/Take</td></tr>
+        <tr><td><code class="inline">xSemaphoreCreateCounting(max, init)</code></td><td>计数信号量</td></tr>
+        <tr><td><code class="inline">xSemaphoreCreateMutex()</code></td><td>互斥量，有优先级继承；谁锁谁放</td></tr>
+        <tr><td><code class="inline">xSemaphoreTake/Give(sem, ticks)</code></td><td>获取/释放；ISR 版本 GiveFromISR</td></tr>
+
+        <tr><td rowspan="3">任务通知</td><td><code class="inline">xTaskNotifyGive(handle)</code></td><td>目标任务通知值 +1；ISR 用 vTaskNotifyGiveFromISR</td></tr>
+        <tr><td><code class="inline">ulTaskNotifyTake(clearOnExit, ticks)</code></td><td>等待通知；pdTRUE 退出清零（二值），pdFALSE 减一（计数）</td></tr>
+        <tr><td><code class="inline">xTaskNotify(handle, value, action)</code> / <code class="inline">xTaskNotifyWait(...)</code></td><td>可携带 32 位值/多状态通知，适合精细事件</td></tr>
+
+        <tr><td rowspan="4">临界区/中断</td><td><code class="inline">taskENTER_CRITICAL() / taskEXIT_CRITICAL()</code></td><td>BASEPRI 临界区，任务上下文；可嵌套（内部计数）；不要阻塞</td></tr>
+        <tr><td><code class="inline">taskDISABLE_INTERRUPTS() / taskENABLE_INTERRUPTS()</code></td><td>PRIMASK；用于极短保护/钩子，慎用</td></tr>
+        <tr><td><code class="inline">portYIELD_FROM_ISR(x)</code></td><td>ISR 中请求切换，需配合 FromISR 的 woken 参数</td></tr>
+        <tr><td><code class="inline">taskYIELD()</code></td><td>主动让出 CPU 给同/更高优先级就绪任务</td></tr>
+
+        <tr><td rowspan="4">时间/查询</td><td><code class="inline">xTaskGetTickCount()</code> / <code class="inline">...FromISR()</code></td><td>当前 tick；中断里必须用 FromISR</td></tr>
+        <tr><td><code class="inline">pdMS_TO_TICKS(ms)</code></td><td>毫秒转 tick（1kHz 时相等）且做溢出处理</td></tr>
+        <tr><td><code class="inline">xPortGetFreeHeapSize()</code> / <code class="inline">xPortGetMinimumEverFreeHeapSize()</code></td><td>剩余 / 历史最小剩余 FreeRTOS 堆字节数</td></tr>
+        <tr><td><code class="inline">vTaskList(buf)</code> / <code class="inline">vTaskGetRunTimeStats(buf)</code></td><td>需 configUSE_TRACE_FACILITY/GENERATE_RUN_TIME_STATS；调试分析</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>16.2 术语表</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>术语</th><th>解释</th></tr></thead>
+      <tbody>
+        <tr><td>TCB</td><td>Task Control Block 任务控制块，保存任务状态、栈顶、优先级、事件列表项、唤醒时间等。</td></tr>
+        <tr><td>PSP / MSP</td><td>进程栈指针（任务栈）/ 主栈指针（启动与中断）。</td></tr>
+        <tr><td>PendSV / SVC / SysTick</td><td>Cortex-M 异常：上下文切换 / 启动第一个任务 / 系统 1ms 节拍。</td></tr>
+        <tr><td>Tick</td><td>RTOS 时钟节拍；本项目 1ms，用于延时、超时、时间片。</td></tr>
+        <tr><td>就绪列表 / 延时列表</td><td>内核维护的任务链表：就绪任务按优先级位图快速选最高优先级；延时/阻塞任务按唤醒时间排序或等待事件列表。</td></tr>
+        <tr><td>抢占</td><td>高优先级任务就绪时立即中断当前低优先级任务并切换。</td></tr>
+        <tr><td>时间片</td><td>同优先级多个就绪任务按 tick 轮流运行。</td></tr>
+        <tr><td>临界区</td><td>短时间阻止中断/调度，保护共享数据；不是互斥锁替代品。</td></tr>
+        <tr><td>优先级反转 / 继承</td><td>低优先级持锁阻塞高优先级导致被中优先级插队；互斥量通过临时提升持有者优先级缓解。</td></tr>
+        <tr><td>栈溢出</td><td>任务栈越界写坏相邻 TCB/堆/其他任务栈；需高水位监控与检测钩子。</td></tr>
+        <tr><td>heap_4</td><td>带相邻空闲块合并的首次适配动态分配器，适合重复创建/删除场景。</td></tr>
+        <tr><td>Tickless Idle</td><td>空闲时停止周期 tick 进入低功耗并补偿 tick 数的机制；本项目未启用，改用显式 STOP。</td></tr>
+        <tr><td>UiPage</td><td>本工程自定义页面描述符：enter/show/key/tick/next_due/exit，配合页面栈实现事件驱动 UI。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>16.3 工程关键文件索引</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>路径</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td><code class="inline">Core/Inc/FreeRTOSConfig.h</code></td><td>内核配置：1kHz tick、7 优先级、8KB heap、中断优先级阈值、assert、异常映射</td></tr>
+        <tr><td><code class="inline">Core/Src/freertos.c</code></td><td><code class="inline">MX_FREERTOS_Init()</code> 创建 uiTask/keyTask/powerTask/imuTask；各任务入口</td></tr>
+        <tr><td><code class="inline">Core/Inc/ui.h</code> · <code class="inline">Core/Src/ui.c</code></td><td>UiPage 框架、页面栈、UI 任务主循环（xQueueReceive 等待、tick 调度、按键分发、STOP 服务）</td></tr>
+        <tr><td><code class="inline">Core/Src/Key.c</code> · <code class="inline">Key.h</code></td><td>20ms 扫描、消抖/长按 1.5s、keyQueue 发送、EXTI 回调、PRIMASK 临界区</td></tr>
+        <tr><td><code class="inline">Core/Src/power.c</code> · <code class="inline">power.h</code></td><td>长按开机资格、PB13 电源保持、PB12 分压采样、电池滤波、powerTask 通知、STOP 休眠唤醒、UI 电源服务</td></tr>
+        <tr><td><code class="inline">Core/Src/imu.c</code> · <code class="inline">imu.h</code></td><td>imuTask、MPU6050 独占、ATTITUDE/PITCH 模式、通知+应答信号量、姿态/手势调试接口</td></tr>
+        <tr><td><code class="inline">Core/Inc/pitch_gesture.h</code> · <code class="inline">Core/Src/pitch_gesture.c</code></td><td>纯算法手腕俯仰甩动识别（阈值集中可调，可主机单测）</td></tr>
+        <tr><td><code class="inline">Core/Src/Delay.c</code></td><td>Delay_us（DWT CYCCNT）、Delay_ms（osDelay/忙等降级）、TRCENA+CCYCORE 修复</td></tr>
+        <tr><td><code class="inline">Core/Src/Timer.c</code></td><td>Timer_GetTick（xTaskGetTickCount）、TIM1_CH3N 手电筒 PWM、Timer_Init 兼容空实现</td></tr>
+        <tr><td><code class="inline">Core/Src/stm32f1xx_hal_timebase_tim.c</code></td><td>HAL 时基改用 TIM2（1ms），释放 TIM1 给手电筒 PWM</td></tr>
+        <tr><td><code class="inline">Core/Src/OLED.c</code></td><td>软件 I2C 驱动、SH1106/SSD1306 屏幕宏、列偏移/电荷泵、显存与刷屏</td></tr>
+        <tr><td><code class="inline">Core/Src/menu.c</code> · 其他页面模块</td><td>首页/菜单/秒表/倒计时/手电筒/姿态/动态表情/小游戏/跳一跳/设置/日期时间等 UiPage 状态机</td></tr>
+        <tr><td><code class="inline">MDK-ARM/Test_LED.uvprojx</code></td><td>Keil 工程：包含 FreeRTOS 源码、HAL、WatchApp 业务文件、--no-multibyte-chars、Define（含临时 DEBUG）</td></tr>
+        <tr><td><code class="inline">MDK-ARM/Test_LED/Test_LED.map</code></td><td>符号地址与内存映射，排查卡死时用 PC/LR 对照函数名</td></tr>
+        <tr><td><code class="inline">.workbuddy/host_test/</code></td><td>主机仿真：sim_main.c（UI 回归）、test_pitch.c（手势算法测试）、stubs/（硬件桩）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>16.4 官方资料与继续学习</h3>
+  <ul>
+    <li>FreeRTOS 官方文档：<code class="inline">https://www.freertos.org/Documentation/</code>（内核 API、配置项、Cortex-M 移植说明）；</li>
+    <li>FreeRTOS 源码中 <code class="inline">include/FreeRTOS.h</code>、<code class="inline">portable/RVDS/ARM_CM3/port.c</code> 的注释是第一手资料；</li>
+    <li>ARM/CMSIS 文档：Cortex-M3 Devices Generic User Guide（异常、PRIMASK/BASEPRI、DWT）；</li>
+    <li>STM32F1 参考手册 RM0008（RTC、STOP 模式、AFIO/EXTI、ADC、BKP、定时器）；</li>
+    <li>当你读完这份手册，建议尝试：把任务创建从 CubeMX 生成区移动到独立用户文件、打开栈高水位与栈溢出检测跑一遍、再把 tickless idle 做一版对比测试。</li>
+  </ul>
+
+  <div class="callout tip"><strong>最后一句</strong>FreeRTOS 并不难，难的是“并发思维”：时刻问自己——此刻谁在运行？谁在等待什么？共享数据在什么时候可能被谁改？中断会不会在临界区内插进来？只要把这几个问题变成习惯，RTOS 就会从“坑”变成工具。</div>
+</section>
+
+
+</div>
+<footer>
+  <div>FreeRTOS 系统学习手册 · 基于 Test_LED（STM32F103C8T6 / FreeRTOS V10.3.1 / CMSIS-RTOS V1 / Keil MDK 5） · 2026-12-15</div>
+  <div style="margin-top:6px">配套源码：<code class="inline">Core/Src/freertos.c</code> · <code class="inline">ui.c</code> · <code class="inline">Key.c</code> · <code class="inline">power.c</code> · <code class="inline">imu.c</code> · <code class="inline">Delay.c</code></div>
+</footer>
+</main>
+<button id="topBtn" title="回到顶部">↑</button>
+<script>
+(function () {
+  const root = document.documentElement;
+  const stored = localStorage.getItem('fr-theme');
+  if (stored) root.setAttribute('data-theme', stored);
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    localStorage.setItem('fr-theme', next);
+  });
+
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  const menuBtn = document.getElementById('menuBtn');
+  function closeMenu() { sidebar.classList.remove('open'); overlay.classList.remove('show'); }
+  menuBtn.addEventListener('click', function () {
+    sidebar.classList.toggle('open'); overlay.classList.toggle('show');
+  });
+  overlay.addEventListener('click', closeMenu);
+  document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', closeMenu));
+
+  const navSearch = document.getElementById('navSearch');
+  navSearch.addEventListener('input', function () {
+    const q = navSearch.value.trim().toLowerCase();
+    document.querySelectorAll('#nav a').forEach(a => {
+      a.classList.toggle('hide', q !== '' && !a.textContent.toLowerCase().includes(q));
+    });
+  });
+
+  // 复制按钮
+  document.querySelectorAll('pre').forEach(pre => {
+    const btn = document.createElement('button');
+    btn.className = 'copy-btn'; btn.textContent = '复制';
+    btn.addEventListener('click', function () {
+      const text = pre.innerText.replace(/^复制\s*/, '');
+      function ok() { btn.textContent = '已复制'; setTimeout(() => btn.textContent = '复制', 1200); }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(ok, fallback);
+      } else { fallback(); }
+      function fallback() {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); ok(); } catch (e) { btn.textContent = '复制失败'; }
+        document.body.removeChild(ta);
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // 滚动进度与目录高亮
+  const sections = Array.from(document.querySelectorAll('section[id]'));
+  const links = new Map();
+  document.querySelectorAll('#nav a').forEach(a => links.set(a.getAttribute('href').slice(1), a));
+  const topBtn = document.getElementById('topBtn');
+  function onScroll() {
+    const doc = document.documentElement;
+    const max = doc.scrollHeight - doc.clientHeight;
+    document.getElementById('progress').style.width = (max > 0 ? (doc.scrollTop / max) * 100 : 0) + '%';
+    topBtn.style.display = doc.scrollTop > 500 ? 'block' : 'none';
+    let cur = sections[0] ? sections[0].id : '';
+    for (const s of sections) {
+      if (s.getBoundingClientRect().top <= 120) cur = s.id;
+    }
+    links.forEach((a, id) => a.classList.toggle('active', id === cur));
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  topBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  onScroll();
+})();
+</script>
+</body>
+</html>

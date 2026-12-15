@@ -272,4 +272,80 @@ Gitee 工作人员在官方反馈仓库（`oschina/git-osc` 的 issue）里的�
 - 追漫收藏仍然可用 —— 它存在浏览器 `localStorage`，与服务端无关；
 - 想同时要「免费链接」和「账号系统」，只能二选一，或者按第 3 节买一台服务器。
 
+## 11. 自定义域名：Cloudflare Tunnel（NAT VPS 适用）
 
+**为什么是 Tunnel 不是 Caddy**：NAT VPS 的公网 80/443 被服务商拦截页占用，
+面板的 NAT 转发明确禁止外部端口 80/443/22（只能随机高端口）。
+所以无法让服务器直接监听 80/443 —— 改由 **cloudflared 主动出站**连 Cloudflare，
+由 CF 边缘接 443 再回源到 `127.0.0.1:3000`，服务器不需要任何入站端口。
+
+```
+访客 https://yuyin.gay
+   → Cloudflare 边缘（NS: clarissa / noah .ns.cloudflare.com）
+   → cloudflared 隧道（QUIC 出站，无入站端口）
+   → 127.0.0.1:3000（Node，静态 + API）
+```
+
+### 11.1 现状（2026-12-15 配置）
+
+| 项 | 值 |
+|---|---|
+| 域名 | `yuyin.gay`（到期 2027-12-15，自动续订已关） |
+| 域名 NS | Cloudflare（Free 计划，Already Active） |
+| Tunnel | `yuyin-comic` / `c1a241bd-cd83-4d13-85c3-8df74e18ea88` |
+| 隧道配置 | `/etc/cloudflared/config.yml`（ingress: yuyin.gay → http://127.0.0.1:3000） |
+| 凭据文件 | `/root/.cloudflared/c1a241bd-....json`（600）# 勿入库、勿外发 |
+| 登录证书 | `/root/.cloudflared/cert.pem`（600） |
+| 系统服务 | `cloudflared`（systemd，enabled，开机自启） |
+| DNS | CF 自动创建的 CNAME：`yuyin.gay → c1a241bd-....cfargotunnel.com`（橙云） |
+| 旧入口 | `http://103.236.89.123:46974` 仍可用（直连，未动） |
+
+### 11.2 从零重建
+
+```bash
+# 1) 域名 NS 改到 Cloudflare 给的两个 NS（在域名商的「名称服务器」里改）
+# 2) 任意一台带浏览器的机器上取证（Windows 可装 cloudflared.exe）：
+#    cloudflared tunnel login   → 浏览器选 yuyin.gay → Authorize
+#    把生成的 cert.pem 传到服务器 /root/.cloudflared/（chmod 600）
+# 3) 服务器上：
+cloudflared tunnel create yuyin-comic
+cloudflared tunnel route dns yuyin-comic yuyin.gay
+
+mkdir -p /etc/cloudflared
+cat > /etc/cloudflared/config.yml <<'YAML'
+tunnel: <TUNNEL_ID>
+credentials-file: /root/.cloudflared/<TUNNEL_ID>.json
+ingress:
+  - hostname: yuyin.gay
+    service: http://127.0.0.1:3000
+  - service: http_status:404
+YAML
+
+cloudflared --config /etc/cloudflared/config.yml service install
+systemctl enable --now cloudflared
+```
+
+### 11.3 运维
+
+```bash
+systemctl status cloudflared            # active/enabled
+journalctl -u cloudflared -n 30 --no-pager   # 看到 "Registered tunnel connection" x3 即正常
+systemctl restart cloudflared           # 改配置后重启
+cloudflared tunnel list                 # 看隧道状态
+curl -sI https://yuyin.gay              # 外部验证
+```
+
+### 11.4 反代后的两个细节（已改代码）
+
+- `server.js` 设了 `app.set('trust proxy', 'loopback')`，限流改取 `req.ip`：
+  只有来自本机 127.0.0.1（隧道）的 X-Forwarded-For 才被信任，
+  公网直连 46974 的请求无法伪造；否则全站会共用 127.0.0.1 一个限流桶。
+- 域名/邮箱/头像 cookie 等无硬编码，换域名不用改前端。
+
+### 11.5 注意
+
+- **证书/凭据**：`cert.pem` 与 `<UUID>.json` 是账号级/隧道凭据，只放 `/root/.cloudflared`（600）与本地 `E://cloudflared//.cloudflared//`，**不要提交到仓库**。
+- **HTTP → HTTPS 跳转**：CF 默认不强制。到 CF 面板 `SSL/TLS → 边缘证书 → Always Use HTTPS` 打开（浏览器地址栏会从 http 跳到 https）。
+- **速度**：免费 CF 边缘无中国大陆节点，国内访问走美西（lax）再回源国内服务器，首包约 2–3 秒，静态资源 CF 缓存后会快些；这是免费+d躲端口方案的预期代价。
+- **到期**：`yuyin.gay` 一年后（2027-12-15）不续费会失效，CF 的 CNAME 与 Tunnel 路由随之失效；届时换域名只需重跑 `cloudflared tunnel route dns <tunnel> <新域名>` 并改 config 的 hostname。
+- Tunnel 的 token/cert 与 CF 账号绑定，勿在公共场合贴出 `cert.pem`。
