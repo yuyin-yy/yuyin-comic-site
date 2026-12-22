@@ -52,8 +52,8 @@ cd "$ROOT" || exit 1
     exit 1
   fi
 
-  echo "--- 1/8 抓取（上限 100 部）---"
-  "$SCRAPE_PY" tools/update_recent.py --limit 100
+  echo "--- 1/8 抓取（上限 50 部）---"
+  "$SCRAPE_PY" tools/update_recent.py --limit 50
 
   echo "--- 2/8 封面本地化 ---"
   "$SCRAPE_PY" tools/localize_covers.py --limit 200

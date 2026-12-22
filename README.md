@@ -85,7 +85,7 @@ npm start           # http://localhost:3000
 ## 数据更新
 
 ```bash
-python tools/update_recent.py --limit 100   # 抓取最近更新
+python tools/update_recent.py --limit 50   # 抓取最近更新
 python tools/localize_covers.py             # 封面下载到本地
 python tools/build_data.py                  # 生成前端静态数据
 
