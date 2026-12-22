@@ -114,6 +114,15 @@
               <p class="pf-hint" id="pfEmailHint">换绑功能开发中，暂时不可修改。</p>
             </div>
 
+            <div class="form-field">
+              <label>邮箱验证</label>
+              <div class="pf-verify-row">
+                <p class="pf-hint" id="pfEmailState">读取中…</p>
+                <button type="button" class="btn btn-ghost btn-sm" id="pfVerifyBtn" hidden>发送验证邮件</button>
+              </div>
+              <p class="pf-hint" id="pfMailHint"></p>
+            </div>
+
           </div>
 
           <div class="pf-actions">
@@ -161,9 +170,24 @@
           </div>
         </form>
 
+        <!-- 注销账号：危险操作，输入当前密码并二次确认 -->
+        <form class="pf-card pf-card--single pf-card--danger" id="pfDangerForm" novalidate>
+          <div class="pf-sec-head">
+            <h2>注销账号</h2>
+            <p>注销会永久删除你的用户名、邮箱、头像与收藏记录，且无法恢复。站长账号不能注销。</p>
+          </div>
+          <div class="pf-danger-row">
+            <div class="input-wrap">
+              <input id="pfDelPwd" type="password" placeholder="输入当前密码确认身份" autocomplete="current-password">
+            </div>
+            <button class="btn btn-danger" type="submit" id="pfDelBtn">确认注销账号</button>
+          </div>
+        </form>
+
         <p class="pf-tip">
           用户名与邮箱是账号的唯一标识，用户名同时也是你在站内显示的名字。
           修改用户名后，请用新用户名登录；邮箱登录不受影响。
+          继续使用本站即表示你同意<a href="terms.html" target="_blank" rel="noopener">《用户协议》</a>与<a href="privacy.html" target="_blank" rel="noopener">《隐私政策》</a>。
         </p>
       </div>
     </section>

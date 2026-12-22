@@ -16,10 +16,11 @@ const pool = require('../lib/db');
 const imageMeta = require('../lib/imageMeta');
 const { bad } = require('../lib/http');
 const rateLimit = require('../lib/rate-limit');
-const { signToken, auth } = require('../lib/security');
+const { signToken, auth, setSessionCookie, clearSessionCookie } = require('../lib/security');
 const { loadProfile } = require('../lib/users');
 const { USERNAME_RE } = require('../lib/validate');
 const { checkUsername, checkText } = require('../lib/moderation');
+const account = require('../lib/account');
 
 const router = express.Router();
 
@@ -116,12 +117,12 @@ router.post('/api/profile', auth, rateLimit('profile', 30, 60 * 1000), async (re
       params.concat([req.user.id])
     );
 
-    let token;
-    if (newUsername) token = signToken(req.user.id, newUsername);
+    // 改了用户名：旧 Cookie 里的 username 是旧值，直接签发新 Cookie 覆盖
+    if (newUsername) setSessionCookie(req, res, signToken(req.user.id, newUsername));
 
     const user = await loadProfile(req.user.id);
     console.log('[profile] %s 更新资料：%s', req.user.username, sets.join(' / '));
-    res.json({ success: true, user, token });
+    res.json({ success: true, user: await account.attachSecurity(user) });
   } catch (err) {
     if (err && err.code === 'ER_DUP_ENTRY') return bad(res, 409, '该用户名已被使用');
     next(err);
@@ -203,6 +204,8 @@ router.post('/api/profile/password', auth, rateLimit('pwd-change', 10, 60 * 1000
 
     const hash = await bcrypt.hash(newPwd, 10);
     await pool.execute('UPDATE users SET password = ? WHERE id = ?', [hash, req.user.id]);
+    // 清掉本机 Cookie：改完密码要求重新登录一次
+    clearSessionCookie(req, res);
 
     console.log('[profile] %s 修改了登录密码', req.user.username);
     res.json({ success: true, message: '密码已修改，请重新登录' });

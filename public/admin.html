@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数据管理 · 余音的小破站</title>
 <link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/admin.css?v=20261204a">
+<link rel="stylesheet" href="css/admin.css?v=20261222a">
 </head>
 <body class="ad-body">
 
@@ -235,11 +235,45 @@
 
     <!-- 05 导入 -->
     <section class="ad-panel" data-panel="import" hidden>
+      <!-- 全站数据更新：控制自动抓取开关 + 手动执行一次 -->
+      <div class="ad-upd">
+        <div class="ad-importbox">
+          <div>
+            <h3>全站数据更新</h3>
+            <p>自动更新默认<b>已暂停</b>：每天 04:30 的定时任务会先读后台开关，暂停时直接跳过，不再抓取源站。
+              需要更新时点下方按钮手动跑一次；跑完仍保持暂停，不会恢复日常抓取。</p>
+            <p class="ad-tip" id="updState">正在读取更新状态…</p>
+          </div>
+          <div class="ad-import-actions">
+            <button type="button" class="ad-btn" id="adAutoBtn" disabled>读取中…</button>
+          </div>
+        </div>
+
+        <div class="ad-upd-actions">
+          <div class="ad-upd-act">
+            <button type="button" class="ad-btn primary" id="adRunInc" disabled>更新最近（增量）</button>
+            <p class="ad-tip">抓取「最近更新」列表约 50 部 → 封面本地化 → 热度 → 重建静态数据 → 导入数据库，通常数分钟。</p>
+          </div>
+          <div class="ad-upd-act">
+            <button type="button" class="ad-btn" id="adRunFull" disabled>全量回刷</button>
+            <p class="ad-tip">补全缺失详情 + 扩大更新范围（约 300 部）+ 全量封面/热度/重建/入库；可能数小时，遇源站风控会提前收工，可断点续跑。</p>
+          </div>
+        </div>
+
+        <div class="ad-upd-box" id="adUpdBox" hidden>
+          <div class="ad-upd-head">
+            <b id="adUpdTitle">最近一次更新</b>
+            <span class="ad-tip" id="adUpdMeta"></span>
+          </div>
+          <pre class="ad-log" id="adUpdLog">—</pre>
+        </div>
+      </div>
+
       <div class="ad-importbox">
         <div>
           <h3>把 JSON 重新导入数据库</h3>
           <p>读取服务器上的 <code>data/guazi_comics.json</code>，按 <code>src_id</code> 幂等更新。
-            日常由每天 04:30 的定时任务自动跑，这里用于手动补一次。</p>
+            自动更新已默认暂停；这里可单独重跑一次入库（不访问源站）。</p>
         </div>
         <div class="ad-import-actions">
           <button type="button" class="ad-btn primary" id="adImport">触发导入数据</button>
@@ -403,6 +437,6 @@
 <!-- Chart.js 只在后台加载：访客页面保持零依赖，后台换来现成的交互与自适应 -->
 <script src="vendor/chart.umd.min.js"></script>
 <script src="js/ui/chart.js?v=20261130a"></script>
-<script src="js/pages/admin.js?v=20261204b"></script>
+<script src="js/pages/admin.js?v=20261222a"></script>
 </body>
 </html>

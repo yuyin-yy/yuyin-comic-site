@@ -702,3 +702,44 @@ table.ad-table.is-selecting .ad-col-pick { display: table-cell; }
   white-space: nowrap;
   color: var(--ink-soft, #4a4a4a);
 }
+
+
+/* ---------- 全站数据更新 ---------- */
+.ad-upd { margin-bottom: 14px; }
+.ad-upd > .ad-importbox { margin-bottom: 12px; }
+.ad-upd-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.ad-upd-act {
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.ad-upd-act .ad-tip { margin: 0; line-height: 1.65; }
+.ad-upd-box {
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.ad-upd-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13.5px;
+}
+.ad-upd-box .ad-log { max-height: 300px; margin: 0; }
+@media (max-width: 720px) {
+  .ad-upd-actions { grid-template-columns: 1fr; }
+}

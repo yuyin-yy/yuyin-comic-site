@@ -19,7 +19,7 @@
   function init() {
     /* ------------------------- 顶部账号区 ------------------------- */
     // 登录名用于 @ 展示，昵称用于标题；资料缓存在本地，登录或改资料时写入
-    var loggedIn = !!YY.user.token();
+    var loggedIn = YY.user.isLogged();
     var profile = YY.user.profile();
     var displayName = YY.user.displayName();
     var loginName = YY.user.loginName();
@@ -63,16 +63,16 @@
       logout.textContent = '退出登录';
       loginBtn.parentNode.replaceChild(logout, loginBtn);
       logout.addEventListener('click', function () {
-        YY.user.clear();
-        YY.favs.onLogout();
-        YY.toast('已退出登录', 'ok');
-        setTimeout(function () { location.href = 'index.html'; }, 500);
+        logout.disabled = true;
+        YY.user.logout().then(function () {
+          YY.toast('已退出登录', 'ok');
+          setTimeout(function () { location.href = 'index.html'; }, 500);
+        });
       });
 
       // 只有管理员才显示「数据管理」入口（真正的权限在服务器 /api/admin/*）
-      fetch((YY.api || '') + '/api/me', {
-        headers: { Authorization: 'Bearer ' + YY.user.token() }
-      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      fetch((YY.api || '') + '/api/me', { credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
         if (!d || !d.user || !d.user.admin) return;
         var link = document.createElement('a');
         link.className = 'btn btn-ghost btn-sm';

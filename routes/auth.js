@@ -10,11 +10,14 @@ const bcrypt = require('bcryptjs');
 const pool = require('../lib/db');
 const { bad } = require('../lib/http');
 const rateLimit = require('../lib/rate-limit');
-const { signToken, auth } = require('../lib/security');
+const { signToken, auth, setSessionCookie, clearSessionCookie } = require('../lib/security');
+const loginGuard = require('../lib/login-guard');
 const { makeCaptcha, captchaSvg, verifyCaptcha, CAPTCHA_TTL } = require('../lib/captcha');
 const { insertNewUser, loadProfile } = require('../lib/users');
 const { USERNAME_RE, EMAIL_RE } = require('../lib/validate');
 const { checkUsername } = require('../lib/moderation');
+const account = require('../lib/account');
+const mailer = require('../lib/mailer');
 
 const router = express.Router();
 
@@ -110,8 +113,23 @@ router.post('/api/register', rateLimit('register', 10, 60 * 1000), async (req, r
     const hashed = await bcrypt.hash(password, 10);
     const created = await insertNewUser(username, email, hashed, 0);
 
+    // 配了 SMTP 就顺手发一封验证邮件（失败只记日志，不影响注册结果）
+    let mailSent = false;
+    if (mailer.enabled()) {
+      try {
+        await account.sendVerification(req, { id: created.insertId, username, email });
+        mailSent = true;
+      } catch (mailErr) {
+        console.warn('[register] 发送验证邮件失败：' + mailErr.message);
+      }
+    }
+
     console.log('[register] 新用户：%s <%s>（id=%s）', username, email, created.insertId);
-    return res.status(201).json({ success: true, message: '注册成功' });
+    return res.status(201).json({
+      success: true,
+      mailSent,
+      message: mailSent ? '注册成功，验证邮件已发送，请查收邮箱' : '注册成功'
+    });
   } catch (err) {
     if (err && err.code === 'ER_DUP_ENTRY') {
       const m = String(err.message || '');
@@ -130,6 +148,17 @@ router.post('/api/login', rateLimit('login', 10, 60 * 1000), async (req, res, ne
 
   if (!account || !password) return bad(res, 400, '账号和密码不能为空');
 
+  // 失败退避：先看账号 / IP 是否还在锁定期，避免继续消耗验证码与数据库
+  const guard = loginGuard.check(account, req.ip);
+  if (guard.blocked) {
+    res.setHeader('Retry-After', String(guard.retryAfter));
+    return res.status(429).json({
+      success: false,
+      code: 'LOGIN_LOCKED',
+      message: '尝试次数过多，请 ' + guard.retryAfter + ' 秒后再试'
+    });
+  }
+
   // 先过验证码：拦掉脚本撞库，也避免把「账户是否存在」直接喂给机器
   if (!verifyCaptcha(req.body && req.body.captchaId, req.body && req.body.captchaCode)) {
     return res.status(400).json({
@@ -137,6 +166,20 @@ router.post('/api/login', rateLimit('login', 10, 60 * 1000), async (req, res, ne
       code: 'CAPTCHA_INVALID',
       message: '验证码错误或已过期，请点击图片换一张'
     });
+  }
+
+  /** 记一次失败并返回统一的失败响应（达到阈值直接 429 + Retry-After） */
+  function failLogin(code, message) {
+    const state = loginGuard.fail(account, req.ip);
+    if (state.locked) {
+      res.setHeader('Retry-After', String(state.retryAfter));
+      return res.status(429).json({
+        success: false,
+        code: 'LOGIN_LOCKED',
+        message: '尝试次数过多，请 ' + state.retryAfter + ' 秒后再试'
+      });
+    }
+    return res.status(401).json({ success: false, code, message });
   }
 
   try {
@@ -148,26 +191,24 @@ router.post('/api/login', rateLimit('login', 10, 60 * 1000), async (req, res, ne
     );
     // 按站长要求区分「账户不存在 / 密码错误」。
     // 代价是能被用来枚举用户名——已有验证码 + 每分钟 10 次限流兜底。
-    if (!rows.length) {
-      return res.status(401).json({ success: false, code: 'USER_NOT_FOUND', message: '账户不存在' });
-    }
+    if (!rows.length) return failLogin('USER_NOT_FOUND', '账户不存在');
 
     const valid = await bcrypt.compare(password, rows[0].password);
-    if (!valid) {
-      return res.status(401).json({ success: false, code: 'WRONG_PASSWORD', message: '密码错误' });
-    }
+    if (!valid) return failLogin('WRONG_PASSWORD', '密码错误');
+
+    loginGuard.reset(account, req.ip);
 
     // 记录最后登录时间：失败不影响登录本身（老库里可能没有这一列）
     pool.execute('UPDATE users SET last_login = NOW() WHERE id = ?', [rows[0].id])
       .catch((e) => console.warn('[login] last_login 更新失败：' + e.message));
 
-    const token = signToken(rows[0].id, rows[0].username);
+    // 会话写进 HttpOnly Cookie（不再把 token 返给前端脚本）
+    setSessionCookie(req, res, signToken(rows[0].id, rows[0].username));
     const u = rows[0];
     return res.json({
       success: true,
       message: '登录成功',
-      token,
-      user: {
+      user: await account.attachSecurity({
         id: u.id,
         username: u.username,
         email: u.email || '',
@@ -175,11 +216,19 @@ router.post('/api/login', rateLimit('login', 10, 60 * 1000), async (req, res, ne
         bio: u.bio || '',
         birthday: u.birthday || '',
         admin: !!u.is_admin
-      }
+      })
     });
   } catch (err) {
     return next(err);
   }
+});
+
+/* ---------------- 退出登录 ----------------
+   只负责清掉本机会话 Cookie；退出后旧 token 在有效期内仍能被 Bearer 使用，
+   若要彻底失效需要服务端黑名单，这里保持轻量。 */
+router.post('/api/logout', (req, res) => {
+  clearSessionCookie(req, res);
+  res.json({ success: true, message: '已退出登录' });
 });
 
 /* ---------------- 当前用户 ---------------- */
@@ -187,7 +236,7 @@ router.get('/api/me', auth, async (req, res, next) => {
   try {
     const user = await loadProfile(req.user.id);
     if (!user) return bad(res, 401, '账户不存在');
-    res.json({ success: true, user });
+    res.json({ success: true, user: await account.attachSecurity(user) });
   } catch (err) { next(err); }
 });
 

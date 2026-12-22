@@ -335,3 +335,41 @@
    用户反馈「只有个人资料页底部空白多，其他页面还好」，
    所以不动 layout.css 的全局值，只覆盖本页的上外边距。 */
 body[data-page="profile"] .site-footer { margin-top: 10px; }
+
+/* 邮箱验证行：状态说明 + 发送按钮（会话迁移与邮箱验证功能新增） */
+.pf-verify-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pf-verify-row .pf-hint { margin: 0; flex: 1; min-width: 180px; }
+.pf-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--paper);
+  color: var(--muted);
+}
+.pf-badge.is-ok { background: rgba(46, 160, 67, 0.12); color: #1a7f37; }
+
+/* 危险操作卡片：注销账号 */
+.pf-card--danger { border-color: rgba(229, 50, 63, 0.28); }
+.pf-card--danger .pf-sec-head h2 { color: var(--accent-dark); }
+.pf-danger-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.pf-danger-row .input-wrap { flex: 1; min-width: 200px; }
+.btn-danger {
+  background: var(--accent);
+  color: #fff;
+  border: 1px solid transparent;
+}
+.btn-danger:hover { background: var(--accent-dark); }
+.btn[disabled] { opacity: 0.55; cursor: not-allowed; }

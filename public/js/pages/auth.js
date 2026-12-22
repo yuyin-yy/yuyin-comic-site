@@ -183,10 +183,12 @@
 
       post('/api/login', { username: u, password: p, captchaId: captchaId, captchaCode: c })
         .then(function (data) {
-          if (!data.token) throw new Error(data.message || '登录失败');
-          YY.user.save(data.token);
-          // 服务端登录响应里带了昵称/头像/简介，存下来供导航栏与追漫页直接渲染
-          if (data.user) YY.user.saveProfile(data.user);
+          if (!data || data.success === false || !data.user) {
+            throw new Error((data && data.message) || '登录失败');
+          }
+          // 会话 Cookie 由服务端 Set-Cookie 写入（HttpOnly，脚本读不到）；
+          // 这里只记录「已登录」标记并缓存资料，供导航栏与追漫页渲染
+          YY.user.save(data.user);
           // 先把本地匿名清单并入账号（内部已兜底，失败也不挡登录）
           YY.favs.onLogin().then(function () {
             YY.toast('登录成功，正在跳转', 'ok');
@@ -205,6 +207,8 @@
           } else if (err.code === 'CAPTCHA_INVALID') {
             setErr('#loginCaptcha', err.message);
             $('#captchaRefresh').classList.add('is-error');
+          } else if (err.code === 'LOGIN_LOCKED') {
+            setErr('#loginPassword', err.message);
           } else {
             setErr('#loginPassword', friendly(err));
           }
@@ -239,6 +243,11 @@
       }
       if (p.length < 6) { setErr('#regPassword', '密码至少 6 位'); ok = false; }
       if (p !== p2) { setErr('#regPassword2', '两次输入的密码不一致'); ok = false; }
+      var agree = $('#regAgree');
+      if (agree && !agree.checked) {
+        setErr('#regEmail', '请先阅读并勾选同意《用户协议》和《隐私政策》');
+        ok = false;
+      }
       if (!ok) return;
 
       var btn = $('#regSubmit');
@@ -265,7 +274,7 @@
     });
 
     /* ------------------------- 已登录提示 ------------------------- */
-    if (YY.user.name()) {
+    if (YY.user.isLogged() && YY.user.name()) {
       $('#authNote').innerHTML = '当前已登录为 <b>' + YY.esc(YY.user.name()) + '</b>，' +
         '<a href="my.html" style="color:var(--accent)">进入我的追漫</a>';
     }

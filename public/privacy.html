@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>隐私政策 · 余音的小破站</title>
+  <meta name="description" content="余音的小破站隐私政策：说明账号信息的收集范围、使用目的、存储方式与删除渠道。">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="icon" href="imgs/offen/favicon.png" sizes="any">
+</head>
+
+<body data-page="legal">
+  <header id="app-nav"></header>
+
+  <main>
+    <div class="legal-wrap container">
+      <article class="legal-doc">
+        <p class="legal-kicker">LEGAL · PRIVACY</p>
+        <h1>隐私政策</h1>
+        <p class="legal-meta">生效日期：2026 年 12 月 22 日 · 更新日期：2026 年 12 月 22 日</p>
+
+        <p>余音的小破站（以下简称「本站」，域名 yuyin.gay）由个人开发者余音维护。本站是一个漫画索引站点，不存储漫画正文，阅读入口指向第三方平台。本政策说明你在注册、登录和使用站内功能时，我们会处理哪些信息、为什么处理以及你可以如何管理这些信息。</p>
+
+        <h2>一、我们收集哪些信息</h2>
+        <ul>
+          <li><strong>注册与登录信息：</strong>用户名、邮箱地址、密码的不可逆哈希值（bcrypt，本站不保存也不展示你的明文密码）。</li>
+          <li><strong>你主动填写的资料：</strong>头像图片、一句话简介、生日（均为选填，不填不影响使用）。</li>
+          <li><strong>使用过程中产生的信息：</strong>你的追漫收藏清单、最后登录时间、邮箱验证状态。</li>
+          <li><strong>安全与运行日志：</strong>为防撞库、限流与排错，服务器会在内存或短期日志里记录访问 IP、请求时间与接口路径；CSP 违规上报仅包含被浏览器报告的页面地址与资源地址，不用于识别个人。</li>
+        </ul>
+        <p>本站不要求填写真实姓名、手机号、通讯录、定位等信息，也不接入第三方广告或统计脚本。</p>
+
+        <h2>二、我们如何使用这些信息</h2>
+        <ul>
+          <li>创建账号、登录鉴权与退出登录；</li>
+          <li>同步你的追漫清单，在换设备后恢复收藏；</li>
+          <li>在你申请时发送邮箱验证邮件或找回密码邮件；</li>
+          <li>识别异常登录、批量注册与滥用行为，保障站点与其他用户的安全；</li>
+          <li>排查故障与改进站点体验（仅基于聚合后的运行情况，不做用户画像）。</li>
+        </ul>
+
+        <h2>三、Cookie 与会话</h2>
+        <p>登录成功后，本站会设置一个名为 <code>yy_token</code> 的会话 Cookie，用于保持登录状态。该 Cookie 带有 HttpOnly 与 SameSite 属性，前端脚本无法读取；有效期与登录令牌一致（默认 2 小时），退出登录或注销账号后立即失效。本站不使用 Cookie 做广告追踪。</p>
+
+        <h2>四、存储与安全保护</h2>
+        <ul>
+          <li>账号资料保存在本站自有的 MySQL 数据库，服务器位于 Cloudflare 代理之后的托管环境；</li>
+          <li>密码仅保存 bcrypt 哈希；登录与找回密码接口均有限流与失败退避；</li>
+          <li>邮箱验证与重置密码令牌只保存 SHA-256 摘要，且一次性使用、定期过期；</li>
+          <li>我们采取合理的技术措施保护数据，但互联网环境不存在绝对安全，请勿在多个网站复用同一密码。</li>
+        </ul>
+
+        <h2>五、共享、转让与公开披露</h2>
+        <p>本站不出售、不出租用户的个人信息。仅在以下必要情形下可能涉及第三方：</p>
+        <ul>
+          <li><strong>基础设施服务商：</strong>域名解析、CDN 与服务器托管方为提供网络访问而处理必要的连接信息；</li>
+          <li><strong>邮件服务商：</strong>仅在你触发验证或找回密码时，向 SMTP 服务商提交你的邮箱地址与邮件内容；</li>
+          <li><strong>法定情形：</strong>依据法律法规或有权机关的要求，在必要范围内提供。</li>
+        </ul>
+
+        <h2>六、保存期限与删除</h2>
+        <p>账号资料在你使用本站期间保存。你可以随时在「我的追漫 → 编辑资料」页面底部注销账号：注销后，用户名、邮箱、头像文件、简介与收藏记录会被删除且不可恢复；一次性令牌同步清理。运行日志与限流记录为短期数据，会按周期自动清理。</p>
+
+        <h2>七、你的权利</h2>
+        <ul>
+          <li>查询与更正：登录后可在个人资料页查看并修改用户名、简介、生日与头像；</li>
+          <li>删除：通过「注销账号」功能删除账号，或通过页脚 QQ 联系站长协助处理；</li>
+          <li>撤回同意：你可以停止使用本站并注销账号；注销后如继续使用游客浏览，将不再涉及账号信息处理。</li>
+        </ul>
+
+        <h2>八、未成年人</h2>
+        <p>本站内容为漫画目录索引，上游来源可能包含成人向作品入口。未满 18 周岁的用户请在监护人同意与指导下使用本站，并避免访问不适宜的内容。</p>
+
+        <h2>九、第三方链接</h2>
+        <p>作品详情页的阅读入口会跳转到第三方站点，其内容、可用性与隐私做法由该第三方负责，不受本政策约束。请在访问前自行了解对方的条款。</p>
+
+        <h2>十、政策更新与联系方式</h2>
+        <p>本政策可能随功能调整而更新，更新后会在本页注明日期。如对本政策或个人信息处理有疑问，可通过页脚公布的 QQ 群/号码联系站长，我们会尽快核实并处理。</p>
+
+        <p class="legal-back"><a class="btn btn-ghost btn-sm" href="index.html">返回首页</a></p>
+      </article>
+    </div>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script src="js/meta.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/ui/nav.js"></script>
+  <script src="js/ui/footer.js"></script>
+  <script src="js/ui/mascot.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>

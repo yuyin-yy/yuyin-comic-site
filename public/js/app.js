@@ -19,7 +19,9 @@
     detail: { page: 'detail', nav: 'category' },
     auth: { page: 'auth', nav: '' },
     my: { page: 'my', nav: 'mine' },
-    profile: { page: 'profile', nav: 'mine' }
+    profile: { page: 'profile', nav: 'mine' },
+    verify: { page: 'accountVerify', nav: '' },
+    reset: { page: 'accountReset', nav: '' }
   };
 
   function start() {

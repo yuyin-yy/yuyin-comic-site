@@ -87,7 +87,7 @@
     var host = $('#app-nav');
     if (!host) return;
 
-    var loggedIn = !!YY.user.token();
+    var loggedIn = YY.user.isLogged();
     var navLinks = LINKS.map(function (n) {
       var cur = n.key === active ? ' aria-current="page"' : '';
       return '<a class="nav-link" href="' + n.href + '"' + cur + '>' + n.label + '</a>';

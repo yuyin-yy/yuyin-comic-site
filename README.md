@@ -102,7 +102,7 @@ cd api && python -c "from app.services.comics import import_from_json; print(imp
 
 - 静态站点与 API 同进程（Node 监听本地端口，反代对外）
 - `.env`、`sql.env` 不入库，生产环境必须覆盖 `JWT_SECRET`
-- 每日更新由 cron 触发 `tools/server_daily_update.sh`
+- 数据抓取默认**暂停**：cron 仍调用 `tools/server_daily_update.sh`，但脚本先读 `data/update-control.json`，未开启则直接跳过。可在后台「数据导入」里切换开关，或手动点「更新最近（增量）」「全量回刷」执行一次
 
 ## 免责声明
 

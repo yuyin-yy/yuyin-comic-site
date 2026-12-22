@@ -12,7 +12,10 @@ window.YY = (function () {
 
   /* ------------------------------ 常量 ------------------------------ */
   var FAV_KEY = 'yy-favs';       // 追漫清单（localStorage，存作品 id 数组）
-  var TOKEN_KEY = 'yy-token';    // 登录令牌（JWT，仅存前端用于展示用户名）
+  // 登录态已迁到 HttpOnly Cookie（yy_token），前端脚本读不到令牌。
+  // 这里只用两个本地缓存：AUTH_KEY（是否可能已登录）与 PROFILE_KEY（显示用的资料）。
+  var AUTH_KEY = 'yy-auth';
+  var LEGACY_TOKEN_KEY = 'yy-token';   // 旧版存在本地的 JWT，启动时清掉
   // 后端地址：只要是通过 http(s) 打开（本地 3000 / 本地 8000 / 线上 IP:端口），
   // 一律走同源相对路径 /api/*；只有直接双击 HTML（file://）预览时才回落到本地 3000。
   // 这样同一份代码在 Node 与 FastAPI 两种后端下都能直接工作。
@@ -129,14 +132,13 @@ window.YY = (function () {
     } catch (e) { return []; }
   }
 
-  /** 带 token 的接口请求（收藏同步专用） */
+  /** 带会话 Cookie 的接口请求（收藏同步专用；同源请求自动携带 Cookie） */
   function favRequest(method, path, body) {
     var headers = { 'Content-Type': 'application/json' };
-    var t = localStorage.getItem(TOKEN_KEY);
-    if (t) headers.Authorization = 'Bearer ' + t;
     return fetch(API_BASE + path, {
       method: method,
       headers: headers,
+      credentials: 'same-origin',
       body: body ? JSON.stringify(body) : undefined
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
@@ -152,7 +154,7 @@ window.YY = (function () {
 
     /** 读取追漫 id 列表 */
     list: function () {
-      if (localStorage.getItem(TOKEN_KEY)) {
+      if (user.isLogged()) {
         return favs.ready ? favs.server.slice() : readJSON(FAV_CACHE_KEY);
       }
       return readJSON(FAV_KEY);
@@ -162,7 +164,7 @@ window.YY = (function () {
 
     /** 整体写入清单：未登录写本地；已登录算差异后同步服务器 */
     save: function (list) {
-      if (!localStorage.getItem(TOKEN_KEY)) {
+      if (!user.isLogged()) {
         localStorage.setItem(FAV_KEY, JSON.stringify(list));
         favs._emit(list);
         return;
@@ -222,7 +224,7 @@ window.YY = (function () {
 
     /** 从服务器拉取账号清单（页面启动时调用） */
     refresh: function () {
-      if (!localStorage.getItem(TOKEN_KEY)) return Promise.resolve([]);
+      if (!user.isLogged()) return Promise.resolve([]);
       return favRequest('GET', '/api/favs')
         .then(function (data) { favs._apply(data.list || []); return favs.server; })
         .catch(function () { return favs.list(); });
@@ -255,24 +257,23 @@ window.YY = (function () {
   var PROFILE_KEY = 'yy-profile';
   var DEFAULT_AVATAR = 'imgs/offen/blblfmj.webp';
 
+  // 清掉旧版遗留在 localStorage 的 JWT（现在会话只在 HttpOnly Cookie 里）
+  try { localStorage.removeItem(LEGACY_TOKEN_KEY); } catch (e) { /* 忽略 */ }
+
   var user = {
-    token: function () { return localStorage.getItem(TOKEN_KEY) || ''; },
-    /** 解析 JWT payload 取用户名（仅用于显示，鉴权以后端为准） */
-    name: function () {
-      var t = user.token();
-      if (!t) return '';
-      try {
-        var seg = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-        var payload = JSON.parse(decodeURIComponent(escape(atob(seg))));
-        return payload.username || '';
-      } catch (e) { return ''; }
-    },
+    /** 是否「可能已登录」：真实有效性由服务端 Cookie 决定，进页面后以 /api/me 校正 */
+    isLogged: function () { return localStorage.getItem(AUTH_KEY) === '1'; },
 
     /**
-     * 完整资料缓存（昵称/头像/简介/邮箱）。
-     * token 里只有 id 和 username，头像昵称拿不到，所以登录或改资料后存一份在这里，
-     * 页面渲染直接读，不用每次都打接口。读不到就回落到 token 里的用户名 + 默认头像。
+     * 显示用用户名：来自资料缓存（登录、改资料时写入）。
+     * 令牌已在 HttpOnly Cookie 中，脚本不再解析 JWT。
      */
+    name: function () {
+      var p = user.profile();
+      return (p && p.username) || '';
+    },
+
+    /** 完整资料缓存（用户名/头像/简介/邮箱/验证状态）；读不到时用缓存兜底 */
     profile: function () {
       try {
         return JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
@@ -282,26 +283,47 @@ window.YY = (function () {
       if (!p) return;
       try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch (e) { /* 配额满，忽略 */ }
     },
-    /**
-     * 页面上显示的名字。
-     * 用户名本身就是显示名（不再区分「登录名 / 昵称」），所以直接取 token 里的值。
-     * 改了用户名会重签 token，这里自然跟着变。
-     */
-    displayName: function () {
-      return user.name();
-    },
-    /** 头像地址：没设置就统一用站内默认头像 */
+    displayName: function () { return user.name() || '已登录'; },
     avatar: function () {
       var p = user.profile();
       return (p && p.avatar) || DEFAULT_AVATAR;
     },
-    /** 登录名（不可改，用于 @ 展示） */
     loginName: function () { return user.name(); },
 
-    save: function (token) { localStorage.setItem(TOKEN_KEY, token); },
+    /** 登录成功后调用：标记已登录并写入资料缓存 */
+    save: function (profile) {
+      localStorage.setItem(AUTH_KEY, '1');
+      if (profile) user.saveProfile(profile);
+    },
     clear: function () {
-      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(AUTH_KEY);
       localStorage.removeItem(PROFILE_KEY);
+    },
+
+    /** 向服务端确认当前 Cookie 是否有效；失效时清掉本地缓存 */
+    refresh: function () {
+      if (!user.isLogged()) return Promise.resolve(null);
+      return fetch(API_BASE + '/api/me', { credentials: 'same-origin' })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (d) {
+          if (d && d.user) {
+            user.saveProfile(d.user);
+            return d.user;
+          }
+          user.clear();
+          return null;
+        })
+        .catch(function () { return user.profile(); });
+    },
+
+    /** 退出登录：通知服务端清 Cookie，并清掉本地缓存与追漫缓存 */
+    logout: function () {
+      return fetch(API_BASE + '/api/logout', { method: 'POST', credentials: 'same-origin' })
+        .catch(function () { /* 网络失败也清本地 */ })
+        .then(function () {
+          user.clear();
+          favs.onLogout();
+        });
     }
   };
 
@@ -362,8 +384,11 @@ window.YY = (function () {
     chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>'
   };
 
-  // 已登录时启动即拉取账号清单（异步，不阻塞首屏；拉到后发 yy:favs 事件刷新）
-  if (user.token()) favs.refresh();
+  // 已登录时启动即拉取账号清单与资料（异步，不阻塞首屏；失效会自动清缓存）
+  if (user.isLogged()) {
+    favs.refresh();
+    user.refresh();
+  }
 
   return {
     data: data,

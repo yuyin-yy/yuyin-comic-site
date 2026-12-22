@@ -1477,3 +1477,93 @@
   font-size: 14px;
   color: var(--muted);
 }
+
+/* ==========================================================================
+   合规页（隐私政策 / 用户协议）与账号辅助页（邮箱验证 / 找回密码）
+   ========================================================================== */
+.legal-wrap { padding: 34px 24px 64px; }
+.legal-doc {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 48px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.legal-kicker {
+  margin-bottom: 8px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+  font-weight: 700;
+}
+.legal-doc h1 { font-size: clamp(26px, 3.4vw, 34px); line-height: 1.25; }
+.legal-meta { margin: 8px 0 22px; font-size: 12.5px; color: var(--muted); }
+.legal-doc > p { margin: 0 0 14px; color: var(--ink-soft); line-height: 1.9; }
+.legal-doc h2 {
+  margin: 28px 0 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 18px;
+  font-weight: 700;
+}
+.legal-doc ul { margin: 0 0 14px; padding-left: 1.2em; list-style: disc; }
+.legal-doc li { margin: 6px 0; color: var(--ink-soft); line-height: 1.85; }
+.legal-doc code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--paper);
+  font-size: 0.92em;
+}
+.legal-doc a { color: var(--accent); }
+.legal-doc a:hover { text-decoration: underline; }
+.legal-back { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
+
+.simple-wrap { padding: 46px 24px 72px; }
+.simple-card {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: clamp(22px, 4vw, 34px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.simple-kicker {
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+}
+.simple-card h1 { margin-bottom: 8px; font-size: 24px; }
+.simple-desc { margin-bottom: 18px; font-size: 13.5px; color: var(--muted); line-height: 1.8; }
+.simple-msg { margin: 6px 0 18px; color: var(--ink-soft); line-height: 1.85; min-height: 2em; }
+.simple-msg.is-ok { color: var(--ink); }
+.simple-msg.is-err { color: var(--accent); }
+.simple-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.simple-actions .btn { flex: 1; text-align: center; }
+.simple-note { margin-top: 16px; font-size: 13px; color: var(--muted); text-align: center; }
+.simple-note a { color: var(--accent); }
+@media (max-width: 520px) {
+  .legal-wrap { padding: 18px 14px 48px; }
+  .simple-wrap { padding: 24px 14px 52px; }
+}
+
+/* 注册协议勾选与页脚协议链接 */
+.reg-agree {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 2px 0 12px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.reg-agree input { margin-top: 4px; accent-color: var(--accent); width: 15px; height: 15px; flex: none; }
+.reg-agree a { color: var(--accent); }
+.pf-tip a { color: var(--accent); }
+.footer-links { margin-top: 8px; font-size: 12.5px; }
+.footer-links a { color: var(--muted); }
+.footer-links a:hover { color: var(--accent); }

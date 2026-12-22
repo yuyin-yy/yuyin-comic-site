@@ -49,3 +49,8 @@ __pycache__/
 
 # 每日榜单快照：每天都会被覆盖，属于运行时状态，不入库
 data/rank_snapshot.json
+
+# 更新开关与最近一次手动更新的运行状态（运行时写入，不入库）
+data/update-control.json
+data/update-run.json
+data/update-control.json.tmp

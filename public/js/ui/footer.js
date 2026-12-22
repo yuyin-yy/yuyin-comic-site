@@ -42,6 +42,9 @@
             '<p>开发者：余音 · QQ 3078480339</p>' +
             '<p>阅读入口指向原站，如涉侵权请联系删除。</p>' +
             '<p>本站仅供学习交流，请勿用于商业用途。</p>' +
+            '<p class="footer-links">' +
+              '<a href="privacy.html">隐私政策</a> · <a href="terms.html">用户协议</a>' +
+            '</p>' +
           '</div>' +
         '</div>' +
         '<div class="footer-bottom">' +

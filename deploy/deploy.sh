@@ -11,7 +11,7 @@
 #   1. 服务器已装 Node ≥18、pm2（npm i -g pm2）、已建好 /var/www/comic 与其中的 .env
 #   2. 本机 ssh 已能免密登录（把公钥贴到服务器的 ~/.ssh/authorized_keys）
 #
-# 只传运行必需的文件：server.js / package*.json / public / deploy
+# 只传运行必需的文件：server.js / package*.json / public / routes / lib / tools / deploy
 # 配置类文件（.env、sql.env）不会上传，避免覆盖服务器上的口令
 # ================================================================
 set -euo pipefail
@@ -47,7 +47,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 # 组装要上传的清单（package-lock.json 缺失时自动跳过）
-FILES=(server.js package.json public)
+FILES=(server.js package.json public routes lib tools)
 # 用 if 而不是「[ ... ] && ...」：后者在条件为假时返回非 0，
 # 配合 set -e 会让脚本静默退出
 if [ -f package-lock.json ]; then FILES+=(package-lock.json); fi

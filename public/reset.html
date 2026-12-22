@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>找回密码 · 余音的小破站</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="icon" href="imgs/offen/favicon.png" sizes="any">
+</head>
+
+<body data-page="reset">
+  <header id="app-nav"></header>
+
+  <main>
+    <section class="simple-wrap container">
+      <div class="simple-card">
+        <p class="simple-kicker">ACCOUNT</p>
+        <!-- 状态一：申请重置 -->
+        <form id="forgotForm" novalidate hidden>
+          <h1>找回密码</h1>
+          <p class="simple-desc">输入注册邮箱，我们会发送一封带重置链接的邮件（30 分钟内有效）。</p>
+          <div class="form-field">
+            <label for="forgotEmail">注册邮箱</label>
+            <div class="input-wrap">
+              <input id="forgotEmail" type="email" placeholder="name@example.com" autocomplete="email" required>
+            </div>
+            <div class="form-error"></div>
+          </div>
+          <button class="btn btn-dark btn-block" id="forgotSubmit" type="submit">发送重置邮件</button>
+          <p class="simple-note">想起密码了？<a href="Login.html">返回登录</a></p>
+        </form>
+
+        <!-- 状态二：设置新密码 -->
+        <form id="resetForm" novalidate hidden>
+          <h1>设置新密码</h1>
+          <p class="simple-desc">请设置 6-64 位的新密码。重置成功后需要用新密码重新登录。</p>
+          <div class="form-field">
+            <label for="resetPassword">新密码</label>
+            <div class="input-wrap">
+              <input id="resetPassword" type="password" placeholder="6-64 位" autocomplete="new-password" required>
+            </div>
+            <div class="form-error"></div>
+          </div>
+          <div class="form-field">
+            <label for="resetPassword2">确认新密码</label>
+            <div class="input-wrap">
+              <input id="resetPassword2" type="password" placeholder="再次输入新密码" autocomplete="new-password" required>
+            </div>
+            <div class="form-error"></div>
+          </div>
+          <button class="btn btn-dark btn-block" id="resetSubmit" type="submit">重置密码</button>
+          <p class="simple-note">链接失效或想重新申请？<a href="reset.html">重新发送邮件</a></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer id="app-footer"></footer>
+
+  <script src="js/meta.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/ui/nav.js"></script>
+  <script src="js/ui/footer.js"></script>
+  <script src="js/ui/mascot.js"></script>
+  <script src="js/pages/account.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>

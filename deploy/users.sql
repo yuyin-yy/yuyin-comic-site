@@ -48,3 +48,29 @@ INSERT INTO `id_seq` (`name`, `val`) VALUES ('user', 0)
 -- CREATE USER IF NOT EXISTS 'comic'@'localhost' IDENTIFIED BY '改成你的密码';
 -- GRANT SELECT, INSERT, UPDATE ON yuyin_comic.* TO 'comic'@'localhost';
 -- FLUSH PRIVILEGES;
+
+-- ============================================================
+-- 账号安全（2026-12-22 新增）：邮箱验证状态与一次性令牌
+-- 应用启动时也会 CREATE TABLE IF NOT EXISTS；手动建库时一并执行更稳妥。
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `user_security` (
+  `user_id`           INT UNSIGNED NOT NULL COMMENT '用户 id（对应 users.id）',
+  `email_verified`    TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '邮箱是否已验证',
+  `email_verified_at` DATETIME     NULL DEFAULT NULL COMMENT '验证时间',
+  PRIMARY KEY (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+  COMMENT='账号安全状态';
+
+CREATE TABLE IF NOT EXISTS `account_tokens` (
+  `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `user_id`    INT UNSIGNED    NOT NULL COMMENT '用户 id',
+  `kind`       VARCHAR(16)     NOT NULL COMMENT 'verify=邮箱验证 / reset=找回密码',
+  `token_hash` CHAR(64)        NOT NULL COMMENT '令牌 SHA-256，不存明文',
+  `expires_at` DATETIME        NOT NULL COMMENT '过期时间',
+  `used_at`    DATETIME        NULL DEFAULT NULL COMMENT '使用时间，非空表示已用',
+  `created_at` DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_token_hash` (`token_hash`),
+  KEY `idx_user_kind` (`user_id`, `kind`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+  COMMENT='邮箱验证与重置密码一次性令牌';

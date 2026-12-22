@@ -16,7 +16,7 @@
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
 
-  if (!YY.user.token()) {
+  if (!YY.user.isLogged()) {
     location.replace('Login.html?next=admin.html');
     return;
   }
@@ -26,7 +26,7 @@
     comics: { title: '作品管理', sub: '搜索、编辑、删除作品；改动立即生效' },
     users: { title: '用户', sub: '注册账号与收藏数量；管理员由服务器配置决定（时间为北京时间）' },
     favorites: { title: '收藏', sub: '全站收藏排行与总量' },
-    import: { title: '数据导入', sub: '把 data/guazi_comics.json 重新导入数据库' },
+    import: { title: '数据导入', sub: '全站更新开关、一键更新与导入数据库' },
     system: { title: '系统状态', sub: 'Node、MySQL、数据接口的运行情况' },
     logs: { title: '更新日志', sub: '每天 04:30 自动更新的详细进程，回看导入了哪些作品' }
   };
@@ -49,6 +49,8 @@
   var editing = null;
   var deleting = null;
   var polling = null;
+  var updateState = null;
+  var updatePoll = null;
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -58,11 +60,12 @@
 
   function api(path, opts) {
     opts = opts || {};
-    var headers = { Authorization: 'Bearer ' + YY.user.token() };
+    var headers = {};
     if (opts.body) headers['Content-Type'] = 'application/json';
     return fetch(YY.api + path, {
       method: opts.method || 'GET',
       headers: headers,
+      credentials: 'same-origin',
       body: opts.body ? JSON.stringify(opts.body) : undefined
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
@@ -113,6 +116,8 @@
     $('#adSub').textContent = TABS[name].sub;
     // 系统状态要「活着」的读数：切进来开始轮询，切走立刻停，不在后台白烧请求
     if (name === 'system') startSystemPoll(); else stopSystemPoll();
+    // 更新进度同理：切离导入页停掉定时器（进入时由 loadCurrent 触发一次查询）
+    if (name !== 'import') stopUpdatePoll();
     // 同步到地址栏，刷新/收藏后还能回到同一页
     if (history.replaceState) history.replaceState(null, '', '#' + name);
     if (force !== true) return;
@@ -125,7 +130,7 @@
       comics: loadComics,
       users: loadUsers,
       favorites: loadFavorites,
-      import: loadTasks,
+      import: function () { loadTasks(); loadUpdateStatus(); },
       system: loadSystem,
       logs: loadLogs
     };
@@ -386,6 +391,113 @@
       return loadCharts();
     }).catch(function (e) {
       if (!deny(e)) YY.toast('收藏统计加载失败：' + e.message, 'err');
+    });
+  }
+
+  /* ------------------------------ 全站更新 ------------------------------ */
+  function stopUpdatePoll() {
+    if (updatePoll) { clearTimeout(updatePoll); updatePoll = null; }
+  }
+
+  function renderUpdateStatus(d) {
+    updateState = d || {};
+    var running = !!d.running;
+    var canRun = d.canRun !== false;
+    var autoBtn = $('#adAutoBtn');
+    var stateEl = $('#updState');
+    var box = $('#adUpdBox');
+
+    if (autoBtn) {
+      autoBtn.disabled = false;
+      autoBtn.textContent = d.auto ? '暂停自动更新' : '开启自动更新';
+      autoBtn.classList.toggle('primary', !d.auto);
+      autoBtn.classList.toggle('danger', !!d.auto);
+    }
+    if (stateEl) {
+      var s = '自动更新：' + (d.auto ? '已开启（每天 04:30 定时抓取）' : '已暂停（定时任务会直接跳过）');
+      if (d.changedAt) s += ' · 上次切换 ' + d.changedAt + (d.changedBy ? '（' + d.changedBy + '）' : '');
+      if (!canRun) s += ' · 当前环境不支持从后台执行脚本';
+      stateEl.textContent = s;
+    }
+
+    var inc = $('#adRunInc');
+    var full = $('#adRunFull');
+    if (inc) {
+      inc.disabled = running || !canRun;
+      inc.textContent = running && d.mode !== 'full' ? '增量更新执行中…' : '更新最近（增量）';
+    }
+    if (full) {
+      full.disabled = running || !canRun;
+      full.textContent = running && d.mode === 'full' ? '全量回刷执行中…' : '全量回刷';
+    }
+
+    if (box) {
+      var hasRun = !!(d.startedAt || d.tail);
+      box.hidden = !hasRun;
+      if (hasRun) {
+        var label = d.mode === 'full' ? '全量回刷' : '增量更新';
+        $('#adUpdTitle').textContent = running ? (label + '执行中…') : ('最近一次' + label + (d.exitCode != null ? (d.exitCode === 0 ? '（已完成）' : '（退出码 ' + d.exitCode + '）') : ''));
+        var meta = [];
+        if (d.startedAt) meta.push('开始 ' + d.startedAt);
+        if (d.startedBy) meta.push('触发人 ' + d.startedBy);
+        if (d.logFile) meta.push('日志 ' + d.logFile);
+        $('#adUpdMeta').textContent = meta.join(' · ');
+        var logEl = $('#adUpdLog');
+        var tail = d.tail || '(日志暂无内容，可能刚开始执行或已被跳过)';
+        // 只有内容变化才重写 pre，并贴着底部显示最新进度
+        if (logEl.textContent !== tail) {
+          logEl.textContent = tail;
+          logEl.scrollTop = logEl.scrollHeight;
+        }
+      }
+    }
+    stopUpdatePoll();
+    if (running) updatePoll = setTimeout(loadUpdateStatus, 4000);
+  }
+
+  function loadUpdateStatus() {
+    return api('/api/admin/update/status').then(renderUpdateStatus).catch(function (e) {
+      if (deny(e)) return;
+      var stateEl = $('#updState');
+      if (stateEl) stateEl.textContent = '更新状态读取失败：' + e.message;
+      stopUpdatePoll();
+    });
+  }
+
+  function toggleAutoUpdate() {
+    if (!updateState) return;
+    var next = !updateState.auto;
+    var btn = $('#adAutoBtn');
+    btn.disabled = true;
+    api('/api/admin/update/settings', { method: 'POST', body: { auto: next } }).then(function (d) {
+      YY.toast(d.auto ? '已开启自动更新：定时任务会恢复抓取' : '已暂停自动更新：定时任务会跳过抓取', 'ok');
+      return loadUpdateStatus();
+    }).catch(function (e) {
+      btn.disabled = false;
+      if (!deny(e)) YY.toast('切换失败：' + e.message, 'err');
+    });
+  }
+
+  function startFullUpdate() {
+    return api('/api/admin/update/run', { method: 'POST', body: { mode: 'full', confirm: true } });
+  }
+
+  function startUpdate(mode) {
+    var btn = mode === 'full' ? $('#adRunFull') : $('#adRunInc');
+    var tip = mode === 'full'
+      ? '全量回刷会补全缺失详情并扩大更新范围，可能持续数小时，期间会较频繁访问源站，可能触发风控提前收工。\n\n确定现在开始吗？'
+      : '将立即抓取最近更新列表（约 50 部）并重建数据、导入数据库，通常需要几分钟。\n\n确定开始吗？';
+    if (!window.confirm(tip)) return;
+    if (!window.confirm('请再确认一次：' + (mode === 'full' ? '开始全量回刷。' : '开始增量更新。'))) return;
+
+    btn.disabled = true;
+    var body = mode === 'full' ? { mode: 'full', confirm: true } : { mode: 'incremental' };
+    api('/api/admin/update/run', { method: 'POST', body: body }).then(function (d) {
+      YY.toast((d && d.message) || '已启动，可在下方查看日志', 'ok');
+      loadUpdateStatus();
+    }).catch(function (e) {
+      if (!deny(e)) YY.toast('启动失败：' + e.message, 'err');
+      loadUpdateStatus();
     });
   }
 
@@ -1049,6 +1161,10 @@
 
   $('#adImport').addEventListener('click', startImport);
 
+  $('#adAutoBtn').addEventListener('click', toggleAutoUpdate);
+  $('#adRunInc').addEventListener('click', function () { startUpdate('incremental'); });
+  $('#adRunFull').addEventListener('click', function () { startUpdate('full'); });
+
   $('#adRebuild').addEventListener('click', function () {
     var btn = this;
     btn.disabled = true;
@@ -1069,8 +1185,7 @@
   });
 
   $('#adLogout').addEventListener('click', function () {
-    YY.user.clear();
-    location.replace('Login.html');
+    YY.user.logout().then(function () { location.replace('Login.html'); });
   });
 
   $('#logSelect').addEventListener('change', function () {

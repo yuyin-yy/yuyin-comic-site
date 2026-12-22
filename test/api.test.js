@@ -65,7 +65,10 @@ async function login(username, password) {
     captchaCode: readCaptcha(svg)
   });
   const d = await r.json();
-  return { status: r.status, data: d };
+  // 登录会话现在放进 HttpOnly Cookie（yy_token=...），测试里手动带回
+  const setCookie = r.headers.get('set-cookie') || '';
+  const cookie = setCookie.split(';')[0];
+  return { status: r.status, data: d, cookie };
 }
 
 describe('余音的小破站 · Node 后端', () => {
@@ -91,6 +94,39 @@ describe('余音的小破站 · Node 后端', () => {
     assert.equal(r.status, 404);
     const html = await r.text();
     assert.match(html, /404/);
+  });
+
+  test('合规与账号辅助页面可访问', async () => {
+    for (const path of ['/privacy.html', '/terms.html', '/reset.html', '/verify-email.html']) {
+      const r = await fetch(BASE + path);
+      assert.equal(r.status, 200, path + ' 应返回 200');
+    }
+  });
+
+  test('HTML 响应带 CSP Report-Only 与基础安全头', async () => {
+    const r = await fetch(BASE + '/');
+    const csp = r.headers.get('content-security-policy-report-only') || '';
+    assert.match(csp, /default-src 'self'/, '应设置 CSP Report-Only');
+    assert.match(csp, /report-uri \/api\/csp-report/);
+    assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(r.headers.get('x-frame-options'), 'SAMEORIGIN');
+  });
+
+  test('CSP 上报接口接受上报并返回 204', async () => {
+    const r = await fetch(BASE + '/api/csp-report', {
+      method: 'POST',
+      headers: { 'content-type': 'application/csp-report' },
+      body: JSON.stringify({ 'csp-report': { 'document-uri': BASE + '/', 'violated-directive': 'script-src' } })
+    });
+    assert.equal(r.status, 204);
+  });
+
+  test('退出登录接口清掉会话 Cookie', async () => {
+    const r = await fetch(BASE + '/api/logout', { method: 'POST' });
+    assert.equal(r.status, 200);
+    const setCookie = r.headers.get('set-cookie') || '';
+    assert.match(setCookie, /yy_token=;/, '应下发过期的 yy_token Cookie');
+    assert.match(setCookie, /Max-Age=0/);
   });
 
   /* ============ 二、验证码 ============ */
@@ -129,7 +165,7 @@ describe('余音的小破站 · Node 后端', () => {
   });
 
   test('密码少于 6 位应被拒绝', async (t) => {
-    const r = await reg({ username: '测试用户', password: '12345' });
+    const r = await reg({ username: '测试用户', email: 'test@example.com', password: '12345' });
     if (skipIfLimited(t)) return;
     assert.equal(r.status, 400);
     const d = await r.json();
@@ -137,7 +173,7 @@ describe('余音的小破站 · Node 后端', () => {
   });
 
   test('密码超过 64 位应被拒绝', async (t) => {
-    const r = await reg({ username: '测试用户', password: 'a'.repeat(65) });
+    const r = await reg({ username: '测试用户', email: 'test@example.com', password: 'a'.repeat(65) });
     if (skipIfLimited(t)) return;
     assert.equal(r.status, 400);
   });
@@ -211,10 +247,11 @@ describe('余音的小破站 · Node 后端', () => {
     if (lg.status !== 200) {
       return t.skip('管理员账号 ' + ADMIN_USER + ' 登录失败（' + (lg.data.message || lg.status) + '），跳过');
     }
-    assert.ok(lg.data.token, '应返回 token');
+    assert.ok(lg.cookie && /^yy_token=/.test(lg.cookie), '应下发会话 Cookie（HttpOnly）');
+    assert.equal(lg.data.token, undefined, '响应体不应再返回明文 token');
 
     const r = await fetch(BASE + '/api/admin/me', {
-      headers: { Authorization: 'Bearer ' + lg.data.token }
+      headers: { Cookie: lg.cookie }
     });
     assert.equal(r.status, 200);
     const d = await r.json();
@@ -223,13 +260,13 @@ describe('余音的小破站 · Node 后端', () => {
 
     // 顺手清理注册用例可能留下的「余音」账号
     const list = await (await fetch(BASE + '/api/admin/users?in=username&q=余音', {
-      headers: { Authorization: 'Bearer ' + lg.data.token }
+      headers: { Cookie: lg.cookie }
     })).json();
     const target = (list.list || []).find((u) => u.username === '余音');
     if (target) {
       const del = await fetch(BASE + '/api/admin/users/' + target.id, {
         method: 'DELETE',
-        headers: { Authorization: 'Bearer ' + lg.data.token }
+        headers: { Cookie: lg.cookie }
       });
       t.diagnostic('清理测试账号「余音」(id=' + target.id + ') → ' + del.status);
     }
@@ -250,11 +287,11 @@ describe('余音的小破站 · Node 后端', () => {
 
     const lg = await login(uname, pass);
     assert.equal(lg.status, 200, '普通用户应能登录');
-    const token = lg.data.token;
+    const cookie = lg.cookie;
 
     // 普通用户打后台接口必须是 403
     const r = await fetch(BASE + '/api/admin/users', {
-      headers: { Authorization: 'Bearer ' + token }
+      headers: { Cookie: cookie }
     });
     assert.equal(r.status, 403, '普通用户访问后台应被拒绝');
 
@@ -262,13 +299,13 @@ describe('余音的小破站 · Node 后端', () => {
     const admin = await login(ADMIN_USER, ADMIN_PASS);
     if (admin.status === 200) {
       const list = await (await fetch(BASE + '/api/admin/users?in=username&q=' + encodeURIComponent(uname), {
-        headers: { Authorization: 'Bearer ' + admin.data.token }
+        headers: { Cookie: admin.cookie }
       })).json();
       const target = (list.list || []).find((u) => u.username === uname);
       if (target) {
         await fetch(BASE + '/api/admin/users/' + target.id, {
           method: 'DELETE',
-          headers: { Authorization: 'Bearer ' + admin.data.token }
+          headers: { Cookie: admin.cookie }
         });
         t.diagnostic('已清理测试用户 ' + uname);
       }

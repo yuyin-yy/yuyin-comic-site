@@ -63,12 +63,28 @@ app.set('trust proxy', 'loopback');
 /* ---------------- 中间件 ---------------- */
 app.disable('x-powered-by');
 
-// 基础安全响应头（不引依赖；不设 CSP，页面有内联样式/脚本会被误伤）
+// 基础安全响应头；CSP 先上 Report-Only（只上报不拦截），
+// 确认没有漏配资源后再切强制。页面有内联样式与少量内联事件，所以 style-src 放 unsafe-inline。
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'self'",
+  "img-src 'self' data: blob:",
+  "style-src 'self' 'unsafe-inline'",
+  "script-src 'self'",
+  "connect-src 'self'",
+  "font-src 'self'",
+  "form-action 'self'",
+  'report-uri /api/csp-report'
+].join('; ');
+
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+  res.setHeader('Content-Security-Policy-Report-Only', CSP_REPORT_ONLY);
   next();
 });
 
@@ -89,11 +105,17 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-app.use(express.json({ limit: '32kb' }));
+app.use(express.json({ limit: '32kb', type: ['application/json', 'application/csp-report'] }));
 
 /* 认证与资料路由：路径自带 /api 前缀，直接挂到根上 */
 app.use(require('./routes/auth'));
 app.use(require('./routes/profile'));
+app.use(require('./routes/account'));
+
+// 账号安全附加表（user_security / account_tokens）：启动时确保存在，失败只记日志
+require('./lib/account').ensureSchema().catch((err) => {
+  console.warn('[account] 初始化账号安全表失败：' + err.message);
+});
 
 // 旧地址兜底：「全部漫画」页已并入分类页，历史书签/外部链接不要变成 404
 const LEGACY_ROUTES = {
@@ -135,6 +157,31 @@ app.use(express.static(path.join(__dirname, 'public'), {
 // 格式规则统一由 lib/validate 提供，避免这里和 routes 里各写一套导致不一致
 const { USERNAME_RE, EMAIL_RE } = require('./lib/validate');
 const { checkUsername } = require('./lib/moderation');
+
+/* ---------------- CSP 违规上报 ----------------
+   浏览器（或扩展）会把被 Report-Only 策略拦下的资源地址 POST 到这里。
+   只落盘最近若干条，供排查后再决定是否切强制；接口公开但限流。 */
+const CSP_LOG_DIR = path.join(__dirname, 'logs');
+app.post('/api/csp-report', rateLimit('csp-report', 60, 60 * 1000), (req, res) => {
+  try {
+    if (req.body) {
+      fs.mkdirSync(CSP_LOG_DIR, { recursive: true });
+      const file = path.join(CSP_LOG_DIR, 'csp-report.log');
+      try {
+        if (fs.statSync(file).size > 1024 * 1024) fs.renameSync(file, file + '.old');
+      } catch (e) { /* 文件还不存在 */ }
+      const line = JSON.stringify({
+        at: new Date().toISOString(),
+        ip: req.ip,
+        report: req.body
+      }).slice(0, 2000);
+      fs.appendFileSync(file, line + '\n');
+    }
+  } catch (e) {
+    console.warn('[csp] 上报写入失败：' + e.message);
+  }
+  res.status(204).end();
+});
 
 /* ---------------- 追漫清单（账号级收藏） ---------------- */
 // 单次请求最多同步的条目数，防止刷接口
@@ -1191,6 +1238,166 @@ app.get('/api/admin/tasks', adminOnly, async (_req, res, next) => {
     const data = await callApi('GET', '/api/ops/tasks?limit=10');
     // FastAPI 直接返回数组；统一包成 { success, list } 方便前端处理
     res.json({ success: true, list: Array.isArray(data) ? data : (data.list || []) });
+  } catch (err) { next(err); }
+});
+
+/* ---------------- 全站数据更新控制 ----------------
+ * 两个文件：
+ *   data/update-control.json  { "auto": false }   定时任务（cron）先读它，false/缺失一律跳过
+ *   data/update-run.json      最近一次手动触发的进程信息，用于后台显示进度
+ * 手动执行走 tools/server_daily_update.sh，环境变量 YY_MANUAL_UPDATE=1 跳过自动开关。
+ */
+const UPDATE_SCRIPT = path.join(__dirname, 'tools', 'server_daily_update.sh');
+const UPDATE_CONTROL_FILE = path.join(__dirname, 'data', 'update-control.json');
+const UPDATE_RUN_FILE = path.join(__dirname, 'data', 'update-run.json');
+const UPDATE_LOG_DIR = path.join(__dirname, 'logs');
+
+function shanghaiDate() {
+  return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+function readUpdateControl() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(UPDATE_CONTROL_FILE, 'utf8'));
+    return {
+      auto: raw && raw.auto === true,
+      changedAt: (raw && raw.changedAt) || '',
+      changedBy: (raw && raw.changedBy) || ''
+    };
+  } catch (e) {
+    return { auto: false, changedAt: '', changedBy: '' };   // 默认暂停，fail-safe
+  }
+}
+
+function writeUpdateControl(auto, by) {
+  fs.mkdirSync(path.dirname(UPDATE_CONTROL_FILE), { recursive: true });
+  const data = {
+    auto: !!auto,
+    changedAt: new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' '),
+    changedBy: by || ''
+  };
+  const tmp = UPDATE_CONTROL_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n');
+  fs.renameSync(tmp, UPDATE_CONTROL_FILE);
+  return data;
+}
+
+function readUpdateRun() {
+  try { return JSON.parse(fs.readFileSync(UPDATE_RUN_FILE, 'utf8')) || null; }
+  catch (e) { return null; }
+}
+
+function writeUpdateRun(run) {
+  try {
+    fs.mkdirSync(path.dirname(UPDATE_RUN_FILE), { recursive: true });
+    fs.writeFileSync(UPDATE_RUN_FILE, JSON.stringify(run, null, 2) + '\n');
+  } catch (e) { console.warn('[update] 写运行状态失败：' + e.message); }
+}
+
+function pidAlive(pid) {
+  const n = Number(pid);
+  if (!Number.isInteger(n) || n <= 0) return false;
+  try { process.kill(n, 0); return true; }
+  catch (e) { return e.code === 'EPERM'; }
+}
+
+function tailFile(file, maxLines) {
+  try {
+    const raw = fs.readFileSync(file, 'utf8');
+    const lines = raw.split(/\r?\n/);
+    const tail = lines.slice(-maxLines).join('\n');
+    return tail.length > 12000 ? tail.slice(-12000) : tail;
+  } catch (e) { return ''; }
+}
+
+function updateStatusPayload() {
+  const control = readUpdateControl();
+  const run = readUpdateRun();
+  const running = !!(run && pidAlive(run.pid));
+  const logName = (run && run.logFile) || ('update-' + shanghaiDate() + '.log');
+  return {
+    success: true,
+    auto: control.auto,
+    changedAt: control.changedAt,
+    changedBy: control.changedBy,
+    running,
+    mode: run ? run.mode : '',
+    startedAt: run ? run.startedAt : '',
+    startedBy: run ? run.startedBy : '',
+    finishedAt: run && !running ? (run.finishedAt || '') : '',
+    exitCode: run && !running && typeof run.exitCode === 'number' ? run.exitCode : null,
+    logFile: logName,
+    tail: tailFile(path.join(UPDATE_LOG_DIR, logName), 80),
+    canRun: process.platform !== 'win32' && fs.existsSync(UPDATE_SCRIPT)
+  };
+}
+
+app.get('/api/admin/update/status', adminOnly, (_req, res) => {
+  res.json(updateStatusPayload());
+});
+
+app.post('/api/admin/update/settings', adminOnly, rateLimit('admin-update-settings', 30, 60 * 1000), (req, res, next) => {
+  const auto = req.body && req.body.auto;
+  if (typeof auto !== 'boolean') return bad(res, 400, 'auto 必须是 true 或 false');
+  try {
+    const saved = writeUpdateControl(auto, req.user.username);
+    console.log('[update] %s 将自动更新设为 %s', req.user.username, auto ? '开启' : '暂停');
+    res.json({ success: true, auto: saved.auto, changedAt: saved.changedAt, changedBy: saved.changedBy });
+  } catch (err) { next(err); }
+});
+
+app.post('/api/admin/update/run', adminOnly, rateLimit('admin-update-run', 6, 60 * 1000), (req, res, next) => {
+  const mode = req.body && req.body.mode === 'full' ? 'full' : 'incremental';
+  if (req.body && req.body.mode && req.body.mode !== 'incremental' && req.body.mode !== 'full') {
+    return bad(res, 400, 'mode 只能是 incremental 或 full');
+  }
+  if (mode === 'full' && !(req.body && req.body.confirm === true)) {
+    return bad(res, 400, '全量回刷需要二次确认（confirm=true）');
+  }
+  if (process.platform === 'win32' || !fs.existsSync(UPDATE_SCRIPT)) {
+    return bad(res, 503, '当前环境不是 Linux 服务器部署，无法执行更新脚本');
+  }
+  const current = readUpdateRun();
+  if (current && pidAlive(current.pid)) {
+    return bad(res, 409, '已有更新任务在执行，请等待结束（或到更新日志查看进度）');
+  }
+
+  try {
+    fs.mkdirSync(UPDATE_LOG_DIR, { recursive: true });
+    const logFile = 'update-' + shanghaiDate() + '.log';
+    const child = spawn('bash', [UPDATE_SCRIPT, mode], {
+      cwd: __dirname,
+      env: Object.assign({}, process.env, { YY_MANUAL_UPDATE: '1' }),
+      detached: true,
+      stdio: 'ignore'
+    });
+    child.on('error', (err) => {
+      console.error('[update] 启动更新失败：' + err.message);
+      writeUpdateRun({
+        pid: 0, mode, startedAt: '', startedBy: req.user.username, logFile,
+        finishedAt: new Date().toISOString(), error: err.message
+      });
+    });
+    child.unref();
+
+    const startedAt = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+    const run = {
+      pid: child.pid, mode, startedAt, startedBy: req.user.username, logFile
+    };
+    writeUpdateRun(run);
+    child.on('exit', (code) => {
+      const cur = readUpdateRun();
+      // 只更新仍属于本进程的记录，避免覆盖新的任务
+      if (cur && cur.pid === child.pid) {
+        cur.finishedAt = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+        cur.exitCode = typeof code === 'number' ? code : -1;
+        writeUpdateRun(cur);
+      }
+    });
+
+    console.log('[update] %s 触发%s更新（pid=%d）', req.user.username,
+      mode === 'full' ? '全量' : '增量', child.pid);
+    res.json({ success: true, message: (mode === 'full' ? '全量回刷' : '增量更新') + '已启动', run });
   } catch (err) { next(err); }
 });
 

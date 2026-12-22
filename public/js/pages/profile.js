@@ -14,14 +14,15 @@
   var $ = YY.$;
   var USERNAME_RE = /^[\w\u4e00-\u9fa5]{2,20}$/;
 
-  /** 带 token 的请求；失败时把服务端 message 包成 Error 抛出 */
+  /** 带会话 Cookie 的请求；失败时把服务端 message 包成 Error 抛出 */
   function api(path, opts) {
     opts = opts || {};
-    var headers = { Authorization: 'Bearer ' + YY.user.token() };
+    var headers = {};
     if (opts.body) headers['Content-Type'] = 'application/json';
     return fetch(YY.api + path, {
       method: opts.method || 'GET',
       headers: headers,
+      credentials: 'same-origin',
       body: opts.body ? JSON.stringify(opts.body) : undefined
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
@@ -34,7 +35,7 @@
   }
 
   function init() {
-    if (!YY.user.token()) {
+    if (!YY.user.isLogged()) {
       YY.toast('请先登录', 'err');
       setTimeout(function () {
         location.href = 'Login.html?next=profile.html';
@@ -66,6 +67,84 @@
       elMail.value = u.email || '（未绑定）';
       if (elBirth) elBirth.value = u.birthday || '';
       if (u.avatar) elAvatar.src = u.avatar;
+      paintEmailState(u);
+    }
+
+    /** 邮箱验证状态：已验证显示绿标；未验证且发信可用时显示「发送验证邮件」 */
+    function paintEmailState(u) {
+      var stateEl = $('#pfEmailState');
+      var verifyBtn = $('#pfVerifyBtn');
+      if (!stateEl) return;
+      if (typeof u.emailVerified === 'undefined') {
+        stateEl.textContent = '读取中…';
+        if (verifyBtn) verifyBtn.hidden = true;
+        var pendingHint = $('#pfMailHint');
+        if (pendingHint) pendingHint.textContent = '';
+        return;
+      }
+      if (u.emailVerified) {
+        stateEl.innerHTML = '邮箱验证状态：<span class="pf-badge is-ok">已验证</span>';
+        if (verifyBtn) verifyBtn.hidden = true;
+      } else {
+        stateEl.innerHTML = '邮箱验证状态：<span class="pf-badge">未验证</span>';
+        if (verifyBtn) {
+          verifyBtn.hidden = false;
+          verifyBtn.disabled = false;
+          verifyBtn.textContent = '发送验证邮件';
+        }
+      }
+      var mailHint = $('#pfMailHint');
+      if (mailHint) {
+        mailHint.textContent = u.mailEnabled
+          ? '验证邮件会发送到上方邮箱，24 小时内有效。'
+          : '站长暂未配置邮件服务，验证与找回密码功能暂不可用。';
+      }
+    }
+
+    /* 发送邮箱验证邮件 */
+    var verifyBtn = $('#pfVerifyBtn');
+    if (verifyBtn) {
+      verifyBtn.addEventListener('click', function () {
+        verifyBtn.disabled = true;
+        verifyBtn.textContent = '发送中…';
+        api('/api/email/send-verification', { method: 'POST' })
+          .then(function (d) {
+            YY.toast((d && d.message) || '验证邮件已发送，请查收邮箱', 'ok');
+            verifyBtn.textContent = '已发送，可重发';
+          })
+          .catch(function (err) {
+            YY.toast(err.message || '发送失败', 'err');
+            verifyBtn.textContent = '发送验证邮件';
+          })
+          .then(function () { verifyBtn.disabled = false; });
+      });
+    }
+
+    /* 注销账号：需要输入当前密码 + 二次确认 */
+    var dangerForm = $('#pfDangerForm');
+    if (dangerForm) {
+      dangerForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var pwdInput = $('#pfDelPwd');
+        var delBtn = $('#pfDelBtn');
+        var pwd = pwdInput ? pwdInput.value : '';
+        if (!pwd) { YY.toast('请输入当前密码', 'err'); return; }
+        if (!window.confirm('注销后用户名、邮箱、头像与收藏会被永久删除且无法恢复，确定继续吗？')) return;
+        delBtn.disabled = true;
+        delBtn.textContent = '注销中…';
+        api('/api/account/delete', { method: 'POST', body: { password: pwd } })
+          .then(function () {
+            YY.user.clear();
+            YY.favs.onLogout();
+            YY.toast('账号已注销', 'ok');
+            setTimeout(function () { location.href = 'index.html'; }, 900);
+          })
+          .catch(function (err) {
+            YY.toast(err.message || '注销失败', 'err');
+            delBtn.disabled = false;
+            delBtn.textContent = '确认注销账号';
+          });
+      });
     }
 
     function clearErrors() {
@@ -312,8 +391,7 @@
           YY.user.saveProfile(d.user);
           fill(d.user);
         }
-        // 改了用户名：服务端会重签 token，必须换掉旧的，否则导航栏还显示旧名
-        if (d.token) YY.user.save(d.token);
+        // 改了用户名：服务端已通过 Set-Cookie 换发新会话，这里只需更新展示用的缓存
 
         YY.toast(payload.username ? '已保存，下次请用新用户名登录' : '资料已保存', 'ok');
 
@@ -368,7 +446,7 @@
       // 不能走 api() 封装：它会强制 Content-Type: application/json
       fetch(YY.api + '/api/profile/avatar', {
         method: 'POST',
-        headers: { Authorization: 'Bearer ' + YY.user.token() },
+        credentials: 'same-origin',
         body: fd
       }).then(function (res) {
         return res.json().catch(function () { return {}; }).then(function (d) {

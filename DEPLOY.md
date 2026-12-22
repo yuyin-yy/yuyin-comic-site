@@ -349,3 +349,63 @@ curl -sI https://yuyin.gay              # 外部验证
 - **速度**：免费 CF 边缘无中国大陆节点，国内访问走美西（lax）再回源国内服务器，首包约 2–3 秒，静态资源 CF 缓存后会快些；这是免费+d躲端口方案的预期代价。
 - **到期**：`yuyin.gay` 一年后（2027-12-15）不续费会失效，CF 的 CNAME 与 Tunnel 路由随之失效；届时换域名只需重跑 `cloudflared tunnel route dns <tunnel> <新域名>` 并改 config 的 hostname。
 - Tunnel 的 token/cert 与 CF 账号绑定，勿在公共场合贴出 `cert.pem`。
+
+---
+
+## 12. 账号安全、合规页与数据更新开关（2026-12-22）
+
+### 12.1 本次改动清单
+
+- **会话改 HttpOnly Cookie**：登录 / 改用户名后由服务端下发 `yy_token`（HttpOnly、SameSite=Lax，HTTPS 下自动带 Secure，默认 2 小时）；前端不再把 JWT 存 localStorage（启动时会清掉旧 `yy-token`）。
+- **登录失败退避**：单账号 15 分钟内 5 次失败锁 60 秒、8 次失败锁 15 分钟；单 IP 15 分钟 20 次失败锁 10 分钟；登录成功清零（内存计数，重启重置）。
+- **CSP Report-Only**：Node 返回 `Content-Security-Policy-Report-Only`，违规上报写入 `logs/csp-report.log`（超过 1MB 轮转为 `.old`）。观察一段时间无异常后，把 `server.js` 里的响应头名改为 `Content-Security-Policy` 即为强制执行。
+- **合规页面**：`public/privacy.html`、`public/terms.html`；页脚与注册页均已加入口，注册必须勾选同意。
+- **账号注销**：个人资料页底部输入当前密码即可注销（站长 `id=1` 与最后一位管理员被拒绝）；头像文件、资料与收藏一并删除。
+- **邮箱验证 / 找回密码**：配好 SMTP 后可用；未配置时页面/接口统一提示「邮箱服务未启用」，不影响注册登录。
+- **数据更新开关**：`tools/server_daily_update.sh` 默认暂停（`data/update-control.json` 缺失或 `auto=false` 即跳过）。后台「数据导入」新增：自动更新开关、「更新最近（增量）」「全量回刷」两个按钮与实时日志。
+
+### 12.2 部署步骤
+
+```bash
+# 1) 拉代码/上传（deploy.sh 已把 routes/ lib/ tools/ 纳入上传清单）
+# 2) 安装依赖：新增了 nodemailer（package-lock 已更新）
+cd /var/www/comic && npm ci --omit=dev
+# 3) 重启 Node（PM2）
+pm2 restart comic --update-env
+
+# 4) 数据库：新表会在 Node 启动时自动 CREATE TABLE IF NOT EXISTS（user_security / account_tokens）
+#    如果数据库账号没有 CREATE 权限，用管理员账号手动执行 deploy/users.sql 末尾两段建表语句
+mysql -uroot -p yuyin_comic < deploy/users.sql   # 或只复制末尾两段执行
+
+# 5) 更新脚本随仓库同步即可，cron 不用改：
+#    crontab 仍保留 30 20 * * * /var/www/comic/tools/server_daily_update.sh
+#    新脚本会先读 data/update-control.json，默认（文件不存在）直接跳过，不会抓取源站
+```
+
+> 本机 Windows 的定时抓取（`update-daily.bat` 之类）不在仓库内，请一并停掉；否则只停服务器不会停止抓取。
+
+### 12.3 SMTP 配置（可选）
+
+在 `/var/www/comic/.env` 增加（完整样板见 `.env.example`）：
+
+```bash
+APP_BASE_URL=https://yuyin.gay
+SMTP_HOST=smtp.qq.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=你的QQ邮箱
+SMTP_PASS=SMTP授权码        # 是授权码，不是邮箱登录密码
+MAIL_FROM=余音的小破站 <你的QQ邮箱>
+```
+
+改完 `pm2 restart comic --update-env`。未配置时接口返回 `code: MAIL_DISABLED`，前端会提示暂未启用。
+
+### 12.4 后台「一键更新」说明
+
+- 后台 → `数据导入` → 「全站数据更新」：
+  - **自动更新开关**：写入 `data/update-control.json`（`auto`）。关闭时，每天 04:30 的 cron 只写一行「自动更新已暂停」日志然后退出。
+  - **更新最近（增量）**：抓最近更新列表（默认 50 部）→ 封面本地化（200）→ 热度（2 页）→ 重建静态数据 → 导入 MySQL → 榜单对比 → 归档日志，通常数分钟。
+  - **全量回刷**：先补全缺失详情（`scrape_scrapling.py --all`，单次上限 240 分钟，可断点续跑）→ 最近更新（300 部）→ 全量封面 → 热度 5 页 → 重建/入库，可能数小时；期间仍受源站风控限制，触发风控会提前收工。
+- 手动触发走 `YY_MANUAL_UPDATE=1 bash tools/server_daily_update.sh <mode>`，**不受自动开关影响，也不会把开关改成开启**；同一时间只跑一个（脚本内 `flock`，后台也会拒绝并发启动）。
+- 后台默认用 `spawn('bash', ...)` 在本机执行，要求 **Node 与 `.venv-scrape`、`api/.venv` 在同一台 Linux 服务器**（当前裸机部署即如此）。若改用容器部署，需要另挂脚本与 Python 环境，届时接口会返回「当前环境不是 Linux 服务器部署」。
+- 日志仍写 `logs/update-YYYY-MM-DD.log`，后台更新区会每 4 秒轮询显示最后 80 行。
