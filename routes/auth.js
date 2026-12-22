@@ -16,7 +16,7 @@ const { makeCaptcha, captchaSvg, verifyCaptcha, CAPTCHA_TTL } = require('../lib/
 const { insertNewUser, loadProfile } = require('../lib/users');
 const { USERNAME_RE, EMAIL_RE } = require('../lib/validate');
 const { checkUsername } = require('../lib/moderation');
-const account = require('../lib/account');
+const accountSvc = require('../lib/account');
 const mailer = require('../lib/mailer');
 
 const router = express.Router();
@@ -117,7 +117,7 @@ router.post('/api/register', rateLimit('register', 10, 60 * 1000), async (req, r
     let mailSent = false;
     if (mailer.enabled()) {
       try {
-        await account.sendVerification(req, { id: created.insertId, username, email });
+        await accountSvc.sendVerification(req, { id: created.insertId, username, email });
         mailSent = true;
       } catch (mailErr) {
         console.warn('[register] 发送验证邮件失败：' + mailErr.message);
@@ -208,7 +208,7 @@ router.post('/api/login', rateLimit('login', 10, 60 * 1000), async (req, res, ne
     return res.json({
       success: true,
       message: '登录成功',
-      user: await account.attachSecurity({
+      user: await accountSvc.attachSecurity({
         id: u.id,
         username: u.username,
         email: u.email || '',
@@ -236,7 +236,7 @@ router.get('/api/me', auth, async (req, res, next) => {
   try {
     const user = await loadProfile(req.user.id);
     if (!user) return bad(res, 401, '账户不存在');
-    res.json({ success: true, user: await account.attachSecurity(user) });
+    res.json({ success: true, user: await accountSvc.attachSecurity(user) });
   } catch (err) { next(err); }
 });
 
